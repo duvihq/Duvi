@@ -1,0 +1,212 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/domain/study_plan.dart';
+import '../../l10n/desk_zh.dart';
+import '../../l10n/lesson_zh.dart';
+import '../../l10n/paper_zh.dart';
+import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
+import '../desk/plan.dart';
+import '../desk/study_controller.dart';
+import '../lesson/geometry.dart';
+import 'diagnosis.dart';
+
+class Results extends ConsumerWidget {
+  const Results({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = ref.watch(studyProvider);
+    final paper = day.paper;
+    if (paper == null) {
+      return const Detail(
+        PaperZh.diagnosis,
+        child: Center(child: Text(PaperZh.noPaper)),
+      );
+    }
+    final wrong = paper.entries.where((e) => e.mark == Mark.wrong).length;
+    final firstError = paper.indexed
+        .where((row) => diagnose(row.$2) == Finding.midpoint)
+        .firstOrNull
+        ?.$1;
+    final plan = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (day.previous != null) Changes(day),
+        gap16,
+        Wrap(
+          spacing: 12,
+          children: [
+            FilledButton(
+              onPressed: () => context.push('/plan'),
+              child: const Text(PaperZh.plan),
+            ),
+            if (paper.source == PaperSource.homework)
+              TextButton(
+                onPressed: () => context.push('/school'),
+                child: const Text(Zh.school),
+              ),
+          ],
+        ),
+      ],
+    );
+    return Detail(
+      PaperZh.diagnosis,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final split = Pair.canSplit(context, constraints.maxWidth);
+          return Pair(
+            main: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  PaperZh.summary(paper.entries.length, wrong),
+                  style: heading,
+                ),
+                gap16,
+                for (final (i, e) in paper.indexed) ...[
+                  Panel(
+                    padding: 16,
+                    child: ExpansionTile(
+                      title: Text(PaperZh.question(i + 1), style: strong),
+                      subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
+                      tilePadding: EdgeInsets.zero,
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      initiallyExpanded:
+                          i == (firstError ?? paper.indexed.first.$1),
+                      children: [_Finding(e, i)],
+                    ),
+                  ),
+                  gap8,
+                  if (!split && i == paper.indexed.first.$1) ...[
+                    if (firstError != null) ...[const Diagram(), gap16],
+                    plan,
+                    gap16,
+                  ],
+                ],
+              ],
+            ),
+            side: !split
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (firstError != null) ...[const Diagram(), gap16],
+                      plan,
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Finding extends ConsumerWidget {
+  const _Finding(this.entry, this.index);
+  final Entry entry;
+  final int index;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final finding = diagnose(entry);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        StudyText(entry.prompt, style: body),
+        gap16,
+        Panel(
+          color: const Color(0xfffff7de),
+          padding: 16,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(PaperZh.evidence, style: caption),
+              gap8,
+              StudyText('“${entry.step}”', style: strong),
+            ],
+          ),
+        ),
+        gap16,
+        if (finding == Finding.midpoint) ...[
+          const Label(PaperZh.tag, color: mint),
+          gap8,
+          const Text(PaperZh.node, style: strong),
+          gap8,
+          const StudyText(PaperZh.cause),
+          gap16,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              FilledButton(
+                onPressed: () => context.push('/lesson/repair'),
+                child: const Text(LessonZh.explain),
+              ),
+              TextButton(
+                onPressed: () => context.push('/lesson/model'),
+                child: const Text(LessonZh.model),
+              ),
+            ],
+          ),
+        ] else
+          Text(switch (finding) {
+            Finding.teacherCorrect =>
+              midpointStep(entry) ? PaperZh.disagree : PaperZh.correct,
+            Finding.normalized => PaperZh.right,
+            Finding.manual => PaperZh.unknown,
+            Finding.midpoint => throw StateError('Unexpected diagnosis'),
+          }),
+        gap8,
+        TextButton(
+          onPressed: () async {
+            final result = await showDialog<String>(
+              context: context,
+              builder: (_) => const _Rejection(),
+            );
+            if (result == null || !context.mounted) return;
+            ref
+                .read(studyProvider.notifier)
+                .report('D01-${index + 1}: $result');
+            ScaffoldMessenger.of(context)
+                .showSnackBar(const SnackBar(content: Text(PaperZh.ack)));
+          },
+          child: const Text(PaperZh.feedback),
+        ),
+      ],
+    );
+  }
+}
+
+class _Rejection extends StatefulWidget {
+  const _Rejection();
+  @override
+  State<_Rejection> createState() => _RejectionState();
+}
+
+class _RejectionState extends State<_Rejection> {
+  String reason = '';
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: const Text(PaperZh.feedback),
+    content: TextField(
+      autofillHints: null,
+      maxLines: 3,
+      maxLength: 250,
+      onChanged: (value) => setState(() => reason = value.trim()),
+      decoration: const InputDecoration(labelText: PaperZh.why),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text(Zh.close),
+      ),
+      FilledButton(
+        onPressed: reason.isEmpty ? null : () => Navigator.pop(context, reason),
+        child: const Text(PaperZh.send),
+      ),
+    ],
+  );
+}

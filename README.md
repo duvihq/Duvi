@@ -21,12 +21,12 @@ targeted course recommendations, and edge-cached media delivery.
 │   └── pre-push                # Blocks accidental direct pushes to main
 ├── apps/
 │   └── client/                 # Flutter (Dart 3) client: sealed state machines, Riverpod, go_router
+├── design/                     # Brand artwork, design tokens and asset exports
 ├── services/
 │   └── api/                    # Python 3.13 + FastAPI hexagonal modular monolith (uv, ruff, pyright, pytest)
 ├── packages/
 │   └── contracts/              # Canonical OpenAPI contract exported from services/api
-├── knowledge/
-│   └── wiki/                   # Versioned LM Wiki concept cards linked by Knowledge Node IDs
+├── knowledge/                  # LM Wiki authoring and storage conventions
 ├── evals/                      # Golden evaluation set standards for prompts, rubrics, and RAG
 ├── infra/
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
@@ -70,7 +70,7 @@ uv sync --dev
 uv run uvicorn duvi_api.interfaces.http.app:app --reload
 ```
 
-Export the OpenAPI contract whenever HTTP schemas change:
+Export the shared contracts whenever HTTP or persistence DTO schemas change:
 
 ```bash
 cd services/api && uv run python ../../scripts/export_openapi.py
@@ -82,20 +82,53 @@ cd services/api && uv run python ../../scripts/export_openapi.py
 docker compose -f infra/docker-compose.yml up -d
 ```
 
+See [phase-one persistence contracts](docs/api-persistence.md) for migrations,
+local integration tests, and the contracts downstream learning blocks use.
+
 ### Flutter client (`apps/client`)
 
-Requires Flutter 3.24+ / Dart 3.5+. Generate native platform runners once on
-first local setup:
+Use Flutter 3.50.3. Generate platform runners in a disposable copy of the
+client (the generated projects are not source files):
 
 ```bash
-cd apps/client
-flutter create . --platforms=ios,android,web,macos
+stage="$(mktemp -d)"
+cp -R apps/client "$stage/client"
+cd "$stage/client"
+flutter create . --project-name duvi --org ai.duvi --platforms=ios,android,web,macos --no-pub
 flutter pub get
 flutter test
+flutter run -d chrome
+```
+
+Before running on Apple platforms, configure the newly generated projects
+from the same directory. The default runners lack mandatory iOS privacy
+descriptions and macOS file access. Run this after every regeneration:
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import plistlib
+
+def update(filename, values):
+    path = Path(filename)
+    settings = plistlib.loads(path.read_bytes())
+    settings.update(values)
+    path.write_bytes(plistlib.dumps(settings, sort_keys=False))
+
+update("ios/Runner/Info.plist", {
+    "NSCameraUsageDescription": "Photograph a paper for local review.",
+    "NSPhotoLibraryUsageDescription": "Choose paper photos for local review.",
+})
+for config in ("DebugProfile", "Release"):
+    update(f"macos/Runner/{config}.entitlements", {
+        "com.apple.security.files.user-selected.read-only": True,
+    })
+PY
 ```
 
 ## Documentation
 
+- [Design guide](design/README.md) — Brand usage, asset generation and GitHub imagery
 - [AGENTS.md](AGENTS.md) — Core repository rules and commit conventions
 - [docs/product/prd.md](docs/product/prd.md) — Product requirements and scope
 - [GLOSSARY.md](GLOSSARY.md) — Canonical domain terms and anti-synonyms

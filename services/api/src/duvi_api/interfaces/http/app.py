@@ -8,7 +8,9 @@ from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrad
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
+from duvi_api.infrastructure.model_observability import build_model_gateway
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
+from duvi_api.interfaces.http.content_app import install_content
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -81,12 +83,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     app = FastAPI(title="Duvi API", version="0.1.0")
+    app.state.model_gateway = build_model_gateway(resolved_settings)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:
         return HealthResponse(status="ok", service="duvi-api")
 
     app.include_router(build_assessment_router(service))
+    install_content(
+        app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file
+    )
     return app
 
 

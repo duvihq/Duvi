@@ -1,0 +1,12 @@
+{
+  "name": "duvi-design",
+  "private": true,
+  "version": "1.3.0",
+  "scripts": {
+    "build": "node scripts/export.cjs",
+    "test": "npm run build && node --test scripts/verify.test.cjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}

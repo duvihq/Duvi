@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Duvi</title>
+<link rel="stylesheet" href="/curriculum/console.css">
+<script defer src="/curriculum/console.js"></script>
+</head>
+<body>
+<div class="frame">
+<aside class="rail">
+  <a class="brand" href="#import"><span class="mark" aria-hidden="true">◆</span><span>Duvi<small data-i18n="studio"></small></span></a>
+  <p class="nav-caption" data-i18n="workspace"></p>
+  <nav data-aria="workspace" hidden>
+    <a href="#import"><span aria-hidden="true">01</span> <b data-i18n="importNav"></b></a>
+    <a href="#queue"><span aria-hidden="true">02</span> <b data-i18n="queue"></b></a>
+    <a href="#policies"><span aria-hidden="true">03</span> <b data-i18n="policies"></b></a>
+    <a href="#reuse"><span aria-hidden="true">04</span> <b data-i18n="reuse"></b></a>
+    <a href="#oversight"><span aria-hidden="true">05</span> <b data-i18n="oversight"></b></a>
+  </nav>
+  <div class="workspace"><b data-i18n="secureWorkspace"></b></div>
+</aside>
+<div class="main">
+  <header><span><span class="dot"></span> <span data-i18n="operations"></span></span>
+  <span id="identity"></span><button id="sign-out" hidden data-i18n="signOut"></button></header>
+  <main id="view" tabindex="-1"></main>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <footer><span data-i18n="footer"></span><span data-i18n="localOnly"></span></footer>
+</div>
+</div>
+</body>
+</html>
