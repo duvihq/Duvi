@@ -1,6 +1,68 @@
 {
   "components": {
     "schemas": {
+      "Actor": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "id",
+          "role"
+        ],
+        "title": "Actor",
+        "type": "object"
+      },
+      "Asset": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 256,
+            "pattern": "^[a-z0-9_-]+(?:/[a-z0-9_.-]+)*$",
+            "title": "Key",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "version"
+        ],
+        "title": "Asset",
+        "type": "object"
+      },
+      "Budget": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "const": "daily_study_time_budget",
+            "title": "Key",
+            "type": "string"
+          },
+          "minutes": {
+            "default": 45,
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "Budget",
+        "type": "object"
+      },
       "CourseRecommendationDto": {
         "properties": {
           "course_id": {
@@ -44,6 +106,110 @@
         "title": "CourseRecommendationDto",
         "type": "object"
       },
+      "Criterion": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Evidence",
+            "type": "string"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "points": {
+            "maximum": 150.0,
+            "minimum": 1.0,
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "description",
+          "evidence",
+          "points"
+        ],
+        "title": "Criterion",
+        "type": "object"
+      },
+      "Edition": {
+        "properties": {
+          "package": {
+            "title": "Package",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "package",
+          "version"
+        ],
+        "title": "Edition",
+        "type": "object"
+      },
+      "GradingBands": {
+        "additionalProperties": false,
+        "properties": {
+          "a": {
+            "default": 80,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "A",
+            "type": "number"
+          },
+          "b": {
+            "default": 60,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "B",
+            "type": "number"
+          },
+          "key": {
+            "const": "grading_band_table",
+            "title": "Key",
+            "type": "string"
+          },
+          "s": {
+            "default": 87.5,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "S",
+            "type": "number"
+          },
+          "ss": {
+            "default": 92.5,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Ss",
+            "type": "number"
+          },
+          "sss": {
+            "default": 97,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Sss",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "GradingBands",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -75,6 +241,31 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IncompleteTask": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "rollover_once_then_drop",
+            "enum": [
+              "rollover_once_then_drop",
+              "compress",
+              "drop"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "key": {
+            "const": "incomplete_task_policy",
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "IncompleteTask",
+        "type": "object"
+      },
       "NextQuestionResponse": {
         "properties": {
           "question": {
@@ -92,6 +283,278 @@
           "question"
         ],
         "title": "NextQuestionResponse",
+        "type": "object"
+      },
+      "NodeLesson": {
+        "additionalProperties": false,
+        "properties": {
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            },
+            "maxItems": 12,
+            "title": "Assets",
+            "type": "array"
+          },
+          "kind": {
+            "const": "node_lesson",
+            "title": "Kind",
+            "type": "string"
+          },
+          "node": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Node",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "node",
+          "title",
+          "text"
+        ],
+        "title": "NodeLesson",
+        "type": "object"
+      },
+      "OversightReport": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "disagreement",
+              "override"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "trace": {
+            "maxLength": 96,
+            "minLength": 1,
+            "title": "Trace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "trace",
+          "detail"
+        ],
+        "title": "OversightReport",
+        "type": "object"
+      },
+      "Package": {
+        "additionalProperties": false,
+        "properties": {
+          "artifacts": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "node_lesson": "#/components/schemas/NodeLesson",
+                  "question": "#/components/schemas/Question"
+                },
+                "propertyName": "kind"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/NodeLesson"
+                },
+                {
+                  "$ref": "#/components/schemas/Question"
+                }
+              ]
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Artifacts",
+            "type": "array"
+          },
+          "package": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Package",
+            "type": "string"
+          },
+          "provenance": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Provenance",
+            "type": "string"
+          },
+          "schema_version": {
+            "const": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "schema_version",
+          "package",
+          "version",
+          "title",
+          "provenance",
+          "artifacts"
+        ],
+        "title": "Package",
+        "type": "object"
+      },
+      "PraiseCopy": {
+        "additionalProperties": false,
+        "properties": {
+          "celebrate_score_drop": {
+            "const": false,
+            "default": false,
+            "title": "Celebrate Score Drop",
+            "type": "boolean"
+          },
+          "key": {
+            "const": "praise_copy_spec",
+            "title": "Key",
+            "type": "string"
+          },
+          "max_per_day": {
+            "default": 1,
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Max Per Day",
+            "type": "integer"
+          },
+          "requires_evidence": {
+            "const": true,
+            "default": true,
+            "title": "Requires Evidence",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "PraiseCopy",
+        "type": "object"
+      },
+      "PreviewBody": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "PreviewBody",
+        "type": "object"
+      },
+      "Question": {
+        "additionalProperties": false,
+        "properties": {
+          "error_tags": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Error Tags",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/Asset"
+            },
+            "maxItems": 12,
+            "title": "Figures",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "question",
+            "title": "Kind",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Nodes",
+            "type": "array"
+          },
+          "prompt_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Prompt Latex",
+            "type": "string"
+          },
+          "rubric": {
+            "items": {
+              "$ref": "#/components/schemas/Criterion"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Rubric",
+            "type": "array"
+          },
+          "validation_record": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Validation Record",
+            "type": "string"
+          },
+          "worked_solution_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Worked Solution Latex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "nodes",
+          "prompt_latex",
+          "worked_solution_latex",
+          "validation_record",
+          "error_tags",
+          "rubric"
+        ],
+        "title": "Question",
         "type": "object"
       },
       "QuestionDto": {
@@ -133,6 +596,169 @@
           "wiki_card_slug"
         ],
         "title": "QuestionDto",
+        "type": "object"
+      },
+      "ReuseProbe": {
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Node",
+            "type": "string"
+          },
+          "question_key": {
+            "pattern": "^[a-f0-9]{64}:[a-z0-9-]{1,64}$",
+            "title": "Question Key",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          },
+          "wrong_answer": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Wrong Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node",
+          "version",
+          "question_key",
+          "wrong_answer"
+        ],
+        "title": "ReuseProbe",
+        "type": "object"
+      },
+      "Review": {
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/Edition"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "edition",
+          "digest",
+          "status"
+        ],
+        "title": "Review",
+        "type": "object"
+      },
+      "ReviewAction": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewAction",
+        "type": "object"
+      },
+      "Role": {
+        "enum": [
+          "student",
+          "guardian",
+          "curriculum",
+          "operator",
+          "support"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "Status": {
+        "enum": [
+          "draft",
+          "in_review",
+          "approved",
+          "published",
+          "deprecated"
+        ],
+        "title": "Status",
+        "type": "string"
+      },
+      "SubjectWeights": {
+        "additionalProperties": false,
+        "properties": {
+          "chinese": {
+            "default": 150,
+            "maximum": 750.0,
+            "minimum": 0.0,
+            "title": "Chinese",
+            "type": "integer"
+          },
+          "electives": {
+            "default": 300,
+            "maximum": 750.0,
+            "minimum": 0.0,
+            "title": "Electives",
+            "type": "integer"
+          },
+          "foreign_language": {
+            "default": 150,
+            "maximum": 750.0,
+            "minimum": 0.0,
+            "title": "Foreign Language",
+            "type": "integer"
+          },
+          "key": {
+            "const": "subject_score_weight",
+            "title": "Key",
+            "type": "string"
+          },
+          "math": {
+            "default": 150,
+            "maximum": 750.0,
+            "minimum": 0.0,
+            "title": "Math",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "SubjectWeights",
         "type": "object"
       },
       "SubmitAttemptRequest": {
@@ -227,6 +853,35 @@
         "title": "SubmitAttemptResponse",
         "type": "object"
       },
+      "TaskPriority": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "const": "task_conflict_priority",
+            "title": "Key",
+            "type": "string"
+          },
+          "order": {
+            "items": {
+              "enum": [
+                "homework",
+                "remediation",
+                "preview"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "title": "Order",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "TaskPriority",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -267,6 +922,12 @@
         "title": "ValidationError",
         "type": "object"
       }
+    },
+    "securitySchemes": {
+      "ContentBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -275,6 +936,809 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/content/documents/{package}/{version}/preview": {
+      "post": {
+        "operationId": "document_preview_content_documents__package___version__preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "package",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Package",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Package"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Document Preview",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/identity": {
+      "get": {
+        "operationId": "current_identity_content_identity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Actor"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Current Identity",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/lessons/{node}/{version}": {
+      "get": {
+        "operationId": "lesson_content_lessons__node___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Node",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Lesson Content Lessons  Node   Version  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Lesson",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/oversight": {
+      "get": {
+        "operationId": "reports_content_oversight_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reports Content Oversight Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Reports",
+        "tags": [
+          "content"
+        ]
+      },
+      "post": {
+        "operationId": "submit_report_content_oversight_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OversightReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "title": "Response Submit Report Content Oversight Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Submit Report",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/oversight/{report_id}/triage": {
+      "post": {
+        "operationId": "triage_report_content_oversight__report_id__triage_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Triage Report Content Oversight  Report Id  Triage Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Triage Report",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/packages": {
+      "get": {
+        "operationId": "reviews_content_packages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Review"
+                  },
+                  "title": "Response Reviews Content Packages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Reviews",
+        "tags": [
+          "content"
+        ]
+      },
+      "post": {
+        "operationId": "import_package_content_packages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Package"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Import Package",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/packages/{package}/{version}": {
+      "get": {
+        "operationId": "detail_content_packages__package___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "package",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Package",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Detail Content Packages  Package   Version  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Detail",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/packages/{package}/{version}/decisions": {
+      "post": {
+        "operationId": "decide_content_packages__package___version__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "package",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Package",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Decide",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/policies": {
+      "get": {
+        "operationId": "policies_content_policies_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "title": "Response Policies Content Policies Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Policies",
+        "tags": [
+          "content"
+        ]
+      },
+      "put": {
+        "operationId": "change_policy_content_policies_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "daily_study_time_budget": "#/components/schemas/Budget",
+                    "grading_band_table": "#/components/schemas/GradingBands",
+                    "incomplete_task_policy": "#/components/schemas/IncompleteTask",
+                    "praise_copy_spec": "#/components/schemas/PraiseCopy",
+                    "subject_score_weight": "#/components/schemas/SubjectWeights",
+                    "task_conflict_priority": "#/components/schemas/TaskPriority"
+                  },
+                  "propertyName": "key"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/Budget"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SubjectWeights"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TaskPriority"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IncompleteTask"
+                  },
+                  {
+                    "$ref": "#/components/schemas/GradingBands"
+                  },
+                  {
+                    "$ref": "#/components/schemas/PraiseCopy"
+                  }
+                ],
+                "title": "Policy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "daily_study_time_budget": "#/components/schemas/Budget",
+                      "grading_band_table": "#/components/schemas/GradingBands",
+                      "incomplete_task_policy": "#/components/schemas/IncompleteTask",
+                      "praise_copy_spec": "#/components/schemas/PraiseCopy",
+                      "subject_score_weight": "#/components/schemas/SubjectWeights",
+                      "task_conflict_priority": "#/components/schemas/TaskPriority"
+                    },
+                    "propertyName": "key"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Budget"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SubjectWeights"
+                    },
+                    {
+                      "$ref": "#/components/schemas/TaskPriority"
+                    },
+                    {
+                      "$ref": "#/components/schemas/IncompleteTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/GradingBands"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PraiseCopy"
+                    }
+                  ],
+                  "title": "Response Change Policy Content Policies Put"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Change Policy",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/preview": {
+      "post": {
+        "operationId": "preview_content_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Preview Content Preview Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Preview",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/questions/{key}": {
+      "get": {
+        "operationId": "question_prompt_content_questions__key__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Question Prompt Content Questions  Key  Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Question Prompt",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/reuse/check": {
+      "post": {
+        "operationId": "reuse_check_content_reuse_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReuseProbe"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Reuse Check Content Reuse Check Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Reuse Check",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/sample": {
+      "get": {
+        "operationId": "sample_content_sample_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Package"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Sample",
+        "tags": [
+          "content"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",

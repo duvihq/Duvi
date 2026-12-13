@@ -9,6 +9,7 @@ from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, Questi
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
+from duvi_api.interfaces.http.content_app import install_content
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -87,6 +88,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HealthResponse(status="ok", service="duvi-api")
 
     app.include_router(build_assessment_router(service))
+    install_content(
+        app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file
+    )
     return app
 
 
