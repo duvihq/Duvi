@@ -8,6 +8,10 @@ or tests.
 
 ---
 
+For Flutter presentation changes, follow the [UI and interaction guidelines](../design/ui-ux.md)
+and [motion guidelines](../design/motion.md). Include their review cases in the
+feature test plan.
+
 ## 1. Code Clarity & Zero Redundancy
 
 Code is read far more often than it is written.
