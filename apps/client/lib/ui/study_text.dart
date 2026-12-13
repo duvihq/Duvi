@@ -1,7 +1,9 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/paper_zh.dart';
+import '../l10n/reference_zh.dart';
 
 class StudyText extends StatelessWidget {
   const StudyText(this.value, {super.key, this.style, this.maxLines})
@@ -81,7 +83,28 @@ class StudyText extends StatelessWidget {
       maxLines: maxLines,
       overflow: overflow,
     );
-    return _selectable ? SelectionArea(child: rich) : rich;
+    if (!_selectable) return rich;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SelectionArea(child: rich),
+        TextButton(
+          onPressed: () async {
+            final messenger = ScaffoldMessenger.of(context);
+            var status = GuideZh.copied;
+            try {
+              await Clipboard.setData(ClipboardData(text: value));
+            } on PlatformException {
+              status = GuideZh.copyFailed;
+            }
+            if (context.mounted) {
+              messenger.showSnackBar(SnackBar(content: Text(status)));
+            }
+          },
+          child: const Text(GuideZh.copy),
+        ),
+      ],
+    );
   }
 }
 

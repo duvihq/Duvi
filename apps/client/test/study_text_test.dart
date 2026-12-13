@@ -1,7 +1,9 @@
 import 'package:duvi_client/features/quiz/quiz_widgets.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
+import 'package:duvi_client/l10n/reference_zh.dart';
 import 'package:duvi_client/ui/study_text.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +26,17 @@ void main() {
   testWidgets('handout selection is available for plain and mixed text', (
     tester,
   ) async {
+    String? copied;
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') {
+        copied = (call.arguments as Map<Object?, Object?>)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+    );
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
@@ -37,6 +50,9 @@ void main() {
       ),
     );
     expect(find.byType(SelectableText), findsOneWidget);
+    await tester.tap(find.text(GuideZh.copy));
+    await tester.pump();
+    expect(copied, r'Answer: $\frac{2}{3}$');
     expect(
       find.ancestor(
         of: find.byType(Math),
