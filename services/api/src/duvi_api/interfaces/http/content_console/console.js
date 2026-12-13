@@ -359,10 +359,10 @@ function clearIdentity() {
 }
 
 function signInPage() {
-  view.innerHTML = heading(t("secureWorkspace"), t("signInTitle"), t("signInSummary")) +
+  view.innerHTML = '<section class="sign-in">' + heading(t("secureWorkspace"), t("signInTitle"), t("signInSummary")) +
     card(t("signInCard"), '<form id="sign-in" method="post"><label class="field">' + t("tokenLabel") +
       '<input id="credential" type="password" autocomplete="off" required></label><button class="primary">' +
-      t("signIn") + '</button></form>', "soft");
+      t("signIn") + '</button></form>', "soft") + '</section>';
   bind(document.querySelector("#sign-in"), async () => {
     const field = document.querySelector("#credential");
     token = field.value.trim();

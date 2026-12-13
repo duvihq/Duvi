@@ -123,6 +123,7 @@
   "operations": "内容运营",
   "signOut": "退出登录",
   "footer": "Duvi 课程工作台",
+  "iconLicense": "图标许可",
   "localOnly": "本地工作区 · 请勿使用真实学生数据",
   "authRequired": "未授权：请输入有效的访问令牌。",
   "forbidden": "当前身份没有执行此操作的权限。",

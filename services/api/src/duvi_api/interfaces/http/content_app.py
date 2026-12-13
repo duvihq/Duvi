@@ -49,6 +49,19 @@ from duvi_api.interfaces.http.content_sample import SAMPLE
 
 STAFF = {Role.OPERATOR, Role.CURRICULUM, Role.SUPPORT}
 CONSOLE = Path(__file__).with_name("content_console")
+REPO_ROOT = CONSOLE.parents[6]
+CLIENT_ASSETS = REPO_ROOT / "apps/client/assets"
+CONSOLE_ASSETS = {
+    "duvi.css": REPO_ROOT / "design/tokens/duvi.css",
+    "app.png": CLIENT_ASSETS / "brand/app.png",
+    "word.png": CLIENT_ASSETS / "brand/word.png",
+    "scan-text.png": CLIENT_ASSETS / "icons/scan-text.png",
+    "clipboard-check.png": CLIENT_ASSETS / "icons/clipboard-check.png",
+    "notebook-pen.png": CLIENT_ASSETS / "icons/notebook-pen.png",
+    "book-open.png": CLIENT_ASSETS / "icons/book-open.png",
+    "chart-line.png": CLIENT_ASSETS / "icons/chart-line.png",
+    "Kubai-LICENSE.txt": CLIENT_ASSETS / "icons/Kubai-LICENSE.txt",
+}
 
 
 class ReviewAction(StrictBody):
@@ -311,13 +324,20 @@ def install_content(app: FastAPI, database: Path, credentials_file: Path | None)
     def catalog() -> FileResponse:
         return FileResponse(CONSOLE / "zh-CN.json")
 
+    @app.get("/curriculum/assets/{name}", include_in_schema=False)
+    def console_asset(name: str) -> FileResponse:
+        asset = CONSOLE_ASSETS.get(name)
+        if asset is None or not asset.is_file():
+            raise Missing("Console asset not found.")
+        return FileResponse(asset)
+
 
 def _console_index() -> FileResponse:
     return FileResponse(
         CONSOLE / "index.html",
         headers={
             "Content-Security-Policy": (
-                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
                 "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
             ),
             "Referrer-Policy": "no-referrer",
