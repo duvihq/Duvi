@@ -1,0 +1,211 @@
+import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
+import 'package:duvi_client/features/quiz/quiz_history_screen.dart';
+import 'package:duvi_client/features/quiz/quiz_history_store.dart';
+import 'package:duvi_client/features/quiz/quiz_models.dart';
+import 'package:duvi_client/features/quiz/quiz_question_source.dart';
+import 'package:duvi_client/features/quiz/quiz_screen.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+GoRouter mountRouter(
+  QuizHistoryStore store,
+  void Function(int, int) onComplete,
+) => GoRouter(
+  initialLocation: '/quiz',
+  routes: [
+    GoRoute(
+      path: '/',
+      builder: (_, _) => const Scaffold(body: Text('Desk')),
+    ),
+    GoRoute(
+      path: '/plan',
+      builder: (_, _) => const Scaffold(body: Text('Plan')),
+    ),
+    GoRoute(
+      path: '/quiz',
+      builder: (_, _) =>
+          QuizScreen(onComplete: onComplete, historyStore: store),
+    ),
+    GoRoute(
+      path: '/history',
+      builder: (_, _) => QuizHistoryScreen(historyStore: store),
+    ),
+  ],
+);
+
+Future<void> activate(WidgetTester tester, String label) async {
+  final finder = find.text(label).last;
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Future<void> completeQuiz(WidgetTester tester) async {
+  const source = DemoQuizQuestionSource();
+  await activate(tester, QuizZh.start);
+  for (var i = 0; i < 5; i++) {
+    final question = source.questions(0)[i];
+    var fieldIndex = 0;
+    for (final criterion in question.criteria) {
+      if (criterion.choices.isNotEmpty) {
+        final row = find.widgetWithText(
+          RadioListTile<int>,
+          criterion.choices[criterion.expected.toInt()],
+        );
+        await tester.ensureVisible(row);
+        await tester.tap(row);
+      } else {
+        final field = find.byType(TextFormField).at(fieldIndex++);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, '${criterion.expected}');
+      }
+      await tester.pump();
+    }
+    await activate(tester, QuizZh.submit);
+    expect(find.textContaining(QuizZh.feedback), findsOneWidget);
+    await activate(tester, i == 4 ? QuizZh.results : QuizZh.next);
+  }
+}
+
+class FlakyStore extends MemoryQuizHistoryStore {
+  var writes = 0;
+  @override
+  Future<void> append(ScoreRecord record) async {
+    writes++;
+    if (writes == 1) throw Exception('Storage unavailable');
+    await super.append(record);
+  }
+}
+
+void main() {
+  testWidgets(
+    'completes all five questions once, retains reflection only in memory',
+    (tester) async {
+      tester.view.physicalSize = const Size(1024, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final store = MemoryQuizHistoryStore();
+      final callbacks = <(int, int)>[];
+      final router = mountRouter(
+        store,
+        (earned, maximum) => callbacks.add((earned, maximum)),
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await completeQuiz(tester);
+      expect(callbacks, [(20, 20)]);
+      expect((await store.read()).length, 1);
+      expect(find.text(QuizZh.saved), findsOneWidget);
+      await activate(tester, QuizZh.reflect);
+      for (var i = 0; i < 3; i++) {
+        final field = find.byType(TextField).at(i);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, 'Private reflection $i');
+      }
+      await activate(tester, QuizZh.keepReflection);
+      await activate(tester, QuizZh.reflect);
+      expect(find.text('Private reflection 0'), findsOneWidget);
+      await activate(tester, QuizZh.keepReflection);
+      expect(callbacks.length, 1);
+      await activate(tester, QuizZh.history);
+      expect(find.text(QuizZh.historyPrivacy), findsOneWidget);
+      await activate(tester, QuizZh.clear);
+      await activate(tester, QuizZh.clear);
+      expect(await store.read(), isEmpty);
+      expect(find.text(QuizZh.emptyTitle), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('failed save retries without calling completion a second time', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1024, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final store = FlakyStore();
+    var calls = 0;
+    final router = mountRouter(store, (_, _) => calls++);
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await completeQuiz(tester);
+    expect(find.text(QuizZh.saveFailed), findsOneWidget);
+    await activate(tester, QuizZh.retrySave);
+    expect(calls, 1);
+    expect((await store.read()).length, 1);
+    expect(find.text(QuizZh.saved), findsOneWidget);
+  });
+
+  for (final width in [320.0, 839.0, 840.0, 1024.0]) {
+    testWidgets('readable at $width pixels with 200% text and RTL', (
+      tester,
+    ) async {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: child!,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await activate(tester, QuizZh.start);
+      await activate(tester, '2 : 3');
+      await activate(tester, QuizZh.submit);
+      await activate(tester, QuizZh.next);
+      for (var i = 0; i < 2; i++) {
+        final field = find.byType(TextFormField).at(i);
+        await tester.ensureVisible(field);
+        await tester.enterText(field, i == 0 ? '5' : '1');
+      }
+      await tester.pump();
+      await activate(tester, QuizZh.submit);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('radio choice supports keyboard without revealing a grade', (
+    tester,
+  ) async {
+    final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await activate(tester, QuizZh.start);
+    final submit = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, QuizZh.submit),
+    );
+    expect(submit.onPressed, isNull);
+    await tester.ensureVisible(find.text('2 : 3'));
+    await tester.tap(find.text('2 : 3'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(find.textContaining(QuizZh.feedback), findsNothing);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, QuizZh.submit),
+          )
+          .onPressed,
+      isNotNull,
+    );
+  });
+}
