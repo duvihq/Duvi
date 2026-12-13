@@ -12,7 +12,8 @@ and object-store config out of client payloads.
 | Study Plan | `(learner_id, study_date, revision)`. Append revisions rather than overwriting; ordered tasks carry kind, covered nodes, minutes, and reason. The planner owns prerequisite feasibility. |
 | Score Record | Append-only ID; raw/max points and awarded step points are exact decimals. Steps pin the question version, rubric version, and criterion ID. Persist scope and difficulty profile, never a Grade Band. |
 | Content edition | `(package, version)` with an immutable digest/payload, review status, reviewer ID and publication time. The existing `ContentImporter` works with the PostgreSQL review adapter. Tier 1 reuses node/version; tier 2 reuses content hash/validation record. Only published versions are reusable; tier 3 stays in the existing learner-text TTL cache. |
-| Asset reference | `(asset_key, version)` only. The MinIO adapter maps it to `v<version>/<asset_key>` in a private bucket and produces short-lived read URLs. Provision the bucket before uploading. |
+| Asset reference | `(asset_key, version)` only. The MinIO adapter maps it to `v<version>/<asset_key>` in a private bucket, deletes superseded/expired versions, and produces short-lived read URLs. Provision the bucket before uploading. |
+| Paper capture | `paper_id` scoped to `(owner_id, owner_enrollment_id)` with optimistic concurrency `version`, monotonic page asset versions, immutable `confirmed` state, retention expiry (`DUVI_PAPER_RETENTION_DAYS`), atomic cascade on profile deletion/expiry, and a durable `paper_object_purges` retry outbox (`0004_paper_captures.sql`). |
 
 The phase-one wire DTOs are exported to
 [`packages/contracts/persistence.schema.json`](../packages/contracts/persistence.schema.json).

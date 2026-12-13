@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Annotated
 from uuid import UUID
 
@@ -6,12 +7,14 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from duvi_api.application.identity_ports import IdentityTokenVerifier
+from duvi_api.application.paper_lifecycle import PaperLifecycleService
 from duvi_api.application.student_identity import (
     IdentityError,
     IdentityFailure,
     StudentIdentityService,
 )
 from duvi_api.domain.models import LearnerId
+from duvi_api.domain.paper_capture import PaperStorageUnavailableError
 from duvi_api.domain.student_identity import Principal, StudentIdentity
 from duvi_api.interfaces.http.identity_schemas import (
     ConsentInput,
@@ -24,11 +27,23 @@ from duvi_api.interfaces.http.identity_schemas import (
     StudentProfileDto,
     StudentProfileInput,
 )
+from duvi_api.interfaces.http.papers_schemas import PaperDto
+
+
+@dataclass(frozen=True, slots=True)
+class PaperOwner:
+    learner_id: LearnerId
+    enrollment_id: str | None = None
 
 
 def _perform[T](operation: Callable[[], T]) -> T:
     try:
         return operation()
+    except PaperStorageUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "paper_storage_unavailable", "message": str(exc)},
+        ) from exc
     except IdentityError as exc:
         match exc.failure:
             case IdentityFailure.FORBIDDEN | IdentityFailure.BIRTHDATE_REQUIRED:
@@ -64,22 +79,39 @@ def build_authenticator(verifier: IdentityTokenVerifier | None) -> Callable[...,
     return authenticate
 
 
-def build_paper_access(
+def build_paper_owner(
     service: StudentIdentityService, verifier: IdentityTokenVerifier | None
-) -> Callable[..., LearnerId]:
+) -> Callable[..., PaperOwner]:
     authenticate = build_authenticator(verifier)
 
-    def require_consent(principal: Annotated[Principal, Depends(authenticate)]) -> LearnerId:
+    def require_consent(principal: Annotated[Principal, Depends(authenticate)]) -> PaperOwner:
         student = _perform(lambda: service.profile(principal))
         if not student.has_current_consent(service.policy, service.now().date()):
             raise HTTPException(status_code=403, detail="paper_consent_required")
-        return LearnerId(student.subject)
+        return PaperOwner(
+            learner_id=LearnerId(student.subject),
+            enrollment_id=student.enrollment_id or None,
+        )
+
+    return require_consent
+
+
+def build_paper_access(
+    service: StudentIdentityService, verifier: IdentityTokenVerifier | None
+) -> Callable[..., LearnerId]:
+    require_owner = build_paper_owner(service, verifier)
+
+    def require_consent(owner: Annotated[PaperOwner, Depends(require_owner)]) -> LearnerId:
+        return owner.learner_id
 
     return require_consent
 
 
 def build_identity_router(
-    service: StudentIdentityService, verifier: IdentityTokenVerifier | None
+    service: StudentIdentityService,
+    verifier: IdentityTokenVerifier | None,
+    *,
+    paper_lifecycle: PaperLifecycleService | None = None,
 ) -> APIRouter:
     router = APIRouter(
         prefix="/v1/identity",
@@ -104,6 +136,11 @@ def build_identity_router(
             consent_version=service.policy.consent_version,
             guardian_invite_minutes=service.policy.invite_valid_minutes,
             identity_retention_days=service.policy.inactive_identity_days,
+            paper_retention_days=(
+                paper_lifecycle.retention_days
+                if paper_lifecycle is not None
+                else service.policy.inactive_identity_days
+            ),
         )
 
     @router.get("/me")
@@ -185,10 +222,24 @@ def build_identity_router(
         principal: Annotated[Principal, Depends(authenticate)], response: Response
     ) -> IdentityExportDto:
         student = _perform(lambda: service.profile(principal))
+        lifecycle = paper_lifecycle
+        if lifecycle is not None:
+            papers = _perform(
+                lambda: lifecycle.export_owner_papers(
+                    LearnerId(student.subject),
+                    owner_enrollment_id=student.enrollment_id or None,
+                )
+            )
+        else:
+            papers = []
         response.headers["Content-Disposition"] = (
             'attachment; filename="duvi-student-identity.json"'
         )
-        return IdentityExportDto(exported_at=service.now(), student=profile_dto(student))
+        return IdentityExportDto(
+            exported_at=service.now(),
+            student=profile_dto(student),
+            papers=[PaperDto.from_domain(paper) for paper in papers],
+        )
 
     @router.delete("/me")
     def delete_identity(
