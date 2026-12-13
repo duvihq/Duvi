@@ -1,19 +1,61 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/domain/study_plan.dart';
 import '../paper/diagnosis.dart';
+import '../quiz/quiz_history_store.dart';
+import '../quiz/quiz_models.dart';
+import 'saved_quiz.dart';
+
+final quizHistoryProvider = Provider<QuizHistoryStore>(
+  (ref) => const LocalQuizHistoryStore(),
+);
 
 final studyProvider = NotifierProvider<StudyController, StudyDay>(
   StudyController.new,
 );
 
 class StudyController extends Notifier<StudyDay> {
+  int _epoch = 0;
+  Future<void> _settled = Future<void>.value();
+
+  /// Completes when the startup history read has been applied or discarded.
+  Future<void> get settled => _settled;
+
   @override
-  StudyDay build() => const StudyDay();
-  void record(Paper paper) {
-    final needsRepair = paper.entries.any(
-      (e) => diagnose(e) == Finding.midpoint,
+  StudyDay build() {
+    ref.onDispose(() => _epoch++);
+    final store = ref.watch(quizHistoryProvider);
+    final epoch = ++_epoch;
+    _settled = _recall(store, epoch);
+    return const StudyDay();
+  }
+
+  Future<void> _recall(QuizHistoryStore store, int epoch) async {
+    final records = await _read(store);
+    if (epoch != _epoch || !ref.mounted) return;
+    if (!_idle(state)) {
+      if (state.savedQuiz == SavedQuiz.pending) {
+        state = state.change(quiz: SavedQuiz.absent);
+      }
+      return;
+    }
+    // Newest first, matching QuizHistoryStore.append.
+    state = records.isEmpty
+        ? state.change(quiz: SavedQuiz.absent)
+        : restoreSavedQuiz(state, records.first);
+  }
+
+  void dropClearedQuiz() {
+    _epoch++;
+    final paper = state.paper;
+    state = state.withoutSavedQuiz(
+      repair: paper != null && _paperNeedsRepair(paper),
     );
+  }
+
+  void record(Paper paper) {
+    final needsRepair = _paperNeedsRepair(paper);
     final done = {...state.completed};
     final skipped = {...state.skipped};
     if (needsRepair) {
@@ -103,5 +145,42 @@ class StudyController extends Notifier<StudyDay> {
     spent: state.spent,
     percent: state.percent,
     repair: state.percent != null && state.percent! < 80,
+    savedQuiz: state.savedQuiz,
   );
 }
+
+Future<List<ScoreRecord>> _read(QuizHistoryStore store) async {
+  if (!_widgetsReady) return const [];
+  try {
+    return await store.read();
+  } on Object {
+    // Missing plugins and corrupt files are empty history, not a new plan.
+    return const [];
+  }
+}
+
+bool get _widgetsReady {
+  Object? binding;
+  try {
+    binding = WidgetsBinding.instance;
+  } on Object {
+    binding = null;
+  }
+  return binding != null;
+}
+
+bool _idle(StudyDay day) =>
+    day.budget == 45 &&
+    day.completed.isEmpty &&
+    day.reopenedByPaper.isEmpty &&
+    day.skipped.isEmpty &&
+    day.spent == 0 &&
+    day.paper == null &&
+    day.chapter == null &&
+    day.percent == null &&
+    day.previous == null &&
+    !day.repair &&
+    day.reports.isEmpty;
+
+bool _paperNeedsRepair(Paper paper) =>
+    paper.entries.any((entry) => diagnose(entry) == Finding.midpoint);

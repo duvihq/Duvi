@@ -2,6 +2,8 @@
 
 - `QuizScreen(onComplete: ...)` reports integer earned/maximum once after
   the learner accepts the fifth question's grading. It does not navigate.
+- Clearing history calls optional `onHistoryCleared` after the delete
+  succeeds, so restored plan evidence does not outlive the scores.
 - Mount `QuizScreen` on `/quiz`, `QuizHistoryScreen` on `/history`, and
   provide `/plan` and `/`. Result actions push the plan or return to Desk.
 - The app shell owns `shared_preferences: ^2.5.3` in its pubspec. No shared
