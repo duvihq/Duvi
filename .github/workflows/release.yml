@@ -1,6 +1,11 @@
 name: Release Candidates
 
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'scripts/build-release.sh'
+      - 'scripts/build_release.py'
   workflow_dispatch:
     inputs:
       version:
@@ -76,7 +81,7 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
-          VERSION: ${{ inputs.version || github.ref_name }}
+          VERSION: ${{ inputs.version || (github.event_name == 'push' && github.ref_name) || '0.1.0' }}
           BUILD_NUMBER: ${{ inputs.build_number || '1' }}
         run: |
           bash scripts/build-release.sh --target "$TARGET" --version "${VERSION#v}" \

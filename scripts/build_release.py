@@ -237,6 +237,8 @@ def build_release(stage, target, flutter, destination):
 
     command = [flutter, "build", "apk" if target == "android" else target, "--release"]
     env = os.environ.copy()
+    if target == "web":
+        command.append("--no-web-resources-cdn")
     if target == "ios":
         command.append("--no-codesign")
     if target == "macos":
