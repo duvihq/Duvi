@@ -75,8 +75,22 @@ class Results extends ConsumerWidget {
                   Panel(
                     padding: 16,
                     child: Accordion(
-                      title: Text(PaperZh.question(i + 1), style: strong),
-                      subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
+                      title: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(PaperZh.question(i + 1), style: strong),
+                          Label(
+                            PaperZh.markLabel(e.mark),
+                            color: switch (e.mark) {
+                              Mark.wrong => sun,
+                              Mark.correct => const Color(0xffe1fbf3),
+                              Mark.unknown => const Color(0xfff6f8ff),
+                            },
+                          ),
+                        ],
+                      ),
                       shape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
