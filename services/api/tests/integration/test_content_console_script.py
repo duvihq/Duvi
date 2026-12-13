@@ -12,6 +12,10 @@ def test_manifest_preview_accepts_question_without_figures() -> None:
     _check_preview("figures")
 
 
+def test_preview_prefers_display_names_to_internal_ids() -> None:
+    _check_preview("displayNames")
+
+
 def test_math_fallback_keeps_following_punctuation_with_warning() -> None:
     _check_preview("punctuation")
 

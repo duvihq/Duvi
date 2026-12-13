@@ -66,6 +66,11 @@ catalog.
 | Offline curation & tagging | LLM pipeline producing structured tags, difficulty estimates, and LM Wiki cards (validated before publish) | Keeps latency and model cost off the hot student path |
 | Subjective grading & tutoring | Rubric-constrained LLM calls grounded in LM Wiki cards, validated against strict output schemas | High pedagogical quality with bounded cost and measurable accuracy |
 
+The LM Wiki's independently managed PostgreSQL index stores immutable card
+versions and model-specific embeddings, linked to Knowledge Nodes by ID.
+It does not require assessment tables or content packs to be installed.
+See [ADR-0004](adr/0004-chinese-wiki-retrieval.md) for ranking and evaluation.
+
 ### 2.3 Media & Edge Delivery
 
 Course lessons contain rich media (video, audio, interactive decks, images,

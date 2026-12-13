@@ -15,6 +15,7 @@ from duvi_api.domain.student_identity import IdentityPolicy
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
+from duvi_api.infrastructure.model_observability import build_model_gateway
 from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
@@ -141,6 +142,7 @@ def create_app(
     )
 
     app = FastAPI(title="Duvi API", version="0.1.0", lifespan=lifespan)
+    app.state.model_gateway = build_model_gateway(resolved_settings)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:

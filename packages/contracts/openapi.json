@@ -945,6 +945,57 @@
         "title": "ReviewAction",
         "type": "object"
       },
+      "ReviewSummary": {
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/Edition"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edition",
+          "digest",
+          "status",
+          "title"
+        ],
+        "title": "ReviewSummary",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "student",
@@ -1571,7 +1622,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Review"
+                    "$ref": "#/components/schemas/ReviewSummary"
                   },
                   "title": "Response Reviews Content Packages Get",
                   "type": "array"
