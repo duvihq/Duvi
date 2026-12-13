@@ -26,9 +26,11 @@ Duvi enforces the following baseline invariants:
 3. **No shell injection or dynamic code execution.** Backend code never runs
    `shell=True`, `os.system`, `eval`, or `exec` (enforced by automated AST
    policy tests).
-4. **Scoped media access.** Course media is stored behind logical `AssetKey`s
-   and served through short-lived signed URLs rather than public bucket
-   listings or static vendor credentials.
+4. **Scoped media access.** Course media and captured paper pages are stored
+   behind logical `AssetKey`s in a private bucket and served through
+   short-lived signed URLs rather than public bucket listings or static
+   vendor credentials. A presigned read is signed for the host the client
+   requests. Do not log signed URLs, storage signing keys, or bearer tokens.
 5. **Supply-chain hygiene.** Dependency updates use a 7-day cooldown in
    Dependabot, and GitHub Actions workflows default to least-privilege
    permissions (`permissions: {}` with per-job grants and

@@ -71,7 +71,18 @@ them.
 
 ## Backend, Database & Storage
 
-*(No entries yet.)*
+- **Symptom:** A phone or browser cannot load a paper `read_url`, or MinIO
+  returns `SignatureDoesNotMatch` after the URL host was changed to the public
+  name.
+  - **Root cause:** SigV4 covers the host. Signing `STORAGE_ENDPOINT` and
+    rewriting the URL invalidates the signature. `localhost` is not reachable
+    from a phone. Local Compose MinIO is HTTP (`STORAGE_SECURE=false`) while
+    the public endpoint stays HTTPS. A reverse proxy that replaces `Host`
+    invalidates the signature. Missing CORS rules can block browser reads.
+  - **Guard / Check:** `MinioAssets` signs an optional validated public HTTPS
+    endpoint with a dedicated client and configured region. Writes stay on the
+    internal client. See `services/api/tests/unit/test_paper_storage.py` and
+    [docs/api-persistence.md](../api-persistence.md).
 
 ## AI, Retrieval & Evaluation
 
