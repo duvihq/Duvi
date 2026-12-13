@@ -77,15 +77,33 @@ def configure_runner(stage, target):
                 },
             )
     elif target == "web":
+        description = "Duvi · Diagnose exams, build study plans, and reinforce mastery."
+        theme_color = "#f5f7ff"
         manifest = runner / "manifest.json"
         data = json.loads(manifest.read_text(encoding="utf-8"))
-        data.update(name=APP_NAME, short_name=APP_NAME)
+        data.update(
+            name=APP_NAME,
+            short_name=APP_NAME,
+            description=description,
+            background_color=theme_color,
+            theme_color=theme_color,
+        )
         manifest.write_text(json.dumps(data, indent=4) + "\n", encoding="utf-8")
-        replace(runner / "index.html", r"(<title>)[^<]*(</title>)", r"\g<1>Duvi\2")
+        index = runner / "index.html"
+        replace(index, r'(<html\b[^>]*?\blang=")[^"]*', r"\g<1>zh-CN")
+        replace(index, r"<html\b(?![^>]*\blang=)", '<html lang="zh-CN"')
+        replace(index, r"(<title>)[^<]*(</title>)", r"\g<1>Duvi\2")
         replace(
-            runner / "index.html",
+            index,
             r'(name="apple-mobile-web-app-title"\s+content=")[^"]*',
             r"\g<1>Duvi",
+        )
+        replace(index, r'(name="description"\s+content=")[^"]*', rf"\g<1>{description}")
+        replace(index, r'(name="theme-color"\s+content=")[^"]*', rf"\g<1>{theme_color}")
+        replace(
+            index,
+            r'<link\b(?=[^>]*\brel="manifest")[^>]*>',
+            '<link rel="manifest" href="manifest.json" crossorigin="use-credentials">',
         )
     elif target == "linux":
         replace(
