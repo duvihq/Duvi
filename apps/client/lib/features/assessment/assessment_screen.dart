@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/assessment_session.dart';
 import 'assessment_controller.dart';
@@ -170,13 +170,24 @@ class _QuestionView extends StatelessWidget {
       children: [
         Text(question.prompt, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 16),
-        for (var i = 0; i < question.choices.length; i++)
-          RadioListTile<int>(
-            value: i,
-            groupValue: selectedChoiceIndex,
-            title: Text(question.choices[i]),
-            onChanged: onSelect == null ? null : (v) => onSelect!(v!),
+        RadioGroup<int>(
+          groupValue: selectedChoiceIndex,
+          onChanged: (value) {
+            if (onSelect != null && value != null) {
+              onSelect!(value);
+            }
+          },
+          child: Column(
+            children: [
+              for (var i = 0; i < question.choices.length; i++)
+                RadioListTile<int>(
+                  value: i,
+                  enabled: onSelect != null,
+                  title: Text(question.choices[i]),
+                ),
+            ],
           ),
+        ),
         const SizedBox(height: 20),
         FilledButton(
           onPressed: onSubmit,
