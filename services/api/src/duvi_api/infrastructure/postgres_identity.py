@@ -2,12 +2,12 @@ from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import psycopg
 from psycopg import Connection
 
-from duvi_api.application.identity_ports import IdentityRecords
+from duvi_api.application.identity_ports import IdentityRecords, RemovedStudent
 from duvi_api.domain.student_identity import (
     ConsentDecision,
     ConsentRecord,
@@ -17,7 +17,9 @@ from duvi_api.domain.student_identity import (
     StudentIdentity,
 )
 
-_STUDENT_COLUMNS = "SELECT s.student_subject, s.display_name, s.birthdate, s.updated_at "
+_STUDENT_COLUMNS = (
+    "SELECT s.student_subject, s.display_name, s.birthdate, s.updated_at, s.enrollment_id "
+)
 
 
 class PostgresIdentityStore:
@@ -38,7 +40,7 @@ class _PostgresIdentityRecords:
         self._db = db
 
     def _materialize(self, row: tuple[Any, ...]) -> StudentIdentity:
-        subject, name, birthdate, updated_at = row
+        subject, name, birthdate, updated_at, enrollment_id = row
         invite = self._db.execute(
             "SELECT digest, expires_at FROM student_guardian_invites WHERE student_subject = %s",
             (subject,),
@@ -73,6 +75,7 @@ class _PostgresIdentityRecords:
                 )
                 for version, decision, role, recorded_at, binding in consent
             ),
+            str(enrollment_id),
         )
 
     def get(self, subject: str) -> StudentIdentity | None:
@@ -100,12 +103,20 @@ class _PostgresIdentityRecords:
         return (self._materialize(row) for row in rows)
 
     def save(self, record: StudentIdentity) -> None:
+        enrollment_uuid = UUID(record.enrollment_id) if record.enrollment_id else uuid4()
         self._db.execute(
-            "INSERT INTO student_identities (student_subject, display_name, birthdate, updated_at) "
-            "VALUES (%s, %s, %s, %s) ON CONFLICT (student_subject) DO UPDATE "
+            "INSERT INTO student_identities "
+            "(student_subject, display_name, birthdate, updated_at, enrollment_id) "
+            "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (student_subject) DO UPDATE "
             "SET display_name = EXCLUDED.display_name, birthdate = EXCLUDED.birthdate, "
             "updated_at = EXCLUDED.updated_at",
-            (record.subject, record.display_name, record.birthdate, record.updated_at),
+            (
+                record.subject,
+                record.display_name,
+                record.birthdate,
+                record.updated_at,
+                enrollment_uuid,
+            ),
         )
         invitation = record.invitation
         if invitation is None:
@@ -170,6 +181,12 @@ class _PostgresIdentityRecords:
     def delete(self, subject: str) -> None:
         self._db.execute("DELETE FROM student_identities WHERE student_subject = %s", (subject,))
 
-    def expire(self, inactive_since: datetime, now: datetime) -> None:
-        self._db.execute("DELETE FROM student_identities WHERE updated_at <= %s", (inactive_since,))
+    def expire(self, inactive_since: datetime, now: datetime) -> tuple[RemovedStudent, ...]:
+        self._db.execute("SELECT set_config('duvi.purge_now', %s, true)", (now.isoformat(),))
+        expired = self._db.execute(
+            "DELETE FROM student_identities WHERE updated_at <= %s "
+            "RETURNING student_subject, enrollment_id",
+            (inactive_since,),
+        ).fetchall()
         self._db.execute("DELETE FROM student_guardian_invites WHERE expires_at <= %s", (now,))
+        return tuple(RemovedStudent(subject, str(enrollment)) for subject, enrollment in expired)

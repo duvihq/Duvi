@@ -31,6 +31,7 @@ def create_paper(
     device: str,
     captured_at: datetime,
     now: datetime,
+    owner_enrollment_id: str | None = None,
 ) -> PaperCapture:
     return PaperCapture(
         paper_id=paper_id,
@@ -45,6 +46,8 @@ def create_paper(
         recognition=None,
         confirmed_at=None,
         updated_at=now,
+        version=1,
+        owner_enrollment_id=owner_enrollment_id,
     )
 
 
@@ -65,6 +68,7 @@ def update_paper_metadata(
         source=source if source is not None else paper.source,
         marking_status=marking_status if marking_status is not None else paper.marking_status,
         updated_at=now,
+        version=paper.version + 1,
     )
 
 
@@ -75,6 +79,13 @@ def attach_page(paper: PaperCapture, page: CapturedPage, *, now: datetime) -> Pa
             code="paper_already_confirmed",
         )
     by_number = {existing.page_number: existing for existing in paper.pages}
+    existing_page = by_number.get(page.page_number)
+    if existing_page is not None and page.asset.version <= existing_page.asset.version:
+        raise PaperConflictError(
+            f"Page {page.page_number} asset version must strictly exceed "
+            f"{existing_page.asset.version}",
+            code="page_asset_version_conflict",
+        )
     by_number[page.page_number] = page
     ordered = tuple(by_number[num] for num in sorted(by_number))
     # Replacing or adding a page invalidates any prior recognition snapshot so the
@@ -86,6 +97,7 @@ def attach_page(paper: PaperCapture, page: CapturedPage, *, now: datetime) -> Pa
         candidates=(),
         recognition=None,
         updated_at=now,
+        version=paper.version + 1,
     )
 
 
@@ -134,6 +146,7 @@ def apply_recognition(
         recognition=run,
         confirmed_at=None,
         updated_at=now,
+        version=paper.version + 1,
     )
 
 
@@ -207,7 +220,7 @@ def edit_candidate(
         )
     if not found:
         raise PaperNotFoundError(f"Candidate '{candidate_id}' not found")
-    return replace(paper, candidates=tuple(updated), updated_at=now)
+    return replace(paper, candidates=tuple(updated), updated_at=now, version=paper.version + 1)
 
 
 def add_manual_candidate(
@@ -261,7 +274,9 @@ def add_manual_candidate(
         original_formula_latex=cleaned_formula,
         original_student_handwriting_latex=cleaned_handwriting,
     )
-    return replace(paper, candidates=(*paper.candidates, candidate), updated_at=now)
+    return replace(
+        paper, candidates=(*paper.candidates, candidate), updated_at=now, version=paper.version + 1
+    )
 
 
 def remove_candidate(
@@ -275,7 +290,7 @@ def remove_candidate(
     remaining = tuple(c for c in paper.candidates if c.candidate_id != candidate_id)
     if len(remaining) == len(paper.candidates):
         raise PaperNotFoundError(f"Candidate '{candidate_id}' not found")
-    return replace(paper, candidates=remaining, updated_at=now)
+    return replace(paper, candidates=remaining, updated_at=now, version=paper.version + 1)
 
 
 def confirm_paper(
@@ -322,4 +337,5 @@ def confirm_paper(
         candidates=confirmed_candidates,
         confirmed_at=now,
         updated_at=now,
+        version=paper.version + 1,
     )

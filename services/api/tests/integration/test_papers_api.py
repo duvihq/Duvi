@@ -16,6 +16,10 @@ from duvi_api.domain.student_identity import IdentityRole, Principal
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.identity_memory import InMemoryIdentityStore
 from duvi_api.infrastructure.model_fake import FakeModelProvider
+from duvi_api.infrastructure.paper_storage import (
+    InMemoryPaperCaptureStore,
+    InMemoryPrivateAssetStore,
+)
 from duvi_api.interfaces.http.app import create_app
 from duvi_api.interfaces.http.papers_schemas import PaperDto, PaperListDto, SignedAssetDto
 
@@ -119,6 +123,8 @@ def papers_api(
         identity_store=InMemoryIdentityStore(),
         identity_verifier=verifier,
         model_gateway=gateway,
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
     )
     with TestClient(app) as client:
         yield client, verifier, provider
@@ -362,6 +368,8 @@ def test_upload_validation_and_degraded_manual_fallback_over_http(tmp_path: Path
         identity_store=InMemoryIdentityStore(),
         identity_verifier=verifier,
         model_gateway=gateway,
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
     )
     with _open_client(app) as client:
         _grant_student(client, student, "Lin")

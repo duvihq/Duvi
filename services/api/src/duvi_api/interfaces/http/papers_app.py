@@ -10,7 +10,7 @@ from starlette.requests import ClientDisconnect
 from duvi_api.application.paper_capture_service import PaperCaptureService
 from duvi_api.domain.diagnosis import TeacherMark
 from duvi_api.domain.model_adapter import ALLOWED_IMAGE_MEDIA_TYPES
-from duvi_api.domain.models import AssetKey, LearnerId
+from duvi_api.domain.models import AssetKey
 from duvi_api.domain.paper_capture import (
     MAX_PAGE_IMAGE_BYTES,
     MAX_PAGES_PER_PAPER,
@@ -21,9 +21,11 @@ from duvi_api.domain.paper_capture import (
     PaperMarkingStatus,
     PaperNotFoundError,
     PaperSource,
+    PaperStorageUnavailableError,
     PaperValidationError,
 )
 from duvi_api.domain.persistence import AssetReference
+from duvi_api.interfaces.http.identity_app import PaperOwner
 from duvi_api.interfaces.http.papers_schemas import (
     AddCandidateRequest,
     ConfirmPaperRequest,
@@ -50,6 +52,11 @@ _PAGE_UPLOAD_OPENAPI: dict[str, object] = {
 def _perform[T](operation: Callable[[], T]) -> T:
     try:
         return operation()
+    except PaperStorageUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "paper_storage_unavailable", "message": str(exc)},
+        ) from exc
     except PaperNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except PaperConflictError as exc:
@@ -117,8 +124,22 @@ async def _read_bounded_upload(request: Request, *, max_bytes: int) -> bytes:
 
 
 def build_papers_router(
-    service: PaperCaptureService, paper_access: Callable[..., LearnerId]
+    service: PaperCaptureService,
+    paper_owner: Callable[..., PaperOwner],
+    *,
+    storage_configured: bool = True,
 ) -> APIRouter:
+    def require_owner(owner: Annotated[PaperOwner, Depends(paper_owner)]) -> PaperOwner:
+        if not storage_configured:
+            raise HTTPException(
+                status_code=503,
+                detail={
+                    "code": "paper_storage_unavailable",
+                    "message": "Private paper object storage is not configured",
+                },
+            )
+        return owner
+
     router = APIRouter(
         prefix="/v1/papers",
         tags=["papers"],
@@ -126,50 +147,77 @@ def build_papers_router(
             401: {"description": "Student authentication required"},
             403: {"description": "Student role and current consent required"},
             404: {"description": "Paper, candidate, asset, or student profile unavailable"},
+            503: {"description": "Durable paper storage is not configured"},
         },
     )
 
     @router.post("", response_model=PaperDto, status_code=201)
     def create_paper_capture(
         payload: CreatePaperRequest,
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.create_paper(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 source=PaperSource(payload.source),
                 marking_status=PaperMarkingStatus(payload.marking_status),
                 device=payload.device,
                 captured_at=payload.captured_at,
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
 
     @router.get("", response_model=PaperListDto)
     def list_paper_captures(
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
         limit: Annotated[int, Query(ge=1, le=100)] = 20,
     ) -> PaperListDto:
-        papers = service.list_papers(owner_id=learner_id, limit=limit)
+        papers = _perform(
+            lambda: service.list_papers(
+                owner_id=owner.learner_id,
+                limit=limit,
+                owner_enrollment_id=owner.enrollment_id,
+            )
+        )
         return PaperListDto(papers=[PaperDto.from_domain(paper) for paper in papers])
 
     @router.get("/{paper_id}", response_model=PaperDto)
     def get_paper_capture(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
-        paper = _perform(lambda: service.get_paper(owner_id=learner_id, paper_id=PaperId(paper_id)))
+        paper = _perform(
+            lambda: service.get_paper(
+                owner_id=owner.learner_id,
+                paper_id=PaperId(paper_id),
+                owner_enrollment_id=owner.enrollment_id,
+            )
+        )
         return PaperDto.from_domain(paper)
+
+    @router.delete("/{paper_id}", status_code=204)
+    def delete_paper_capture(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
+    ) -> None:
+        _perform(
+            lambda: service.delete_paper(
+                owner_id=owner.learner_id,
+                paper_id=PaperId(paper_id),
+                owner_enrollment_id=owner.enrollment_id,
+            )
+        )
 
     @router.patch("/{paper_id}", response_model=PaperDto)
     def update_paper_capture_metadata(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         payload: UpdatePaperMetadataRequest,
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.update_metadata(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 source=PaperSource(payload.source) if payload.source is not None else None,
                 marking_status=(
@@ -177,6 +225,7 @@ def build_papers_router(
                     if payload.marking_status is not None
                     else None
                 ),
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
@@ -190,7 +239,7 @@ def build_papers_router(
         request: Request,
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         page_number: Annotated[int, Path(ge=1, le=MAX_PAGES_PER_PAPER)],
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
         origin: Literal["camera", "gallery"] = "camera",
         device: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
         captured_at: AwareDatetime | None = None,
@@ -206,7 +255,7 @@ def build_papers_router(
         def _save() -> PaperDto:
             paper = _perform(
                 lambda: service.upload_page(
-                    owner_id=learner_id,
+                    owner_id=owner.learner_id,
                     paper_id=PaperId(paper_id),
                     page_number=page_number,
                     origin=CaptureOrigin(origin),
@@ -214,6 +263,7 @@ def build_papers_router(
                     body=body,
                     device=device,
                     captured_at=captured_at,
+                    owner_enrollment_id=owner.enrollment_id,
                 )
             )
             return PaperDto.from_domain(paper)
@@ -223,10 +273,14 @@ def build_papers_router(
     @router.post("/{paper_id}/recognize", response_model=PaperDto)
     def recognize_paper_capture(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
-            lambda: service.recognize_paper(owner_id=learner_id, paper_id=PaperId(paper_id))
+            lambda: service.recognize_paper(
+                owner_id=owner.learner_id,
+                paper_id=PaperId(paper_id),
+                owner_enrollment_id=owner.enrollment_id,
+            )
         )
         return PaperDto.from_domain(paper)
 
@@ -234,11 +288,11 @@ def build_papers_router(
     def add_paper_candidate(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         payload: AddCandidateRequest,
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.add_candidate(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 question_number=payload.question_number,
                 page_number=payload.page_number,
@@ -246,6 +300,7 @@ def build_papers_router(
                 formula_latex=payload.formula_latex,
                 student_handwriting_latex=payload.student_handwriting_latex,
                 teacher_mark=TeacherMark(payload.teacher_mark),
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
@@ -255,11 +310,11 @@ def build_papers_router(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         candidate_id: Annotated[str, Path(min_length=1, max_length=64)],
         payload: EditCandidateRequest,
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.edit_candidate(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 candidate_id=CandidateId(candidate_id),
                 printed_text=payload.printed_text,
@@ -268,6 +323,7 @@ def build_papers_router(
                 teacher_mark=(
                     TeacherMark(payload.teacher_mark) if payload.teacher_mark is not None else None
                 ),
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
@@ -276,13 +332,14 @@ def build_papers_router(
     def delete_paper_candidate(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         candidate_id: Annotated[str, Path(min_length=1, max_length=64)],
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.remove_candidate(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 candidate_id=CandidateId(candidate_id),
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
@@ -291,16 +348,17 @@ def build_papers_router(
     def confirm_paper_capture(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         payload: ConfirmPaperRequest,
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
     ) -> PaperDto:
         paper = _perform(
             lambda: service.confirm_paper(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 reviewed_candidate_ids=frozenset(
                     CandidateId(cid) for cid in payload.reviewed_candidate_ids
                 ),
                 source=PaperSource(payload.source) if payload.source is not None else None,
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return PaperDto.from_domain(paper)
@@ -309,14 +367,15 @@ def build_papers_router(
     def sign_paper_asset_url(
         paper_id: Annotated[str, Path(min_length=1, max_length=64)],
         asset_key: Annotated[str, Query(min_length=1, max_length=256)],
-        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        owner: Annotated[PaperOwner, Depends(require_owner)],
         version: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
     ) -> SignedAssetDto:
         signed = _perform(
             lambda: service.sign_asset(
-                owner_id=learner_id,
+                owner_id=owner.learner_id,
                 paper_id=PaperId(paper_id),
                 ref=AssetReference(asset_key=AssetKey(asset_key), version=version),
+                owner_enrollment_id=owner.enrollment_id,
             )
         )
         return SignedAssetDto.from_domain(signed)

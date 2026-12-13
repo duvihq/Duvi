@@ -35,6 +35,13 @@ def test_private_minio_object_versions_are_read_via_signed_urls() -> None:
             assert response.content == payload
             assert response.headers["Content-Type"] == "image/svg+xml"
             assert httpx.get(url.split("?")[0]).status_code == 403
+        adapter.delete_object(AssetReference(asset_key, 1))
+        assert adapter.get_object(AssetReference(asset_key, 1)) is None
+        assert adapter.get_object(AssetReference(asset_key, 2)) == (
+            b"<svg>updated</svg>",
+            "image/svg+xml",
+        )
+        adapter.delete_object(AssetReference(AssetKey("figures/missing.svg"), 1))
     finally:
         for obj in admin.list_objects(bucket, recursive=True):
             if obj.object_name is not None:

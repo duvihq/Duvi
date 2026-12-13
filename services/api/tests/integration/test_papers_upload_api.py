@@ -19,6 +19,10 @@ from duvi_api.domain.student_identity import IdentityRole, Principal
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.identity_memory import InMemoryIdentityStore
 from duvi_api.infrastructure.model_fake import FakeModelProvider
+from duvi_api.infrastructure.paper_storage import (
+    InMemoryPaperCaptureStore,
+    InMemoryPrivateAssetStore,
+)
 from duvi_api.interfaces.http.app import create_app
 from duvi_api.interfaces.http.papers_schemas import PaperDto, SignedAssetDto
 
@@ -138,6 +142,8 @@ def test_upload_route_bounds_streaming_before_buffering(tmp_path: Path) -> None:
         Settings(duvi_content_db=tmp_path / "console.sqlite3"),
         identity_store=InMemoryIdentityStore(),
         identity_verifier=verifier,
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
         model_gateway=ModelGateway(provider=FakeModelProvider()),
     )
     with _open_client(app) as client:
@@ -261,6 +267,8 @@ def test_http_phone_jpeg_and_webp_oriented_upload_and_figure_cropping(tmp_path: 
         Settings(duvi_content_db=tmp_path / "console.sqlite3"),
         identity_store=InMemoryIdentityStore(),
         identity_verifier=verifier,
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
         model_gateway=gateway,
     )
     with _open_client(app) as client:
@@ -330,6 +338,8 @@ def test_http_chunked_oversized_upload_returns_413(tmp_path: Path) -> None:
         Settings(duvi_content_db=tmp_path / "console.sqlite3"),
         identity_store=InMemoryIdentityStore(),
         identity_verifier=verifier,
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
         model_gateway=ModelGateway(provider=FakeModelProvider()),
     )
     with _open_client(app) as client:
