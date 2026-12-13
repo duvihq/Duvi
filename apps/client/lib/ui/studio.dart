@@ -162,7 +162,7 @@ class Panel extends StatelessWidget {
       ],
     ),
     padding: EdgeInsets.all(
-      MediaQuery.sizeOf(context).width < 390 ? padding * .75 : padding,
+      MediaQuery.sizeOf(context).width < 480 ? padding * .75 : padding,
     ),
     child: Material(type: MaterialType.transparency, child: child),
   );
@@ -319,14 +319,14 @@ class Tile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(11),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: tint,
                 borderRadius: BorderRadius.circular(15),
               ),
               child: Glyph(icon),
             ),
-            gap16,
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,7 +337,7 @@ class Tile extends StatelessWidget {
                 ],
               ),
             ),
-            gap8,
+            const SizedBox(width: 4),
             trailing ?? const Icon(Icons.chevron_right_rounded, color: muted),
           ],
         ),
