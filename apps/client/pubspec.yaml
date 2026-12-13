@@ -1,7 +1,7 @@
 name: duvi_client
 description: Duvi multi-platform AI adaptive learning client.
 publish_to: none
-version: 0.1.0+1
+version: 0.1.1+2
 
 environment:
   sdk: ">=3.13.0 <4.0.0"

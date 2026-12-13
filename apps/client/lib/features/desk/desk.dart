@@ -15,6 +15,11 @@ import '../settings/l10n/settings_zh.dart';
 import 'plan.dart';
 import 'study_controller.dart';
 
+const _releaseVersion = String.fromEnvironment(
+  'DUVI_RELEASE_VERSION',
+  defaultValue: '0.1.1-beta',
+);
+
 class Desk extends ConsumerWidget {
   const Desk({super.key});
   @override
@@ -221,9 +226,9 @@ class Desk extends ConsumerWidget {
                   onPressed: () => showLicensePage(
                     context: sheet,
                     applicationName: 'Duvi',
-                    applicationVersion: '0.1.0',
+                    applicationVersion: _releaseVersion,
                   ),
-                  child: const Text(Zh.notices),
+                  child: Text(Zh.notices(_releaseVersion)),
                 ),
               ],
             ),
