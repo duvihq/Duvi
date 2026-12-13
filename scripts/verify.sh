@@ -22,6 +22,12 @@ echo "==> Backend & Repo Policy: Pytest"
   uv run pytest
 )
 
+echo "==> Offline evaluation"
+(
+  cd "$ROOT_DIR/services/api/tests"
+  uv run --locked python -m offline_eval "$ROOT_DIR/evals/v1"
+)
+
 if command -v flutter >/dev/null 2>&1; then
   echo "==> Client: Flutter pub get, analyze & test"
   (
