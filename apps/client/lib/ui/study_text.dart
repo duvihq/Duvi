@@ -4,7 +4,10 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/paper_zh.dart';
 
 class StudyText extends StatelessWidget {
-  const StudyText(this.value, {super.key, this.style});
+  const StudyText(this.value, {super.key, this.style}) : _selectable = false;
+  const StudyText.selectable(this.value, {super.key, this.style})
+    : _selectable = true;
+  final bool _selectable;
   final String value;
   final TextStyle? style;
 
@@ -32,9 +35,14 @@ class StudyText extends StatelessWidget {
       if (formula.endsWith(' ')) spans.add(const TextSpan(text: ' '));
       start = match.end;
     }
-    if (spans.isEmpty) return Text(value, style: style);
+    if (spans.isEmpty) {
+      return _selectable
+          ? SelectableText(value, style: style)
+          : Text(value, style: style);
+    }
     spans.add(TextSpan(text: value.substring(start)));
-    return Text.rich(TextSpan(children: spans), style: style);
+    final rich = Text.rich(TextSpan(children: spans), style: style);
+    return _selectable ? SelectionArea(child: rich) : rich;
   }
 }
 
