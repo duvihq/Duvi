@@ -7,6 +7,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('commas inside a bare set stay inside a single formula', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: StudyText(r'集合 \left\{1,2,3\right\} 中')),
+      ),
+    );
+    expect(find.byType(Math), findsOneWidget);
+    expect(find.text(PaperZh.formulaError), findsNothing);
+  });
   testWidgets('mixed math and long lesson formulas fit narrow reading panes', (
     tester,
   ) async {

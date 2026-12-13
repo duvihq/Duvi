@@ -11,7 +11,7 @@ class StudyText extends StatelessWidget {
   // Imported questions can mix delimited math with bare commands in CJK prose.
   static final _math = RegExp(
     r'\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]|'
-    r'(\\[a-zA-Z]+[a-zA-Z0-9\\{}^_=+\-*:/|.() \[\]]*)',
+    r'(\\[a-zA-Z]+[a-zA-Z0-9\\{}^_=+\-*:/|.,;<>!() \[\]]*)',
   );
 
   @override
