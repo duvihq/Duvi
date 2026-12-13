@@ -46,7 +46,6 @@
         "properties": {
           "key": {
             "const": "daily_study_time_budget",
-            "default": "daily_study_time_budget",
             "title": "Key",
             "type": "string"
           },
@@ -58,6 +57,9 @@
             "type": "integer"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "Budget",
         "type": "object"
       },
@@ -177,7 +179,6 @@
           },
           "key": {
             "const": "grading_band_table",
-            "default": "grading_band_table",
             "title": "Key",
             "type": "string"
           },
@@ -203,6 +204,9 @@
             "type": "number"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "GradingBands",
         "type": "object"
       },
@@ -252,11 +256,13 @@
           },
           "key": {
             "const": "incomplete_task_policy",
-            "default": "incomplete_task_policy",
             "title": "Key",
             "type": "string"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "IncompleteTask",
         "type": "object"
       },
@@ -431,7 +437,6 @@
           },
           "key": {
             "const": "praise_copy_spec",
-            "default": "praise_copy_spec",
             "title": "Key",
             "type": "string"
           },
@@ -449,6 +454,9 @@
             "type": "boolean"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "PraiseCopy",
         "type": "object"
       },
@@ -736,7 +744,6 @@
           },
           "key": {
             "const": "subject_score_weight",
-            "default": "subject_score_weight",
             "title": "Key",
             "type": "string"
           },
@@ -748,6 +755,9 @@
             "type": "integer"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "SubjectWeights",
         "type": "object"
       },
@@ -848,7 +858,6 @@
         "properties": {
           "key": {
             "const": "task_conflict_priority",
-            "default": "task_conflict_priority",
             "title": "Key",
             "type": "string"
           },
@@ -867,6 +876,9 @@
             "type": "array"
           }
         },
+        "required": [
+          "key"
+        ],
         "title": "TaskPriority",
         "type": "object"
       },

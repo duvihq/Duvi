@@ -221,6 +221,18 @@ def test_packages_cannot_redefine_a_node_lesson_version(
         assert lesson.json()["title"] == "Balance both sides"
 
 
+def test_policy_schema_requires_each_variant_discriminator(tmp_path: Path) -> None:
+    schema = create_console_app(tmp_path / "content.sqlite").openapi()
+    update = schema["paths"]["/content/policies"]["put"]
+    body = update["requestBody"]["content"]["application/json"]["schema"]
+    discriminator = body["discriminator"]
+    assert discriminator["propertyName"] == "key"
+    assert len(discriminator["mapping"]) == 6
+    for reference in discriminator["mapping"].values():
+        variant = schema["components"]["schemas"][reference.rsplit("/", 1)[1]]
+        assert "key" in variant["required"]
+
+
 def test_policy_matrix_and_strict_values(
     tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
 ) -> None:
@@ -253,6 +265,9 @@ def test_policy_matrix_and_strict_values(
                 result = client.put(settings, json=setting, headers=actor(role))
                 assert result.status_code == (200 if setting["key"] in allowed else 403)
         budget = {"key": "daily_study_time_budget", "minutes": 35}
+        assert (
+            client.put(settings, json={"minutes": 35}, headers=actor("guardian")).status_code == 422
+        )
         assert client.put(settings, json=budget, headers=actor("guardian")).json() == budget
         assert client.get(settings, headers=actor("student")).json()[0]["setting"] == budget
         assert (

@@ -11,12 +11,12 @@ class StrictBody(BaseModel):
 
 
 class Budget(StrictBody):
-    key: Literal["daily_study_time_budget"] = "daily_study_time_budget"
+    key: Literal["daily_study_time_budget"]
     minutes: Annotated[int, Field(ge=1, le=1440)] = 45
 
 
 class SubjectWeights(StrictBody):
-    key: Literal["subject_score_weight"] = "subject_score_weight"
+    key: Literal["subject_score_weight"]
     chinese: Annotated[int, Field(ge=0, le=750)] = 150
     math: Annotated[int, Field(ge=0, le=750)] = 150
     foreign_language: Annotated[int, Field(ge=0, le=750)] = 150
@@ -33,7 +33,7 @@ Task = Literal["homework", "remediation", "preview"]
 
 
 class TaskPriority(StrictBody):
-    key: Literal["task_conflict_priority"] = "task_conflict_priority"
+    key: Literal["task_conflict_priority"]
     order: Annotated[list[Task], Field(min_length=3, max_length=3)] = Field(
         default_factory=lambda: ["homework", "remediation", "preview"]
     )
@@ -46,7 +46,7 @@ class TaskPriority(StrictBody):
 
 
 class IncompleteTask(StrictBody):
-    key: Literal["incomplete_task_policy"] = "incomplete_task_policy"
+    key: Literal["incomplete_task_policy"]
     action: Literal["rollover_once_then_drop", "compress", "drop"] = "rollover_once_then_drop"
 
 
@@ -54,7 +54,7 @@ Cutoff = Annotated[float, Field(ge=0, le=100)]
 
 
 class GradingBands(StrictBody):
-    key: Literal["grading_band_table"] = "grading_band_table"
+    key: Literal["grading_band_table"]
     sss: Cutoff = 97
     ss: Cutoff = 92.5
     s: Cutoff = 87.5
@@ -69,7 +69,7 @@ class GradingBands(StrictBody):
 
 
 class PraiseCopy(StrictBody):
-    key: Literal["praise_copy_spec"] = "praise_copy_spec"
+    key: Literal["praise_copy_spec"]
     max_per_day: Annotated[int, Field(ge=0, le=20)] = 1
     requires_evidence: Literal[True] = True
     celebrate_score_drop: Literal[False] = False
@@ -80,12 +80,12 @@ Policy = Annotated[
     Field(discriminator="key"),
 ]
 DEFAULTS: tuple[Policy, ...] = (
-    Budget(),
-    SubjectWeights(),
-    TaskPriority(),
-    IncompleteTask(),
-    GradingBands(),
-    PraiseCopy(),
+    Budget(key="daily_study_time_budget"),
+    SubjectWeights(key="subject_score_weight"),
+    TaskPriority(key="task_conflict_priority"),
+    IncompleteTask(key="incomplete_task_policy"),
+    GradingBands(key="grading_band_table"),
+    PraiseCopy(key="praise_copy_spec"),
 )
 
 
