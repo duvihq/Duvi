@@ -11,12 +11,23 @@ const context = vm.createContext({
   fetch: () => new Promise(() => {})
 });
 const source = fs.readFileSync(process.argv[2], "utf8");
-const figures = `
+const previewSetup = `
   messages = {worked: "Worked", nodes: "Nodes", validation: "Validation",
-    figures: "Figures: ", none: "None", rubric: "Rubric", pointUnit: " points"};
+    figures: "Figures: ", none: "None", rubric: "Rubric", pointUnit: " points",
+    questionNumber: "练习题 {number}", namedQuestion: "{title} · 练习题 {number}",
+    nodeSeparator: "、", unnamedNode: "未提供名称"};
   api = async (_path, _method, sources) => sources.map(text => [["text", text]]);
+`;
+const figures = previewSetup + `
   artifactPreview([{kind: "question", id: "sample", prompt_latex: "Stem",
     worked_solution_latex: "Solution", nodes: [], validation_record: "sample", rubric: []}]);
+`;
+const displayNames = previewSetup + `
+  artifactPreview([
+    {kind: "question", id: "sample", prompt_latex: "Stem", worked_solution_latex: "Solution",
+      nodes: ["sequence", "other"], validation_record: "sample", rubric: []},
+    {kind: "node_lesson", node: "sequence", title: "等差数列 <通项>", text: "Lesson"}
+  ]);
 `;
 const punctuation = `
   messages = {mathFallback: "公式无法渲染"};
@@ -38,6 +49,7 @@ const validation = `
 `;
 const cases = {
   figures: [figures, /Figures: None/],
+  displayNames: [displayNames, /<h3>等差数列 &lt;通项&gt; · 练习题 1<\/h3><small class="internal-id">sample<\/small>.*等差数列 &lt;通项&gt; <small class="internal-id">sequence<\/small>.*未提供名称 <small class="internal-id">other<\/small>/],
   punctuation: [punctuation, /&lt;b&gt;raw&lt;\/b&gt;<\/code> <span class="math-warning"><small>公式无法渲染<\/small>。<\/span><\/span>继续$/],
   validation: [validation, /^输入未通过校验。 DOCX 必须包含试题、参考答案和评分标准三个部分。\|输入未通过校验。 Unmapped server detail$/]
 };

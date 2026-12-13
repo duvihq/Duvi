@@ -1,0 +1,23 @@
+[
+  {"query": "一元一次方成", "relevant": ["math-linear-equations"]},
+  {"query": "怎么把未知数单独放在等号一边？", "relevant": ["math-linear-equations"]},
+  {"query": "负数加减法", "relevant": ["math-signed-numbers"]},
+  {"query": "两个不同符号的数相加，结果的正负怎么定？", "relevant": ["math-signed-numbers"]},
+  {"query": "乘法分配律", "relevant": ["math-distribution"]},
+  {"query": "括号前的负号为什么会影响里面的每一项？", "relevant": ["math-distribution"]},
+  {"query": "纵截距", "relevant": ["math-linear-functions"]},
+  {"query": "这条直线每往右走一格就下降两格，怎么用式子描述？", "relevant": ["math-linear-functions"]},
+  {"query": "代入消元法", "relevant": ["math-equation-systems"]},
+  {"query": "已知两个人的钱数的和与差，怎么分别算出各有多少钱？", "relevant": ["math-equation-systems"]},
+  {"query": "勾股定理", "relevant": ["math-pythagorean-theorem"]},
+  {"query": "知道梯子下端离墙多远以及靠墙的高度，怎样算出梯子长度？", "relevant": ["math-pythagorean-theorem"]},
+  {"query": "角平分线", "relevant": ["math-angle-bisectors"]},
+  {"query": "从一个夹角内部的点向两边作垂线，什么情况下两条垂线段等长？", "relevant": ["math-angle-bisectors"]},
+  {"query": "两角判定", "relevant": ["math-triangle-similarity"]},
+  {"query": "形状不变的情况下，把三角形的每边扩大两倍，面积会变成几倍？", "relevant": ["math-triangle-similarity"]},
+  {"query": "中位数", "relevant": ["math-mean-median"]},
+  {"query": "少数同学考得特别高，想知道典型分数该用哪种统计量？", "relevant": ["math-mean-median"]},
+  {"query": "古典概型", "relevant": ["math-basic-probability"]},
+  {"query": "袋子里有红球和蓝球，闭眼随机摸一个，怎么求摸到红球的机会？", "relevant": ["math-basic-probability"]},
+  {"query": "去括号和移项分别怎么处理符号？", "relevant": ["math-distribution", "math-linear-equations"]}
+]

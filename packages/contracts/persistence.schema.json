@@ -1,0 +1,495 @@
+{
+  "$defs": {
+    "AssetReferenceDto": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_key": {
+          "maxLength": 256,
+          "pattern": "^[a-z0-9_-]+(?:/[a-z0-9_.-]+)*$",
+          "title": "Asset Key",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "asset_key",
+        "version"
+      ],
+      "title": "AssetReferenceDto",
+      "type": "object"
+    },
+    "BankQuestionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "difficulty": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Difficulty",
+          "type": "number"
+        },
+        "edition": {
+          "$ref": "#/$defs/ContentEditionDto"
+        },
+        "figures": {
+          "items": {
+            "$ref": "#/$defs/AssetReferenceDto"
+          },
+          "title": "Figures",
+          "type": "array"
+        },
+        "node_ids": {
+          "items": {
+            "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Node Ids",
+          "type": "array"
+        },
+        "prompt_latex": {
+          "minLength": 1,
+          "title": "Prompt Latex",
+          "type": "string"
+        },
+        "ref": {
+          "$ref": "#/$defs/QuestionVersionDto"
+        }
+      },
+      "required": [
+        "ref",
+        "edition",
+        "prompt_latex",
+        "difficulty",
+        "node_ids",
+        "figures"
+      ],
+      "title": "BankQuestionDto",
+      "type": "object"
+    },
+    "ConceptCardDto": {
+      "additionalProperties": false,
+      "properties": {
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "edition": {
+          "$ref": "#/$defs/ContentEditionDto"
+        },
+        "node_id": {
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+          "title": "Node Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "node_id",
+        "edition",
+        "body"
+      ],
+      "title": "ConceptCardDto",
+      "type": "object"
+    },
+    "ContentEditionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "package": {
+          "minLength": 1,
+          "title": "Package",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "package",
+        "version"
+      ],
+      "title": "ContentEditionDto",
+      "type": "object"
+    },
+    "ContentVersionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "edition": {
+          "$ref": "#/$defs/ContentEditionDto"
+        },
+        "published_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Published At"
+        },
+        "reviewer_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewer Id"
+        },
+        "status": {
+          "$ref": "#/$defs/Status"
+        }
+      },
+      "required": [
+        "edition",
+        "status",
+        "reviewer_id",
+        "published_at"
+      ],
+      "title": "ContentVersionDto",
+      "type": "object"
+    },
+    "KnowledgeNodeDto": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+          "title": "Id",
+          "type": "string"
+        },
+        "prerequisite_ids": {
+          "items": {
+            "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "title": "Prerequisite Ids",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "prerequisite_ids"
+      ],
+      "title": "KnowledgeNodeDto",
+      "type": "object"
+    },
+    "QuestionVersionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "question_id": {
+          "minLength": 1,
+          "title": "Question Id",
+          "type": "string"
+        },
+        "version": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "question_id",
+        "version"
+      ],
+      "title": "QuestionVersionDto",
+      "type": "object"
+    },
+    "RubricCriterionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "max_score": {
+          "title": "Max Score",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "description",
+        "evidence",
+        "max_score"
+      ],
+      "title": "RubricCriterionDto",
+      "type": "object"
+    },
+    "RubricDto": {
+      "additionalProperties": false,
+      "properties": {
+        "criteria": {
+          "items": {
+            "$ref": "#/$defs/RubricCriterionDto"
+          },
+          "minItems": 1,
+          "title": "Criteria",
+          "type": "array"
+        },
+        "ref": {
+          "$ref": "#/$defs/RubricVersionDto"
+        }
+      },
+      "required": [
+        "ref",
+        "criteria"
+      ],
+      "title": "RubricDto",
+      "type": "object"
+    },
+    "RubricVersionDto": {
+      "additionalProperties": false,
+      "properties": {
+        "question": {
+          "$ref": "#/$defs/QuestionVersionDto"
+        },
+        "version": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "question",
+        "version"
+      ],
+      "title": "RubricVersionDto",
+      "type": "object"
+    },
+    "ScoreRecordDto": {
+      "additionalProperties": false,
+      "properties": {
+        "difficulty_profile": {
+          "minLength": 1,
+          "title": "Difficulty Profile",
+          "type": "string"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "learner_id": {
+          "minLength": 1,
+          "title": "Learner Id",
+          "type": "string"
+        },
+        "max_score": {
+          "title": "Max Score",
+          "type": "string"
+        },
+        "node_ids": {
+          "items": {
+            "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Node Ids",
+          "type": "array"
+        },
+        "raw_score": {
+          "title": "Raw Score",
+          "type": "string"
+        },
+        "scored_at": {
+          "format": "date-time",
+          "title": "Scored At",
+          "type": "string"
+        },
+        "steps": {
+          "items": {
+            "$ref": "#/$defs/StepScoreDto"
+          },
+          "minItems": 1,
+          "title": "Steps",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "learner_id",
+        "scored_at",
+        "raw_score",
+        "max_score",
+        "difficulty_profile",
+        "node_ids",
+        "steps"
+      ],
+      "title": "ScoreRecordDto",
+      "type": "object"
+    },
+    "Status": {
+      "enum": [
+        "draft",
+        "in_review",
+        "approved",
+        "published",
+        "deprecated"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "StepScoreDto": {
+      "additionalProperties": false,
+      "properties": {
+        "awarded": {
+          "title": "Awarded",
+          "type": "string"
+        },
+        "criterion_id": {
+          "minLength": 1,
+          "title": "Criterion Id",
+          "type": "string"
+        },
+        "item_id": {
+          "minLength": 1,
+          "title": "Item Id",
+          "type": "string"
+        },
+        "justification": {
+          "minLength": 1,
+          "title": "Justification",
+          "type": "string"
+        },
+        "rubric": {
+          "$ref": "#/$defs/RubricVersionDto"
+        }
+      },
+      "required": [
+        "item_id",
+        "rubric",
+        "criterion_id",
+        "awarded",
+        "justification"
+      ],
+      "title": "StepScoreDto",
+      "type": "object"
+    },
+    "StudyPlanDto": {
+      "additionalProperties": false,
+      "properties": {
+        "budget_minutes": {
+          "exclusiveMinimum": 0,
+          "title": "Budget Minutes",
+          "type": "integer"
+        },
+        "learner_id": {
+          "minLength": 1,
+          "title": "Learner Id",
+          "type": "string"
+        },
+        "revision": {
+          "maximum": 2147483647,
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "study_date": {
+          "format": "date",
+          "title": "Study Date",
+          "type": "string"
+        },
+        "tasks": {
+          "items": {
+            "$ref": "#/$defs/StudyTaskDto"
+          },
+          "title": "Tasks",
+          "type": "array"
+        }
+      },
+      "required": [
+        "learner_id",
+        "study_date",
+        "revision",
+        "budget_minutes",
+        "tasks"
+      ],
+      "title": "StudyPlanDto",
+      "type": "object"
+    },
+    "StudyTaskDto": {
+      "additionalProperties": false,
+      "properties": {
+        "estimated_minutes": {
+          "exclusiveMinimum": 0,
+          "title": "Estimated Minutes",
+          "type": "integer"
+        },
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/StudyTaskKind"
+        },
+        "node_ids": {
+          "items": {
+            "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Node Ids",
+          "type": "array"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "estimated_minutes",
+        "reason",
+        "node_ids"
+      ],
+      "title": "StudyTaskDto",
+      "type": "object"
+    },
+    "StudyTaskKind": {
+      "enum": [
+        "remediation",
+        "homework_follow_up",
+        "preview",
+        "assessment"
+      ],
+      "title": "StudyTaskKind",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Duvi Phase-one Persistence Contracts"
+}

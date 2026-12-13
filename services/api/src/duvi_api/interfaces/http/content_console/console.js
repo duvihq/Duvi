@@ -52,13 +52,27 @@ function previewMarkup(parts) {
 }
 
 async function artifactPreview(artifacts) {
+  const nodeTitles = new Map(artifacts.filter(entry => entry.kind === "node_lesson")
+    .map(entry => [entry.node, entry.title]));
+  const displayId = id => '<small class="internal-id">' + escape(id) + '</small>';
+  const nodeName = node => {
+    const title = nodeTitles.get(node) || t(node === "unmapped" ? "unmappedNode" : "unnamedNode");
+    return '<span class="node-reference">' + escape(title) + ' ' + displayId(node) + '</span>';
+  };
+  const questionTitle = (nodes, number) => {
+    const title = nodes.map(node => nodeTitles.get(node)).find(Boolean);
+    return title ? t("namedQuestion", {title, number}) : t("questionNumber", {number});
+  };
   const format = await mathPreview(artifacts.flatMap(entry => entry.kind === "question" ?
     [entry.prompt_latex, entry.worked_solution_latex, ...entry.rubric.flatMap(item => [item.description, item.evidence])] :
     [entry.text]));
+  let questionNumber = 0;
   return artifacts.map(entry => entry.kind === "question" ?
-    '<h3>' + escape(entry.id) + '</h3><div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
+    '<h3>' + escape(questionTitle(entry.nodes, ++questionNumber)) + '</h3>' + displayId(entry.id) +
+    '<div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
     '<p class="muted">' + t("worked") + '</p><div class="formula-panel">' + format(entry.worked_solution_latex) + '</div>' +
-    '<p class="muted">' + t("nodes") + escape(entry.nodes.join(", ")) + t("validation") + escape(entry.validation_record) + '</p>' +
+    '<p class="muted">' + t("nodes") + entry.nodes.map(nodeName).join(t("nodeSeparator")) +
+    t("validation") + escape(entry.validation_record) + '</p>' +
     '<p class="muted">' + t("figures") + escape((entry.figures ?? []).map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
     '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
       '<div class="row"><div><b>' + format(item.description) + '</b><p class="math-copy">' + format(item.evidence) +
@@ -187,8 +201,9 @@ async function queuePage() {
   view.innerHTML = heading(t("governance"), t("queue"), t("queueSummary")) +
     '<div class="grid tiles">' + stats.map(([label, state]) =>
       card(label, '<span class="metric">' + rows.filter(row => row.status === state).length + '</span>', "soft")).join("") + '</div>' +
-    card(t("versions"), rows.length ? rows.map(row => '<div class="row"><div><b>' + escape(row.edition.package) +
-      '</b><p class="muted">' + t("version") + row.edition.version + '</p></div>' + badge(row.status) +
+    card(t("versions"), rows.length ? rows.map(row => '<div class="row"><div><b>' + escape(row.title) +
+      '</b><small class="internal-id">' + escape(row.edition.package) +
+      '</small><p class="muted">' + t("version") + row.edition.version + '</p></div>' + badge(row.status) +
       '<a class="button" href="#queue/' + escape(row.edition.package) + '/' + row.edition.version + '">' + t("openReview") + '</a></div>').join("")
       : '<p class="muted">' + t("emptyQueue") + '</p><a class="button" href="#import">' + t("goImport") + '</a>');
 }
