@@ -318,6 +318,7 @@ void main() {
 
     final valid = validateDiagnosisAgainstAttempt(
       const AttemptDiagnosis(
+        traceId: 'trc_test',
         available: true,
         causes: [
           DiagnosisCause(
@@ -339,6 +340,7 @@ void main() {
 
     final unquoted = validateDiagnosisAgainstAttempt(
       const AttemptDiagnosis(
+        traceId: 'trc_test',
         available: true,
         causes: [
           DiagnosisCause(
@@ -367,6 +369,7 @@ void main() {
 
     final contradicted = validateDiagnosisAgainstAttempt(
       const AttemptDiagnosis(
+        traceId: 'trc_test',
         available: true,
         causes: [
           DiagnosisCause(
@@ -395,6 +398,7 @@ void main() {
 
     final unavailable = validateDiagnosisAgainstAttempt(
       const AttemptDiagnosis(
+        traceId: 'trc_test',
         available: false,
         causes: [],
         depth: ExplanationDepth.conceptRepair,

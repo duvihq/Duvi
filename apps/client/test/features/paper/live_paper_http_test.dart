@@ -228,85 +228,100 @@ void main() {
   );
 
   test(
-    'HttpAttemptDiagnosisPort posts /v1/diagnosis/attempts and maps errors',
+    'confirmed diagnosis sends only nodes and rejects mismatched evidence',
     () async {
+      const nodes = ['math.geometry.angle_bisector'];
+      final payload = <String, Object?>{
+        'paper_id': 'paper-42',
+        'candidate_id': 'cand-1',
+        'item_id': 'paper-42:cand-1',
+        'question_latex': 'AD 平分角 BAC',
+        'student_step_latex': '取 BC 中点 D',
+        'teacher_mark': 'incorrect',
+        'node_ids': nodes,
+        'trace_id': 'trc_123',
+        'available': true,
+        'causes': [
+          {
+            'cause': 'model_not_acquired',
+            'confidence': 0.91,
+            'evidence': '取 BC 中点 D',
+            'node_ids': nodes,
+          },
+        ],
+        'depth': 'model_application',
+        'depth_reason': 'Prerequisites hold.',
+      };
+      var reply = _jsonResponse(payload);
       final client = MockClient((request) async {
         expect(request.headers['authorization'], 'Bearer token-1');
-        if (request.url.path == '/v1/diagnosis/attempts') {
-          final body = jsonDecode(request.body) as Map<String, Object?>;
-          if (body['item_id'] == 'unauthorized') {
-            return http.Response('{"detail":"authentication_required"}', 401);
-          }
-          if (body['item_id'] == 'no-consent') {
-            return http.Response('{"detail":"paper_consent_required"}', 403);
-          }
-          expect(body['teacher_mark'], 'incorrect');
-          expect(body['node_ids'], ['math.geometry.angle_bisector']);
-          return _jsonResponse({
-            'available': true,
-            'causes': [
-              {
-                'cause': 'model_not_acquired',
-                'confidence': 0.91,
-                'evidence': '取 BC 中点 D',
-                'node_ids': ['math.geometry.angle_bisector'],
-              },
-            ],
-            'depth': 'model_application',
-            'depth_reason': 'Prerequisites hold.',
-          });
-        }
-        fail('Unexpected path ${request.url.path}');
+        expect(request.method, 'POST');
+        expect(
+          request.url.path,
+          '/v1/diagnosis/papers/paper-42/candidates/cand-1',
+        );
+        expect(jsonDecode(request.body), {'node_ids': nodes});
+        return reply;
       });
-
       final port = HttpAttemptDiagnosisPort(
         client,
         Uri.https('api.example.org'),
         'token-1',
       );
-      final result = await port.diagnoseAttempt(
-        itemId: 'paper-42:cand-1',
+      Future<AttemptDiagnosis> diagnose() => port.diagnoseAttempt(
+        paperId: 'paper-42',
+        candidateId: 'cand-1',
         questionLatex: 'AD 平分角 BAC',
         studentStepLatex: '取 BC 中点 D',
         teacherMark: Mark.wrong,
-        nodeIds: const ['math.geometry.angle_bisector'],
+        nodeIds: nodes,
       );
+      final result = await diagnose();
       expect(result.available, isTrue);
+      expect(result.traceId, 'trc_123');
       expect(result.causes.single.cause, DiagnosisErrorCause.modelNotAcquired);
       expect(result.depth, ExplanationDepth.modelApplication);
-
-      await expectLater(
-        port.diagnoseAttempt(
-          itemId: 'unauthorized',
-          questionLatex: 'q',
-          studentStepLatex: 's',
-          teacherMark: Mark.wrong,
-          nodeIds: const ['math.geometry.angle_bisector'],
-        ),
-        throwsA(
-          isA<PaperProtocolException>().having(
-            (e) => e.code,
-            'code',
-            'authentication_required',
+      for (final mismatch in <String, Object?>{
+        'paper_id': 'foreign',
+        'candidate_id': 'other',
+        'item_id': 'different',
+        'teacher_mark': 'correct',
+        'question_latex': 'other',
+        'student_step_latex': 'different',
+        'node_ids': ['math.functions.concept'],
+        'trace_id': ' ',
+        'available': false,
+      }.entries) {
+        reply = _jsonResponse({...payload, mismatch.key: mismatch.value});
+        await expectLater(
+          diagnose(),
+          throwsA(isA<PaperProtocolException>()),
+          reason: mismatch.key,
+        );
+      }
+      reply = _jsonResponse({
+        ...payload,
+        'available': false,
+        'causes': <Object?>[],
+        'trace_id': 'trc_failed',
+      });
+      expect((await diagnose()).traceId, 'trc_failed');
+      for (final error in {
+        401: 'authentication_required',
+        403: 'paper_consent_required',
+      }.entries) {
+        reply = http.Response(jsonEncode({'detail': error.value}), error.key);
+        await expectLater(
+          diagnose(),
+          throwsA(
+            isA<PaperProtocolException>().having(
+              (e) => e.code,
+              'code',
+              error.value,
+            ),
           ),
-        ),
-      );
-      await expectLater(
-        port.diagnoseAttempt(
-          itemId: 'no-consent',
-          questionLatex: 'q',
-          studentStepLatex: 's',
-          teacherMark: Mark.wrong,
-          nodeIds: const ['math.geometry.angle_bisector'],
-        ),
-        throwsA(
-          isA<PaperProtocolException>().having(
-            (e) => e.code,
-            'code',
-            'paper_consent_required',
-          ),
-        ),
-      );
+        );
+      }
     },
   );
 

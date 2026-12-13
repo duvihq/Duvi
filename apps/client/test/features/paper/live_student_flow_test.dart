@@ -225,12 +225,14 @@ void main() {
       final diagPort = FakeAttemptDiagnosisPort(
         responses: [
           const AttemptDiagnosis(
+            traceId: 'trc_degraded',
             available: false,
             causes: [],
             depth: ExplanationDepth.conceptRepair,
             depthReason: 'Prerequisites below concept-repair threshold.',
           ),
           const AttemptDiagnosis(
+            traceId: 'trc_test',
             available: true,
             causes: [
               DiagnosisCause(
@@ -276,6 +278,10 @@ void main() {
       await tester.tap(find.text(LivePaperZh.confirmAndDiagnose));
       await tester.pumpAndSettle();
 
+      expect(
+        find.text(LivePaperZh.diagnosisTrace('trc_degraded')),
+        findsOneWidget,
+      );
       // Safe degraded fallback shown — no invented error cause.
       expect(find.text(LivePaperZh.diagnosisUnavailableTitle), findsOneWidget);
       expect(find.text(LivePaperZh.diagnosisUnavailableBody), findsOneWidget);
@@ -291,6 +297,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(diagPort.calls, 2);
+      expect(
+        find.text(LivePaperZh.diagnosisTrace('trc_degraded')),
+        findsNothing,
+      );
+      expect(find.text(LivePaperZh.diagnosisTrace('trc_test')), findsOneWidget);
       expect(find.text(LivePaperZh.diagnosisUnavailableTitle), findsNothing);
       expect(
         find.text(LivePaperZh.causeLabel(DiagnosisErrorCause.modelNotAcquired)),

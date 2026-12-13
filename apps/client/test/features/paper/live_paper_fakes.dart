@@ -434,7 +434,8 @@ final class FakeAttemptDiagnosisPort implements AttemptDiagnosisPort {
 
   @override
   Future<AttemptDiagnosis> diagnoseAttempt({
-    required String itemId,
+    required String paperId,
+    required String candidateId,
     required String questionLatex,
     required String studentStepLatex,
     required Mark teacherMark,
@@ -445,6 +446,7 @@ final class FakeAttemptDiagnosisPort implements AttemptDiagnosisPort {
       return responses.removeAt(0);
     }
     return AttemptDiagnosis(
+      traceId: 'trc_test',
       available: true,
       causes: [
         DiagnosisCause(

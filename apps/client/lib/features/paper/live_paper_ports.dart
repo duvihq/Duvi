@@ -69,7 +69,8 @@ abstract interface class PaperCapturePort {
 
 abstract interface class AttemptDiagnosisPort {
   Future<AttemptDiagnosis> diagnoseAttempt({
-    required String itemId,
+    required String paperId,
+    required String candidateId,
     required String questionLatex,
     required String studentStepLatex,
     required Mark teacherMark,
