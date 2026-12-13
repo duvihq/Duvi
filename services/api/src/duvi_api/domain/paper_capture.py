@@ -1,7 +1,8 @@
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import NewType, Protocol
 
@@ -89,6 +90,10 @@ class PaperConflictError(PaperCaptureError):
         super().__init__(message)
         self.code = code
         self.unreviewed_candidate_ids = unreviewed_candidate_ids
+
+
+class PaperStorageUnavailableError(PaperCaptureError):
+    """Raised when durable paper database or private object storage is not configured."""
 
 
 def clean_transcription_text(text: str) -> str:
@@ -258,6 +263,8 @@ class PaperCapture:
     recognition: RecognitionRun | None
     confirmed_at: datetime | None
     updated_at: datetime
+    version: int = 1
+    owner_enrollment_id: str | None = None
 
     def __post_init__(self) -> None:
         if not self.paper_id.strip():
@@ -266,6 +273,10 @@ class PaperCapture:
             raise PaperValidationError("owner_id must be non-empty")
         if not self.device.strip() or len(self.device) > MAX_DEVICE_CHARS:
             raise PaperValidationError("device must be non-empty and bounded")
+        if not 1 <= self.version <= 2_147_483_647:
+            raise PaperValidationError("version must be a positive 32-bit integer")
+        if self.owner_enrollment_id is not None and not self.owner_enrollment_id.strip():
+            raise PaperValidationError("owner_enrollment_id must be non-empty when set")
         _require_aware(self.captured_at, "captured_at")
         _require_aware(self.updated_at, "updated_at")
         if self.status is PaperStatus.CONFIRMED and self.confirmed_at is None:
@@ -277,10 +288,42 @@ class PaperCapture:
     def is_ready_for_diagnosis(self) -> bool:
         return self.status is PaperStatus.CONFIRMED
 
+    def active_assets(self) -> tuple[AssetReference, ...]:
+        assets: list[AssetReference] = [page.asset for page in self.pages]
+        for candidate in self.candidates:
+            assets.extend(candidate.figure_asset_keys)
+        return tuple(assets)
+
     def owns_asset(self, ref: AssetReference) -> bool:
-        if any(page.asset == ref for page in self.pages):
-            return True
-        return any(ref in candidate.figure_asset_keys for candidate in self.candidates)
+        return ref in self.active_assets()
+
+
+@dataclass(frozen=True, slots=True)
+class PendingObjectPurge:
+    asset: AssetReference
+    enqueued_at: datetime
+    next_attempt_at: datetime
+    attempts: int = 0
+    last_error: str | None = None
+
+    def __post_init__(self) -> None:
+        _require_aware(self.enqueued_at, "enqueued_at")
+        _require_aware(self.next_attempt_at, "next_attempt_at")
+        if self.attempts < 0:
+            raise PaperValidationError("attempts must be non-negative")
+
+
+def next_purge_retry_at(
+    *,
+    now: datetime,
+    attempts: int,
+    base_seconds: int = 30,
+    max_seconds: int = 3600,
+) -> datetime:
+    _require_aware(now, "now")
+    exponent = max(0, min(attempts - 1, 20))
+    delay_seconds = min(max_seconds, base_seconds * (2**exponent))
+    return now + timedelta(seconds=delay_seconds)
 
 
 class PaperCaptureStore(Protocol):
@@ -291,12 +334,62 @@ class PaperCaptureStore(Protocol):
     def list_by_owner(self, owner_id: LearnerId, *, limit: int) -> list[PaperCapture]: ...
 
 
+class PaperLifecycleStore(Protocol):
+    def list_all_by_owner(
+        self, owner_id: LearnerId, *, owner_enrollment_id: str | None = None
+    ) -> list[PaperCapture]: ...
+
+    def delete_paper(
+        self,
+        owner_id: LearnerId,
+        paper_id: PaperId,
+        *,
+        now: datetime,
+        owner_enrollment_id: str | None = None,
+    ) -> bool: ...
+
+    def delete_by_owner(
+        self,
+        owner_id: LearnerId,
+        *,
+        now: datetime,
+        owner_enrollment_id: str | None = None,
+    ) -> int: ...
+
+    def expire_papers(self, older_than: datetime, *, now: datetime) -> int: ...
+
+
+class ObjectPurgeQueue(Protocol):
+    def enqueue_purges(self, refs: Sequence[AssetReference], *, now: datetime) -> None: ...
+
+    def claim_due_purges(
+        self, *, now: datetime, lease_until: datetime, limit: int
+    ) -> list[PendingObjectPurge]: ...
+
+    def complete_purge(self, ref: AssetReference) -> None: ...
+
+    def record_purge_failure(
+        self,
+        ref: AssetReference,
+        *,
+        attempts: int,
+        next_attempt_at: datetime,
+        last_error: str,
+    ) -> None: ...
+
+    def count_pending_purges(self) -> int: ...
+
+
 class PrivateObjectWriter(Protocol):
     def put_object(self, ref: AssetReference, body: bytes, content_type: str) -> None: ...
 
 
 class PrivateObjectReader(Protocol):
     def get_object(self, ref: AssetReference) -> tuple[bytes, str] | None: ...
+
+
+class PrivateObjectDeleter(Protocol):
+    def delete_object(self, ref: AssetReference) -> None: ...
 
 
 class FigureCropper(Protocol):

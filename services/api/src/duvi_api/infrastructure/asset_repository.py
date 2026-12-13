@@ -62,6 +62,14 @@ class MinioAssets:
             response.close()
             response.release_conn()
 
+    def delete_object(self, ref: AssetReference) -> None:
+        try:
+            self._client.remove_object(self._bucket, self._object_name(ref))
+        except S3Error as exc:
+            if exc.code in {"NoSuchKey", "NoSuchBucket"}:
+                return
+            raise
+
     def sign_read_url(self, asset_key: AssetKey, version: int, ttl: timedelta) -> str:
         return self._client.presigned_get_object(
             self._bucket, self._object_name(AssetReference(asset_key, version)), expires=ttl

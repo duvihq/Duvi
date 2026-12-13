@@ -804,13 +804,21 @@
             "title": "Exported At",
             "type": "string"
           },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDto"
+            },
+            "title": "Papers",
+            "type": "array"
+          },
           "student": {
             "$ref": "#/components/schemas/StudentProfileDto"
           }
         },
         "required": [
           "exported_at",
-          "student"
+          "student",
+          "papers"
         ],
         "title": "IdentityExportDto",
         "type": "object"
@@ -843,6 +851,11 @@
           },
           "identity_retention_days": {
             "title": "Identity Retention Days",
+            "type": "integer"
+          },
+          "paper_retention_days": {
+            "default": 365,
+            "title": "Paper Retention Days",
             "type": "integer"
           },
           "roles": {
@@ -1219,10 +1232,15 @@
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
           "paper_id",
+          "version",
           "source",
           "marking_status",
           "device",
@@ -3990,6 +4008,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4043,6 +4064,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4057,6 +4081,58 @@
       }
     },
     "/v1/papers/{paper_id}": {
+      "delete": {
+        "operationId": "delete_paper_capture_v1_papers__paper_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      },
       "get": {
         "operationId": "get_paper_capture_v1_papers__paper_id__get",
         "parameters": [
@@ -4101,6 +4177,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4167,6 +4246,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4248,6 +4330,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4316,6 +4401,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4385,6 +4473,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4462,6 +4553,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4530,6 +4624,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4671,6 +4768,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [
@@ -4729,6 +4829,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
           }
         },
         "security": [

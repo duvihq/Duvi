@@ -1,8 +1,8 @@
 import asyncio
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
-from datetime import timedelta
-from typing import Annotated
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Protocol
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
@@ -11,13 +11,17 @@ from duvi_api.application.diagnosis_service import DiagnosisService
 from duvi_api.application.identity_ports import IdentityStore, IdentityTokenVerifier
 from duvi_api.application.model_gateway import ModelGateway
 from duvi_api.application.paper_capture_service import PaperCaptureService
+from duvi_api.application.paper_lifecycle import PaperLifecycleService
 from duvi_api.application.paper_recognition import GatewayPaperRecognizer
 from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
 from duvi_api.domain.model_adapter import ModelCallBounds
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
 from duvi_api.domain.paper_capture import (
+    ObjectPurgeQueue,
     PaperCaptureStore,
+    PaperLifecycleStore,
+    PrivateObjectDeleter,
     PrivateObjectReader,
     PrivateObjectWriter,
 )
@@ -30,15 +34,17 @@ from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
 from duvi_api.infrastructure.model_observability import build_model_gateway
 from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector
-from duvi_api.infrastructure.paper_storage import (
-    InMemoryPaperCaptureStore,
-    InMemoryPrivateAssetStore,
-)
+from duvi_api.infrastructure.paper_storage import UnconfiguredPrivateAssetStore
 from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
+from duvi_api.infrastructure.postgres_papers import PostgresPaperCaptureStore
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
 from duvi_api.interfaces.http.diagnosis_app import build_diagnosis_router
-from duvi_api.interfaces.http.identity_app import build_identity_router, build_paper_access
+from duvi_api.interfaces.http.identity_app import (
+    build_identity_router,
+    build_paper_access,
+    build_paper_owner,
+)
 from duvi_api.interfaces.http.papers_app import build_papers_router
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
@@ -48,6 +54,20 @@ from duvi_api.interfaces.http.schemas import (
     SubmitAttemptRequest,
     SubmitAttemptResponse,
 )
+
+
+class DurablePaperStore(PaperCaptureStore, PaperLifecycleStore, ObjectPurgeQueue, Protocol):
+    pass
+
+
+class PrivatePaperAssetStore(
+    PrivateObjectWriter, PrivateObjectReader, PrivateObjectDeleter, AssetUrlSigner, Protocol
+):
+    pass
+
+
+def _utc_now() -> datetime:
+    return datetime.now(UTC)
 
 
 def build_assessment_router(service: AssessmentService) -> APIRouter:
@@ -97,23 +117,24 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
 
 def _build_private_paper_storage(
     settings: Settings,
-) -> tuple[PrivateObjectWriter, PrivateObjectReader, AssetUrlSigner]:
+) -> tuple[PrivatePaperAssetStore, bool]:
     if (
         settings.storage_endpoint is not None
         and settings.storage_bucket is not None
         and settings.storage_access_key_id is not None
         and settings.storage_secret_access_key is not None
     ):
-        minio_assets = MinioAssets(
-            settings.storage_endpoint,
-            settings.storage_bucket,
-            access_key=settings.storage_access_key_id.get_secret_value(),
-            secret_key=settings.storage_secret_access_key.get_secret_value(),
-            secure=settings.storage_secure,
+        return (
+            MinioAssets(
+                settings.storage_endpoint,
+                settings.storage_bucket,
+                access_key=settings.storage_access_key_id.get_secret_value(),
+                secret_key=settings.storage_secret_access_key.get_secret_value(),
+                secure=settings.storage_secure,
+            ),
+            True,
         )
-        return minio_assets, minio_assets, minio_assets
-    memory_assets = InMemoryPrivateAssetStore(EdgeCdnUrlSigner(settings.cdn_base_url))
-    return memory_assets, memory_assets, memory_assets
+    return UnconfiguredPrivateAssetStore(), False
 
 
 def create_app(
@@ -122,10 +143,16 @@ def create_app(
     identity_store: IdentityStore | None = None,
     identity_verifier: IdentityTokenVerifier | None = None,
     model_gateway: ModelGateway | None = None,
-    paper_store: PaperCaptureStore | None = None,
+    paper_store: DurablePaperStore | None = None,
+    paper_assets: PrivatePaperAssetStore | None = None,
     paper_recognizer: PaperRecognizer | None = None,
+    clock: Callable[[], datetime] = _utc_now,
 ) -> FastAPI:
     resolved_settings = settings or Settings()
+    configured_database = resolved_settings.database_url
+    database_dsn = (
+        configured_database.get_secret_value() if configured_database is not None else None
+    )
     if (
         identity_verifier is None
         and resolved_settings.duvi_keycloak_issuer is not None
@@ -135,12 +162,31 @@ def create_app(
             resolved_settings.duvi_keycloak_issuer, resolved_settings.duvi_keycloak_audience
         )
     if identity_store is None:
-        configured_database = resolved_settings.database_url
-        if identity_verifier is not None and configured_database is None:
+        if identity_verifier is not None and database_dsn is None:
             raise ValueError("DATABASE_URL is required when student identity is enabled")
-        identity_store = PostgresIdentityStore(
-            configured_database.get_secret_value() if configured_database is not None else None
+        identity_store = PostgresIdentityStore(database_dsn)
+    if paper_store is None:
+        if identity_verifier is not None and database_dsn is None:
+            raise ValueError("DATABASE_URL is required for durable paper capture storage")
+        resolved_paper_store: DurablePaperStore = PostgresPaperCaptureStore(database_dsn)
+    else:
+        resolved_paper_store = paper_store
+
+    if paper_assets is not None:
+        resolved_paper_assets = paper_assets
+        paper_storage_configured = True
+    else:
+        resolved_paper_assets, paper_storage_configured = _build_private_paper_storage(
+            resolved_settings
         )
+
+    paper_lifecycle = PaperLifecycleService(
+        lifecycle_store=resolved_paper_store,
+        purge_queue=resolved_paper_store,
+        object_deleter=resolved_paper_assets,
+        retention_days=resolved_settings.duvi_paper_retention_days,
+        clock=clock,
+    )
     identity = StudentIdentityService(
         identity_store,
         IdentityPolicy(
@@ -149,15 +195,18 @@ def create_app(
             invite_valid_minutes=resolved_settings.duvi_guardian_invite_minutes,
             inactive_identity_days=resolved_settings.duvi_identity_retention_days,
         ),
+        clock,
+        removal_listener=paper_lifecycle,
     )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         stop = asyncio.Event()
 
-        async def expire_identity_records() -> None:
+        async def maintain_retention_and_purges() -> None:
             while not stop.is_set():
                 await asyncio.to_thread(identity.expire)
+                await asyncio.to_thread(paper_lifecycle.run_maintenance)
                 try:
                     await asyncio.wait_for(stop.wait(), timeout=300)
                 except TimeoutError:
@@ -165,7 +214,7 @@ def create_app(
 
         async with asyncio.TaskGroup() as tasks:
             if identity_verifier is not None:
-                tasks.create_task(expire_identity_records())
+                tasks.create_task(maintain_retention_and_purges())
             try:
                 yield
             finally:
@@ -188,8 +237,9 @@ def create_app(
     app = FastAPI(title="Duvi API", version="0.1.0", lifespan=lifespan)
     gateway = model_gateway or build_model_gateway(resolved_settings)
     app.state.model_gateway = gateway
+    app.state.paper_lifecycle = paper_lifecycle
     paper_access = build_paper_access(identity, identity_verifier)
-    object_writer, object_reader, paper_url_signer = _build_private_paper_storage(resolved_settings)
+    paper_owner = build_paper_owner(identity, identity_verifier)
     recognizer = paper_recognizer or GatewayPaperRecognizer(
         gateway=gateway,
         vision_model=resolved_settings.llm_vision_model,
@@ -201,15 +251,17 @@ def create_app(
         ),
     )
     paper_service = PaperCaptureService(
-        store=paper_store or InMemoryPaperCaptureStore(),
-        object_writer=object_writer,
-        object_reader=object_reader,
-        url_signer=paper_url_signer,
+        store=resolved_paper_store,
+        object_writer=resolved_paper_assets,
+        object_reader=resolved_paper_assets,
+        url_signer=resolved_paper_assets,
         recognizer=recognizer,
         figure_cropper=PngFigureCropper(),
         image_inspector=StdlibImageInspector(),
         confidence_threshold=resolved_settings.paper_recognition_confidence_threshold,
         media_url_ttl=timedelta(seconds=resolved_settings.media_url_ttl_seconds),
+        clock=clock,
+        lifecycle=paper_lifecycle,
     )
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
@@ -226,8 +278,16 @@ def create_app(
             paper_access,
         )
     )
-    app.include_router(build_papers_router(paper_service, paper_access))
-    app.include_router(build_identity_router(identity, identity_verifier))
+    app.include_router(
+        build_papers_router(
+            paper_service,
+            paper_owner,
+            storage_configured=paper_storage_configured,
+        )
+    )
+    app.include_router(
+        build_identity_router(identity, identity_verifier, paper_lifecycle=paper_lifecycle)
+    )
     install_content(
         app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file
     )

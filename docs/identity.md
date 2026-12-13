@@ -50,18 +50,24 @@ The defaults (`DUVI_GUARDIAN_CONSENT_AGE=14`, `DUVI_CONSENT_VERSION=1`,
 ## Retention, export, and deletion
 
 The identity store automatically expires a student profile, associated links,
-and its consent history after `DUVI_IDENTITY_RETENTION_DAYS` without a change
-(default: 365). Reads, including export, do not move the expiry date. A
-download contains the student's profile, link metadata and consent history;
-it omits invite codes and guardian Keycloak identifiers.
+consent history, and linked paper captures after `DUVI_IDENTITY_RETENTION_DAYS`
+without a change (default: 365). Paper captures also expire independently after
+`DUVI_PAPER_RETENTION_DAYS` without a change (default: 365). Reads, including
+export, do not move either expiry date. A download from `/v1/identity/me/export`
+contains the student's profile, link metadata, consent history, and non-expired
+paper capture metadata (with logical asset references only); it omits invite
+codes, raw private binaries, signed URLs, and guardian Keycloak identifiers.
 
-Deletion immediately clears those records and outstanding invitations. It
-does not delete the account in Keycloak, so an authenticated student can
-register a fresh Duvi profile. The existing assessment/content stores and
-client-local data are not linked with this identity store. Their data is not
-covered by these endpoints, and paper processing must not be enabled for
-real students until consent enforcement and rights are integrated there.
+Deletion immediately clears the student profile, outstanding invitations, and
+owned paper captures via atomic PostgreSQL cascade, and durably enqueues all
+owned private page and figure objects into `paper_object_purges` for immediate
+deletion with exponential-backoff retries if object storage is temporarily
+unavailable. Deletion does not delete the account in Keycloak; when the same
+subject re-enrolls, PostgreSQL assigns a new `enrollment_id` so prior records
+cannot resurface. Paper capture routes fail closed (`503`) unless durable
+database and private object storage are configured.
 
-Profiles, invite digests, bindings and consent history are stored in
-PostgreSQL. Invite redemption and deletion are transactional across API
-workers. The in-memory adapter is used only by hermetic tests.
+Profiles, invite digests, bindings, consent history, paper captures, and object
+purge records are stored in PostgreSQL. Invite redemption, paper updates, and
+deletion are transactional across API workers. The in-memory adapters are used
+only by hermetic tests.

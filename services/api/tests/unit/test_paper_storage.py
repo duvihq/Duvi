@@ -5,11 +5,16 @@ import pytest
 from minio.error import S3Error
 from urllib3.response import HTTPResponse
 
-from duvi_api.domain.models import AssetKey
+from duvi_api.domain.models import AssetKey, LearnerId
+from duvi_api.domain.paper_capture import PaperStorageUnavailableError
 from duvi_api.domain.persistence import AssetReference
 from duvi_api.infrastructure.asset_repository import MinioAssets
 from duvi_api.infrastructure.config import Settings
-from duvi_api.infrastructure.paper_storage import InMemoryPrivateAssetStore
+from duvi_api.infrastructure.paper_storage import (
+    InMemoryPrivateAssetStore,
+    UnconfiguredPrivateAssetStore,
+)
+from duvi_api.infrastructure.postgres_papers import PostgresPaperCaptureStore
 
 
 def test_storage_settings_fail_closed_when_partially_configured() -> None:
@@ -68,6 +73,18 @@ def test_minio_assets_put_and_get_object_round_trip() -> None:
                 )
             return _FakeResponse(item[0], item[1])
 
+        def remove_object(self, bucket: str, name: str) -> None:
+            if (bucket, name) not in self.objects:
+                raise S3Error(
+                    HTTPResponse(status=404),
+                    "NoSuchKey",
+                    "missing",
+                    name,
+                    "req",
+                    "host",
+                )
+            del self.objects[(bucket, name)]
+
         def presigned_get_object(self, bucket: str, name: str, expires: timedelta) -> str:
             return f"https://minio.local/{bucket}/{name}?exp={int(expires.total_seconds())}"
 
@@ -80,3 +97,23 @@ def test_minio_assets_put_and_get_object_round_trip() -> None:
     assert "v1/papers/hash/ppr_1/pages/page-01.png" in adapter.sign_read_url(
         ref.asset_key, ref.version, timedelta(minutes=5)
     )
+    adapter.delete_object(ref)
+    assert adapter.get_object(ref) is None
+    adapter.delete_object(ref)
+
+
+def test_unconfigured_stores_fail_closed() -> None:
+    assets = UnconfiguredPrivateAssetStore()
+    ref = AssetReference(AssetKey("papers/hash/ppr_1/pages/page-01.png"), 1)
+    with pytest.raises(PaperStorageUnavailableError):
+        assets.put_object(ref, b"data", "image/png")
+    with pytest.raises(PaperStorageUnavailableError):
+        assets.get_object(ref)
+    with pytest.raises(PaperStorageUnavailableError):
+        assets.delete_object(ref)
+    with pytest.raises(PaperStorageUnavailableError):
+        assets.sign_read_url(ref.asset_key, ref.version, timedelta(minutes=5))
+
+    db_store = PostgresPaperCaptureStore(None)
+    with pytest.raises(PaperStorageUnavailableError):
+        db_store.list_by_owner(LearnerId("student-1"), limit=10)

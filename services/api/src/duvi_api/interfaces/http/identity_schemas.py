@@ -11,6 +11,7 @@ from duvi_api.domain.student_identity import (
     IdentityRole,
     StudentIdentity,
 )
+from duvi_api.interfaces.http.papers_schemas import PaperDto
 
 
 class IdentityInput(BaseModel):
@@ -108,12 +109,14 @@ class IdentityPolicyDto(BaseModel):
     consent_purpose: Literal["paper_processing"] = "paper_processing"
     guardian_invite_minutes: int
     identity_retention_days: int
+    paper_retention_days: int = 365
     data_scope: Literal["duvi_student_identity"] = "duvi_student_identity"
 
 
 class IdentityExportDto(BaseModel):
     exported_at: datetime
     student: StudentProfileDto
+    papers: list[PaperDto]
 
 
 class IdentityDeletionDto(BaseModel):

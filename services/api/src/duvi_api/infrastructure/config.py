@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     duvi_consent_version: str = Field(default="1", min_length=1, max_length=32)
     duvi_guardian_invite_minutes: int = Field(default=30, ge=1, le=1440)
     duvi_identity_retention_days: int = Field(default=365, ge=1, le=3650)
+    duvi_paper_retention_days: int = Field(default=365, ge=1, le=3650)
     llm_provider: str = Field(default="bailian")
     llm_base_url: str | None = Field(default=None)
     llm_api_key: str | None = Field(default=None)

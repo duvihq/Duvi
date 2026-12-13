@@ -199,6 +199,7 @@ class RecognitionRunDto(BaseModel):
 
 class PaperDto(BaseModel):
     paper_id: str
+    version: int
     source: str
     marking_status: str
     device: str
@@ -215,6 +216,7 @@ class PaperDto(BaseModel):
     def from_domain(cls, paper: PaperCapture) -> "PaperDto":
         return cls(
             paper_id=str(paper.paper_id),
+            version=paper.version,
             source=paper.source.value,
             marking_status=paper.marking_status.value,
             device=paper.device,

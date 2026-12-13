@@ -67,6 +67,7 @@ class StudentIdentity:
     invitation: GuardianInvite | None = None
     bindings: tuple[GuardianBinding, ...] = ()
     consent: tuple[ConsentRecord, ...] = ()
+    enrollment_id: str = ""
 
     def has_current_consent(self, policy: IdentityPolicy, today: date) -> bool:
         role = policy.consent_role(self.birthdate, today)
