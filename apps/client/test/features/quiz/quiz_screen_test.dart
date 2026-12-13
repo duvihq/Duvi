@@ -118,6 +118,9 @@ void main() {
       for (var i = 0; i < 3; i++) {
         final field = find.byType(TextField).at(i);
         await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pump();
+        expect(tester.testTextInput.setClientArgs!['autofill'], isNull);
         await tester.enterText(field, 'Private reflection $i');
       }
       await activate(tester, QuizZh.keepReflection);

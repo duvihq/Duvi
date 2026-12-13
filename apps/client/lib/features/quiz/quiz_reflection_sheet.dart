@@ -62,6 +62,8 @@ class _ReflectionSheetState extends State<_ReflectionSheet> {
             for (var i = 0; i < 3; i++) ...[
               TextField(
                 controller: _controllers[i],
+                // Drafts must not outlive this quiz in the browser autofill store.
+                autofillHints: null,
                 minLines: 2,
                 maxLines: 4,
                 maxLength: 400,

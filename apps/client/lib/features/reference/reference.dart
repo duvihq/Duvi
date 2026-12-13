@@ -169,6 +169,7 @@ class _ReferenceState extends State<Reference> {
           StudyText.selectable(p.prompt, style: strong),
           gap24,
           TextFormField(
+            autofillHints: null,
             key: ValueKey(i),
             initialValue: inputs[i],
             maxLength: 1500,

@@ -142,6 +142,11 @@ void main() {
       await tester.tap(find.textContaining(Zh.demo));
       await tester.pumpAndSettle();
       expect(find.text(PaperZh.sampleStep), findsOneWidget);
+      for (final field in tester.widgetList<TextField>(
+        find.byType(TextField),
+      )) {
+        expect(field.autofillHints, isNull);
+      }
       await tester.tap(find.text(PaperZh.confirm).last);
       await tester.pumpAndSettle();
       expect(find.textContaining(PaperZh.sampleStep), findsOneWidget);

@@ -174,6 +174,7 @@ class _RejectionState extends State<_Rejection> {
     scrollable: true,
     title: const Text(PaperZh.feedback),
     content: TextField(
+      autofillHints: null,
       maxLines: 3,
       maxLength: 250,
       onChanged: (value) => setState(() => reason = value.trim()),
