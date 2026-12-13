@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:http/http.dart' as http;
 
 import '../../core/domain/study_plan.dart';
@@ -312,26 +313,47 @@ final class HttpAttemptDiagnosisPort implements AttemptDiagnosisPort {
 
   @override
   Future<AttemptDiagnosis> diagnoseAttempt({
-    required String itemId,
+    required String paperId,
+    required String candidateId,
     required String questionLatex,
     required String studentStepLatex,
     required Mark teacherMark,
     required List<String> nodeIds,
   }) async {
-    final request =
-        http.Request('POST', origin.resolve('/v1/diagnosis/attempts'))
-          ..headers['Authorization'] = 'Bearer $accessToken'
-          ..headers['Content-Type'] = 'application/json'
-          ..body = jsonEncode({
-            'item_id': itemId,
-            'question_latex': questionLatex,
-            'student_step_latex': studentStepLatex,
-            'teacher_mark': teacherMarkWireValue(teacherMark),
-            'node_ids': nodeIds,
-          });
+    final uri = origin.replace(
+      pathSegments: [
+        'v1',
+        'diagnosis',
+        'papers',
+        paperId,
+        'candidates',
+        candidateId,
+      ],
+    );
+    final request = http.Request('POST', uri)
+      ..headers['Authorization'] = 'Bearer $accessToken'
+      ..headers['Content-Type'] = 'application/json'
+      ..body = jsonEncode({'node_ids': nodeIds});
     final response = await _send(client, request, _modelTimeout);
     if (response.statusCode >= 200 && response.statusCode < 300) {
-      return parseAttemptDiagnosis(_decodeJson(response));
+      final data = _decodeJson(response);
+      if (data is! JsonMap ||
+          data['paper_id'] != paperId ||
+          data['candidate_id'] != candidateId ||
+          data['item_id'] != '$paperId:$candidateId' ||
+          data['question_latex'] != questionLatex ||
+          data['student_step_latex'] != studentStepLatex ||
+          data['teacher_mark'] != teacherMarkWireValue(teacherMark) ||
+          !listEquals(
+            data['node_ids'] is List ? data['node_ids'] as List<Object?> : null,
+            nodeIds,
+          )) {
+        throw const PaperProtocolException(
+          'invalid_response',
+          'Diagnosis does not match the confirmed candidate',
+        );
+      }
+      return parseAttemptDiagnosis(data);
     }
     _throwHttpError(response);
   }

@@ -4,6 +4,17 @@
 
 ### Student experience
 
+- Sign in and confirm consent to upload a multi-page paper. Check the
+  original transcription, correct formulas and explicitly review damaged
+  figures before diagnosis. Manual transcription remains available when
+  recognition is unavailable.
+- View a diagnosis tied to the confirmed question and teacher mark. Each
+  model response includes a diagnosis trace ID, including failed attempts
+  that can be retried.
+- Reopen the app to restore the latest quiz as plan evidence without
+  charging the time to today's budget. Clearing quiz history preserves the
+  current paper's diagnosis.
+
 - Start with a diagnostic quiz from the study desk. Review a marked sample
   paper, inspect the quoted step and open a lesson or a related solution model.
 - Set a daily math budget, skip or restore tasks and see when deferred work
