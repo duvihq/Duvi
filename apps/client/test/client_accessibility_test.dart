@@ -122,11 +122,15 @@ void main() {
     await mount(tester, const Capture(sample: true));
     final edit = find.widgetWithText(TextButton, PaperZh.edit).first;
     await tester.ensureVisible(edit);
+    await tester.pumpAndSettle();
     await tester.tap(edit);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '');
+    await tester.pumpAndSettle();
     final confirm = find.widgetWithText(FilledButton, PaperZh.confirm);
     await tester.ensureVisible(confirm);
+    await tester.pumpAndSettle();
+    expect(confirm.hitTestable(), findsOneWidget);
     await tester.tap(confirm);
     await tester.pumpAndSettle();
 
