@@ -137,13 +137,30 @@ class Desk extends ConsumerWidget {
       body: SafeArea(
         child: Pair(
           main: Column(
-            children: [const Welcome(), gap24, PlanCard(day, compact: true)],
+            children: [
+              const Welcome(),
+              gap24,
+              if (day.hasPlanEvidence)
+                PlanCard(day, compact: true)
+              else
+                Panel(
+                  child: Tile(
+                    'clipboard-check',
+                    Zh.restart,
+                    Zh.noHistory,
+                    () => context.push('/quiz'),
+                    tint: const Color(0xffefedff),
+                  ),
+                ),
+            ],
           ),
           side: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Review(day),
-              gap24,
+              if (!compact || day.paper != null || day.repair) ...[
+                _Review(day),
+                gap24,
+              ],
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -162,14 +179,6 @@ class Desk extends ConsumerWidget {
                       PaperZh.reference,
                       PaperZh.doc,
                       () => context.push('/reference'),
-                    ),
-                    const Divider(height: 1),
-                    Tile(
-                      'clipboard-check',
-                      Zh.restart,
-                      Zh.sampleTip,
-                      () => context.push('/quiz'),
-                      tint: const Color(0xffefedff),
                     ),
                   ],
                 ),
@@ -232,7 +241,7 @@ class Desk extends ConsumerWidget {
                     applicationName: 'Duvi',
                     applicationVersion: '0.1.0',
                   ),
-                  child: const Text('Duvi  0.1.0  ·  Notices'),
+                  child: const Text(Zh.notices),
                 ),
               ],
             ),

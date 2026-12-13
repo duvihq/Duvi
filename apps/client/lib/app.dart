@@ -14,6 +14,7 @@ import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
 import 'features/settings/settings_screen.dart';
 import 'ui/studio.dart';
+import 'ui/study_navigation.dart';
 
 final _router = GoRouter(
   routes: [
@@ -42,12 +43,25 @@ final _router = GoRouter(
           GoRoute(path: 'lesson/${task.name}', builder: (_, _) => Lesson(task)),
         GoRoute(
           path: 'quiz',
-          builder: (_, _) => Consumer(
-            builder: (_, ref, _) =>
-                QuizScreen(onComplete: ref.read(studyProvider.notifier).grade),
+          builder: (_, state) => Consumer(
+            builder: (_, ref, _) => QuizScreen(
+              onComplete: ref.read(studyProvider.notifier).grade,
+              entry: state.uri.queryParameters['start'] == '1'
+                  ? QuizEntry.firstQuestion
+                  : QuizEntry.intro,
+            ),
           ),
         ),
-        GoRoute(path: 'history', builder: (_, _) => const QuizHistoryScreen()),
+        GoRoute(
+          path: 'history',
+          builder: (context, state) => QuizHistoryScreen(
+            bottomNavigation:
+                state.uri.queryParameters['from'] != 'quiz' &&
+                    usesBottomBar(context)
+                ? const StudyNavigation(2)
+                : null,
+          ),
+        ),
         GoRoute(path: 'settings', builder: (_, _) => const SettingsRoute()),
       ],
     ),

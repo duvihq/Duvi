@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8ff">
+  <meta name="description" content="Duvi 学习书桌">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="icon" type="image/png" href="assets/assets/brand/app.png">
+  <link rel="apple-touch-icon" href="assets/assets/brand/app.png">
+  <link rel="manifest" href="manifest.json">
+  <title>Duvi</title>
+  <style>
+    body { margin: 0; background: #f6f8ff; }
+    #duvi-loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 12px;
+      color: #101d45;
+      font: 16px/1.5 system-ui, sans-serif;
+      text-align: center;
+    }
+    #duvi-loading img { border-radius: 18px; }
+    #duvi-loading strong { font-size: 28px; }
+    #duvi-loading span { color: #506082; }
+  </style>
+</head>
+<body>
+  <div id="duvi-loading" role="status">
+    <img src="assets/assets/brand/app.png" width="64" height="64" alt="">
+    <strong>Duvi</strong>
+    <span>正在打开学习书桌…</span>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', () => {
+      document.getElementById('duvi-loading').remove();
+    }, { once: true });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

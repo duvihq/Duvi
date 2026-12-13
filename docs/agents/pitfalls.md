@@ -25,6 +25,14 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** Removing the web exclusion dirties the checkout after dependency
+  installation.
+  - **Root cause:** Flutter 3.50.3 automatically adds platform directories
+    to the analyzer exclusions during `flutter pub get`.
+  - **Guard / Check:** Keep Dart under `lib/`. The web runner policy test in
+    `services/api/tests/policy/test_repo_rules.py` rejects Dart in `web/`
+    and checks that the release manifest resolves its icon assets.
+
 - **Symptom:** Reflection text was still in hidden browser inputs after
   leaving the quiz, despite not being in the score store.
   - **Root cause:** Flutter Web's default empty autofill hints still let the

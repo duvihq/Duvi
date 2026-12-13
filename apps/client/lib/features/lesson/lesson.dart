@@ -35,130 +35,148 @@ class _LessonState extends ConsumerState<Lesson> {
     final task = widget.task;
     final repair = task == StudyTask.repair;
     final chapter = day.school.next ?? day.school;
-    return Detail(
-      repair ? Zh.angle : Zh.task(task, day.school),
-      child: Pair(
-        main: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (repair) ...[
-              Wrap(
-                spacing: 10,
+    final main = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (repair) ...[
+          Wrap(
+            spacing: 10,
+            children: [
+              for (final (i, name) in [
+                LessonZh.explain,
+                LessonZh.model,
+              ].indexed)
+                ChoiceChip(
+                  selectedColor: mint,
+                  label: StudyText(name),
+                  selected: tab == i,
+                  onSelected: (_) => setState(() => tab = i),
+                ),
+            ],
+          ),
+          gap16,
+          if (tab == 0)
+            Panel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (i, name) in [
-                    LessonZh.explain,
-                    LessonZh.model,
-                  ].indexed)
-                    ChoiceChip(
-                      selectedColor: mint,
-                      label: StudyText(name),
-                      selected: tab == i,
-                      onSelected: (_) => setState(() => tab = i),
-                    ),
-                ],
-              ),
-              gap16,
-              if (tab == 0)
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  const Text(LessonZh.reason, style: caption),
+                  gap8,
+                  Text(
+                    '${LessonZh.level[recommended]} · ${LessonZh.reasons[recommended]}',
+                    style: body,
+                  ),
+                  gap16,
+                  Wrap(
+                    spacing: 8,
                     children: [
-                      const Text(LessonZh.reason, style: caption),
-                      gap8,
-                      Text(
-                        '${LessonZh.level[recommended]} · ${LessonZh.reasons[recommended]}',
-                        style: body,
-                      ),
-                      gap16,
-                      Wrap(
-                        spacing: 8,
-                        children: [
-                          for (final (i, s) in LessonZh.level.indexed)
-                            ChoiceChip(
-                              label: Text(s),
-                              selected: i == level,
-                              onSelected: (_) => setState(() => selected = i),
-                            ),
-                        ],
-                      ),
-                      gap24,
-                      SectionHeading(LessonZh.titles[level]),
-                      gap16,
-                      StudyText(LessonZh.text[level], style: body),
-                      gap16,
-                      _Equation(LessonZh.formula[level]),
+                      for (final (i, s) in LessonZh.level.indexed)
+                        ChoiceChip(
+                          label: Text(s),
+                          selected: i == level,
+                          onSelected: (_) => setState(() => selected = i),
+                        ),
                     ],
                   ),
-                )
-              else
-                const _Model(),
-            ] else if (task == StudyTask.review)
-              const Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SectionHeading(LessonZh.vector),
-                    gap16,
-                    StudyText(LessonZh.vectorBody),
-                    gap24,
-                    _Equation(LessonZh.vectorFormula),
-                    gap16,
-                    StudyText(LessonZh.vectorHint, style: caption),
-                  ],
-                ),
-              )
-            else
-              ChapterCard(chapter),
-            gap24,
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton(
-                  onPressed: () {
-                    ref.read(studyProvider.notifier).complete(task);
-                    context.go('/');
-                  },
-                  child: const Text(LessonZh.finish),
-                ),
-                if (task != StudyTask.preview)
-                  TextButton(
-                    onPressed: () {
-                      ref.read(studyProvider.notifier).complete(task);
-                      context.push('/quiz');
-                    },
-                    child: const Text(LessonZh.test),
-                  ),
-                if (day.cost(task) > 0)
-                  TextButton(
-                    onPressed: () {
-                      ref.read(studyProvider.notifier).skip(task);
-                      context.go('/plan');
-                    },
-                    child: const Text(Zh.skip),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        side: task == StudyTask.review
-            ? const _Practice(chapter: Chapter.vectors)
-            : task == StudyTask.preview
-            ? Column(
-                children: [
-                  if (chapter == Chapter.solids) ...[const Solids(), gap16],
-                  _Practice(chapter: chapter),
-                ],
-              )
-            : const Column(
-                children: [
-                  Diagram(),
-                  gap8,
-                  Text(LessonZh.line, style: caption),
                   gap24,
-                  _Practice(),
+                  SectionHeading(LessonZh.titles[level]),
+                  gap16,
+                  StudyText(LessonZh.text[level], style: body),
+                  gap16,
+                  _Equation(LessonZh.formula[level]),
                 ],
               ),
+            )
+          else
+            const _Model(),
+        ] else if (task == StudyTask.review)
+          const Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SectionHeading(LessonZh.vector),
+                gap16,
+                StudyText(LessonZh.vectorBody),
+                gap24,
+                _Equation(LessonZh.vectorFormula),
+                gap16,
+                StudyText(LessonZh.vectorHint, style: caption),
+              ],
+            ),
+          )
+        else
+          ChapterCard(chapter),
+      ],
+    );
+    final actions = Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton(
+          onPressed: () {
+            ref.read(studyProvider.notifier).complete(task);
+            context.go('/');
+          },
+          child: const Text(LessonZh.finish),
+        ),
+        if (task != StudyTask.preview)
+          TextButton(
+            onPressed: () {
+              ref.read(studyProvider.notifier).complete(task);
+              context.push('/quiz');
+            },
+            child: const Text(LessonZh.test),
+          ),
+        if (day.cost(task) > 0)
+          TextButton(
+            onPressed: () {
+              ref.read(studyProvider.notifier).skip(task);
+              context.go('/plan');
+            },
+            child: const Text(Zh.skip),
+          ),
+      ],
+    );
+    final support = task == StudyTask.review
+        ? const _Practice(chapter: Chapter.vectors)
+        : task == StudyTask.preview
+        ? Column(
+            children: [
+              if (chapter == Chapter.solids) ...[const Solids(), gap16],
+              _Practice(chapter: chapter),
+            ],
+          )
+        : const Column(
+            children: [
+              Diagram(),
+              gap8,
+              Text(LessonZh.line, style: caption),
+              gap24,
+              _Practice(),
+            ],
+          );
+    return Detail(
+      repair ? Zh.angle : Zh.task(task, day.school),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final split = Pair.canSplit(context, constraints.maxWidth);
+          return Pair(
+            main: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                main,
+                if (split) ...[gap24, actions],
+              ],
+            ),
+            side: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                support,
+                if (!split) ...[gap24, actions],
+              ],
+            ),
+          );
+        },
       ),
     );
   }

@@ -212,48 +212,62 @@ class SectionHeading extends StatelessWidget {
   );
 }
 
-class Pair extends StatelessWidget {
+class Pair extends StatefulWidget {
   const Pair({super.key, required this.main, required this.side});
   final Widget main, side;
   static bool canSplit(BuildContext context, double width) =>
       width >= 840 && MediaQuery.textScalerOf(context).scale(16) < 24;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final split = canSplit(context, box.maxWidth);
-      Widget pane(Widget child, String name) {
-        return ListView(
-          key: PageStorageKey(name),
-          primary: false,
-          padding: const EdgeInsets.all(24),
-          children: [child],
-        );
-      }
 
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: split
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: pane(main, 'main')),
-                    const VerticalDivider(width: 1, color: edge),
-                    Expanded(flex: 2, child: pane(side, 'side')),
-                  ],
-                )
-              : ListView(
-                  key: const PageStorageKey('single'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 20,
-                  ),
-                  children: [main, gap24, side],
-                ),
-        ),
-      );
-    },
+  @override
+  State<Pair> createState() => _PairState();
+}
+
+class _PairState extends State<Pair> {
+  final _scrollStorage = PageStorageBucket();
+  final _contentStorage = PageStorageBucket();
+
+  @override
+  Widget build(BuildContext context) => PageStorage(
+    bucket: _scrollStorage,
+    child: LayoutBuilder(builder: _layout),
   );
+
+  Widget _layout(BuildContext context, BoxConstraints box) {
+    Widget content(Widget child) =>
+        PageStorage(bucket: _contentStorage, child: child);
+
+    Widget pane(Widget child, String name) {
+      return ListView(
+        key: PageStorageKey(name),
+        primary: false,
+        padding: const EdgeInsets.all(24),
+        children: [content(child)],
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Pair.canSplit(context, box.maxWidth)
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: pane(widget.main, 'main')),
+                  const VerticalDivider(width: 1, color: edge),
+                  Expanded(flex: 2, child: pane(widget.side, 'side')),
+                ],
+              )
+            : ListView(
+                key: const PageStorageKey('single'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 20,
+                ),
+                children: [content(widget.main), gap24, content(widget.side)],
+              ),
+      ),
+    );
+  }
 }
 
 class Detail extends StatelessWidget {
