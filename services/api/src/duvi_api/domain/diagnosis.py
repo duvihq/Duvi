@@ -1,14 +1,18 @@
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import cast
 
-from duvi_api.domain.model_adapter import SchemaValidationError
+from duvi_api.domain.model_adapter import SchemaValidationError, TraceId
 from duvi_api.domain.models import KnowledgeNodeId
 
 _MAX_CAUSES = 3
 _MAX_EVIDENCE_CHARS = 240
+_MAX_NODE_ID_CHARS = 128
+_MAX_CANDIDATE_NODES = 12
 _CONCEPT_GAP_THRESHOLD = 0.6
 _MODEL_APPLICATION_THRESHOLD = 0.85
+_CANONICAL_NODE_ID_RE = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
 
 
 class ErrorCause(StrEnum):
@@ -106,7 +110,37 @@ class Diagnosis:
     causes: tuple[CauseHypothesis, ...]
     depth: ExplanationDepth
     depth_reason: str
+    trace_id: TraceId
     available: bool = True
+
+    def __post_init__(self) -> None:
+        if not str(self.trace_id).strip():
+            raise ValueError("trace_id must be non-empty")
+
+
+def is_canonical_node_id(node_id: str) -> bool:
+    return (
+        len(node_id) <= _MAX_NODE_ID_CHARS and _CANONICAL_NODE_ID_RE.fullmatch(node_id) is not None
+    )
+
+
+def validate_canonical_node_ids(
+    node_ids: tuple[KnowledgeNodeId, ...],
+) -> tuple[KnowledgeNodeId, ...]:
+    if not node_ids or len(node_ids) > _MAX_CANDIDATE_NODES:
+        raise ValueError(f"Expected between 1 and {_MAX_CANDIDATE_NODES} canonical node IDs")
+    normalized: list[KnowledgeNodeId] = []
+    seen: set[KnowledgeNodeId] = set()
+    for raw in node_ids:
+        cleaned = str(raw).strip()
+        if not is_canonical_node_id(cleaned):
+            raise ValueError(f"Invalid canonical knowledge node ID '{raw}'")
+        node = KnowledgeNodeId(cleaned)
+        if node in seen:
+            raise ValueError(f"Duplicate canonical knowledge node ID '{cleaned}'")
+        seen.add(node)
+        normalized.append(node)
+    return tuple(normalized)
 
 
 def normalize_quotable(text: str) -> str:
@@ -238,19 +272,27 @@ def build_diagnosis(
     *,
     node_mastery: float,
     prerequisite_mastery: float,
+    trace_id: TraceId,
 ) -> Diagnosis:
     depth, reason = select_depth(
         node_mastery=node_mastery,
         prerequisite_mastery=prerequisite_mastery,
         causes=causes,
     )
-    return Diagnosis(causes=causes, depth=depth, depth_reason=reason, available=True)
+    return Diagnosis(
+        causes=causes,
+        depth=depth,
+        depth_reason=reason,
+        trace_id=trace_id,
+        available=True,
+    )
 
 
 def unavailable_diagnosis(
     *,
     node_mastery: float,
     prerequisite_mastery: float,
+    trace_id: TraceId,
 ) -> Diagnosis:
     # No cause is asserted when the judge is unavailable; an invented cause is
     # worse than an explicit gap the learner can retry.
@@ -259,4 +301,10 @@ def unavailable_diagnosis(
         prerequisite_mastery=prerequisite_mastery,
         causes=(),
     )
-    return Diagnosis(causes=(), depth=depth, depth_reason=reason, available=False)
+    return Diagnosis(
+        causes=(),
+        depth=depth,
+        depth_reason=reason,
+        trace_id=trace_id,
+        available=False,
+    )

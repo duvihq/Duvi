@@ -1,8 +1,11 @@
+from datetime import UTC, datetime
+
 import pytest
 
 from duvi_api.domain.diagnosis import (
     AttemptEvidence,
     CauseHypothesis,
+    Diagnosis,
     ErrorCause,
     ExplanationDepth,
     TeacherMark,
@@ -10,13 +13,28 @@ from duvi_api.domain.diagnosis import (
     parse_causes,
     select_depth,
     unavailable_diagnosis,
+    validate_canonical_node_ids,
     validate_causes,
 )
-from duvi_api.domain.model_adapter import SchemaValidationError
-from duvi_api.domain.models import KnowledgeNodeId
+from duvi_api.domain.model_adapter import SchemaValidationError, TraceId
+from duvi_api.domain.models import KnowledgeNodeId, LearnerId
+from duvi_api.domain.paper_capture import (
+    CandidateId,
+    CandidateReviewState,
+    PaperCapture,
+    PaperConflictError,
+    PaperId,
+    PaperMarkingStatus,
+    PaperNotFoundError,
+    PaperSource,
+    PaperStatus,
+    QuestionCandidate,
+)
+from duvi_api.domain.paper_state import derive_confirmed_candidate_attempt
 
 NODE = KnowledgeNodeId("math.geometry.angle_bisector")
 PREREQ = KnowledgeNodeId("math.geometry.triangle_similarity")
+TRACE = TraceId("trc_unit_test_01")
 
 QUESTION = "In triangle ABC, AD bisects angle A and meets BC at D. Given BD=3, DC=5, find AB/AC."
 STEP = "Take the midpoint D of BC, so BD:DC=1:1."
@@ -148,10 +166,11 @@ def test_select_depth_repairs_concepts_when_a_gap_is_named() -> None:
 
 
 def test_unavailable_diagnosis_asserts_no_cause() -> None:
-    result = unavailable_diagnosis(node_mastery=0.9, prerequisite_mastery=0.9)
+    result = unavailable_diagnosis(node_mastery=0.9, prerequisite_mastery=0.9, trace_id=TRACE)
     assert result.available is False
     assert result.causes == ()
     assert result.depth is ExplanationDepth.COMPETITION_METHOD
+    assert result.trace_id == TRACE
 
 
 def test_build_diagnosis_keeps_ranked_causes_and_depth() -> None:
@@ -159,10 +178,129 @@ def test_build_diagnosis_keeps_ranked_causes_and_depth() -> None:
         (_cause(),),
         node_mastery=0.9,
         prerequisite_mastery=0.9,
+        trace_id=TRACE,
     )
     assert result.available is True
     assert result.causes[0].cause is ErrorCause.MODEL_NOT_ACQUIRED
     assert result.depth is ExplanationDepth.MODEL_APPLICATION
+    assert result.trace_id == TRACE
+
+
+def test_diagnosis_rejects_blank_trace_id() -> None:
+    with pytest.raises(ValueError, match="trace_id must be non-empty"):
+        Diagnosis(
+            causes=(),
+            depth=ExplanationDepth.MODEL_APPLICATION,
+            depth_reason="reason",
+            trace_id=TraceId("   "),
+            available=False,
+        )
+
+
+@pytest.mark.parametrize(
+    "bad_nodes",
+    [
+        (),
+        (KnowledgeNodeId("algebra"),),
+        (KnowledgeNodeId("Math.Geometry.Bisector"),),
+        (KnowledgeNodeId("math..bisector"),),
+        (KnowledgeNodeId("math.angle-bisector"),),
+        (
+            KnowledgeNodeId("math.geometry.angle_bisector"),
+            KnowledgeNodeId("math.geometry.angle_bisector"),
+        ),
+    ],
+)
+def test_validate_canonical_node_ids_rejects_invalid_or_duplicate_ids(
+    bad_nodes: tuple[KnowledgeNodeId, ...],
+) -> None:
+    with pytest.raises(ValueError):
+        validate_canonical_node_ids(bad_nodes)
+
+
+def test_validate_canonical_node_ids_accepts_canonical_nodes() -> None:
+    assert validate_canonical_node_ids((NODE, PREREQ)) == (NODE, PREREQ)
+
+
+def _paper(*, status: PaperStatus, handwriting: str = STEP) -> PaperCapture:
+    now = datetime(2026, 6, 1, 10, 0, tzinfo=UTC)
+    candidate = QuestionCandidate(
+        candidate_id=CandidateId("cnd_1"),
+        question_number="17",
+        page_number=1,
+        printed_text=QUESTION,
+        formula_latex=r"\frac{AB}{AC}=\frac{BD}{DC}",
+        student_handwriting_latex=handwriting,
+        teacher_mark=TeacherMark.INCORRECT,
+        figures=(),
+        figure_asset_keys=(),
+        confidence=0.95,
+        formula_confidence=0.95,
+        handwriting_confidence=0.95,
+        review_state=CandidateReviewState.REVIEWED,
+        review_reasons=(),
+        original_formula_latex=r"\frac{AB}{AC}=\frac{BD}{DC}",
+        original_student_handwriting_latex=handwriting,
+    )
+    return PaperCapture(
+        paper_id=PaperId("ppr_1"),
+        owner_id=LearnerId("student-1"),
+        source=PaperSource.EXAM,
+        marking_status=PaperMarkingStatus.MARKED,
+        device="iOS",
+        captured_at=now,
+        status=status,
+        pages=(),
+        candidates=(candidate,),
+        recognition=None,
+        confirmed_at=now if status is PaperStatus.CONFIRMED else None,
+        updated_at=now,
+    )
+
+
+def test_derive_confirmed_candidate_attempt_derives_evidence_and_teacher_mark() -> None:
+    candidate, attempt = derive_confirmed_candidate_attempt(
+        _paper(status=PaperStatus.CONFIRMED),
+        candidate_id=CandidateId("cnd_1"),
+        node_ids=(NODE, PREREQ),
+    )
+    assert candidate.candidate_id == CandidateId("cnd_1")
+    assert attempt.item_id == "ppr_1:cnd_1"
+    assert QUESTION in attempt.question_latex
+    assert r"\frac{AB}{AC}=\frac{BD}{DC}" in attempt.question_latex
+    assert attempt.student_step_latex == STEP
+    assert attempt.teacher_mark is TeacherMark.INCORRECT
+    assert attempt.node_ids == (NODE, PREREQ)
+
+
+@pytest.mark.parametrize("status", [PaperStatus.CAPTURING, PaperStatus.NEEDS_CONFIRMATION])
+def test_derive_confirmed_candidate_attempt_rejects_unconfirmed_paper(
+    status: PaperStatus,
+) -> None:
+    with pytest.raises(PaperConflictError) as exc:
+        derive_confirmed_candidate_attempt(
+            _paper(status=status),
+            candidate_id=CandidateId("cnd_1"),
+            node_ids=(NODE,),
+        )
+    assert exc.value.code == "paper_not_confirmed"
+
+
+def test_derive_confirmed_candidate_attempt_rejects_missing_candidate_and_blank_step() -> None:
+    with pytest.raises(PaperNotFoundError):
+        derive_confirmed_candidate_attempt(
+            _paper(status=PaperStatus.CONFIRMED),
+            candidate_id=CandidateId("cnd_missing"),
+            node_ids=(NODE,),
+        )
+
+    with pytest.raises(PaperConflictError) as exc:
+        derive_confirmed_candidate_attempt(
+            _paper(status=PaperStatus.CONFIRMED, handwriting="   "),
+            candidate_id=CandidateId("cnd_1"),
+            node_ids=(NODE,),
+        )
+    assert exc.value.code == "candidate_student_step_required"
 
 
 def test_attempt_evidence_rejects_empty_nodes() -> None:

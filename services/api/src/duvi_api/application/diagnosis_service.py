@@ -10,10 +10,20 @@ from duvi_api.domain.diagnosis import (
     build_diagnosis,
     parse_causes,
     unavailable_diagnosis,
+    validate_canonical_node_ids,
     validate_causes,
 )
 from duvi_api.domain.model_adapter import ModelFailure, ModelPrompt, UntrustedInput
-from duvi_api.domain.models import LearnerId, MasterySnapshot
+from duvi_api.domain.models import KnowledgeNodeId, LearnerId, MasterySnapshot
+from duvi_api.domain.paper_capture import (
+    CandidateId,
+    PaperCapture,
+    PaperId,
+    PaperNotFoundError,
+    PaperStorageUnavailableError,
+)
+from duvi_api.domain.paper_state import derive_confirmed_candidate_attempt
+from duvi_api.domain.ports import KnowledgeGraphReader
 
 PROMPT_VERSION = "diagnosis.v1"
 
@@ -35,6 +45,16 @@ _TASK_INSTRUCTION = (
 
 class NodeMasteryReader(Protocol):
     def get_snapshot(self, learner_id: LearnerId) -> MasterySnapshot: ...
+
+
+class OwnedPaperReader(Protocol):
+    def get_paper(
+        self,
+        *,
+        owner_id: LearnerId,
+        paper_id: PaperId,
+        owner_enrollment_id: str | None = None,
+    ) -> PaperCapture: ...
 
 
 class DiagnosisSchema:
@@ -65,10 +85,46 @@ class DiagnosisRequest:
             raise ValueError("learner_id must be non-empty")
 
 
+@dataclass(frozen=True, slots=True)
+class PaperCandidateDiagnosisRequest:
+    learner_id: LearnerId
+    paper_id: PaperId
+    candidate_id: CandidateId
+    node_ids: tuple[KnowledgeNodeId, ...]
+    owner_enrollment_id: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.learner_id.strip():
+            raise ValueError("learner_id must be non-empty")
+        if not self.paper_id.strip():
+            raise ValueError("paper_id must be non-empty")
+        if not self.candidate_id.strip():
+            raise ValueError("candidate_id must be non-empty")
+        if self.owner_enrollment_id is not None and not self.owner_enrollment_id.strip():
+            raise ValueError("owner_enrollment_id must be non-empty when set")
+
+
+@dataclass(frozen=True, slots=True)
+class PaperCandidateDiagnosis:
+    paper_id: PaperId
+    candidate_id: CandidateId
+    attempt: AttemptEvidence
+    diagnosis: Diagnosis
+
+
 class DiagnosisService:
-    def __init__(self, *, gateway: ModelGateway, mastery: NodeMasteryReader) -> None:
+    def __init__(
+        self,
+        *,
+        gateway: ModelGateway,
+        mastery: NodeMasteryReader,
+        papers: OwnedPaperReader | None = None,
+        knowledge_graph: KnowledgeGraphReader | None = None,
+    ) -> None:
         self._gateway = gateway
         self._mastery = mastery
+        self._papers = papers
+        self._knowledge_graph = knowledge_graph
 
     def diagnose(self, request: DiagnosisRequest) -> Diagnosis:
         attempt = request.attempt
@@ -86,23 +142,68 @@ class DiagnosisService:
             return unavailable_diagnosis(
                 node_mastery=node_mastery,
                 prerequisite_mastery=prerequisite_mastery,
+                trace_id=result.trace.trace_id,
             )
         return build_diagnosis(
             result.value,
             node_mastery=node_mastery,
             prerequisite_mastery=prerequisite_mastery,
+            trace_id=result.trace.trace_id,
         )
 
-    @staticmethod
+    def diagnose_paper_candidate(
+        self, request: PaperCandidateDiagnosisRequest
+    ) -> PaperCandidateDiagnosis:
+        if self._papers is None:
+            raise PaperStorageUnavailableError("Paper capture store is not configured")
+
+        validated_nodes = validate_canonical_node_ids(request.node_ids)
+        if self._knowledge_graph is not None:
+            for node_id in validated_nodes:
+                if self._knowledge_graph.get_node(node_id) is None:
+                    raise ValueError(f"Unknown canonical knowledge node '{node_id}'")
+
+        paper = self._papers.get_paper(
+            owner_id=request.learner_id,
+            paper_id=request.paper_id,
+            owner_enrollment_id=request.owner_enrollment_id,
+        )
+        # Defense in depth: never diagnose a paper that does not belong to the authenticated
+        # student and current enrollment, even if an adapter fails to scope its read.
+        if (
+            paper.paper_id != request.paper_id
+            or paper.owner_id != request.learner_id
+            or paper.owner_enrollment_id != request.owner_enrollment_id
+        ):
+            raise PaperNotFoundError(f"Paper '{request.paper_id}' not found")
+
+        candidate, attempt = derive_confirmed_candidate_attempt(
+            paper,
+            candidate_id=request.candidate_id,
+            node_ids=validated_nodes,
+        )
+        diagnosis = self.diagnose(DiagnosisRequest(learner_id=request.learner_id, attempt=attempt))
+        return PaperCandidateDiagnosis(
+            paper_id=paper.paper_id,
+            candidate_id=candidate.candidate_id,
+            attempt=attempt,
+            diagnosis=diagnosis,
+        )
+
     def _mastery_inputs(
+        self,
         attempt: AttemptEvidence,
         mastery: MasterySnapshot,
     ) -> tuple[float, float]:
-        # The weakest declared node stands in for prerequisite readiness until
-        # the knowledge graph exposes prerequisite edges for bank questions.
+        prerequisite_nodes: list[KnowledgeNodeId] = list(attempt.node_ids)
+        if self._knowledge_graph is not None:
+            for node_id in attempt.node_ids:
+                node = self._knowledge_graph.get_node(node_id)
+                if node is not None:
+                    prerequisite_nodes.extend(node.prerequisite_ids)
         return (
             mastery.score_for(attempt.node_ids[0]),
-            min(mastery.score_for(node) for node in attempt.node_ids),
+            min(mastery.score_for(node) for node in prerequisite_nodes),
         )
 
 
@@ -124,4 +225,5 @@ def _build_prompt(attempt: AttemptEvidence) -> ModelPrompt:
             UntrustedInput(label="student_step", content=attempt.student_step_latex),
             UntrustedInput(label="teacher_mark", content=attempt.teacher_mark.value),
         ),
+        retrieval_ids=tuple(str(node) for node in attempt.node_ids),
     )

@@ -26,7 +26,7 @@ from duvi_api.domain.paper_capture import (
     PrivateObjectWriter,
 )
 from duvi_api.domain.paper_recognition_schema import PaperRecognizer
-from duvi_api.domain.ports import AssetUrlSigner
+from duvi_api.domain.ports import AssetUrlSigner, KnowledgeGraphReader
 from duvi_api.domain.student_identity import IdentityPolicy
 from duvi_api.infrastructure.asset_repository import MinioAssets
 from duvi_api.infrastructure.config import Settings
@@ -146,6 +146,7 @@ def create_app(
     paper_store: DurablePaperStore | None = None,
     paper_assets: PrivatePaperAssetStore | None = None,
     paper_recognizer: PaperRecognizer | None = None,
+    knowledge_graph: KnowledgeGraphReader | None = None,
     clock: Callable[[], datetime] = _utc_now,
 ) -> FastAPI:
     resolved_settings = settings or Settings()
@@ -275,8 +276,11 @@ def create_app(
             DiagnosisService(
                 gateway=gateway,
                 mastery=learning_store,
+                papers=paper_service,
+                knowledge_graph=knowledge_graph,
             ),
             paper_access,
+            paper_owner=paper_owner,
         )
     )
     app.include_router(
