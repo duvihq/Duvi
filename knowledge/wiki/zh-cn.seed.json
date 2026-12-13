@@ -1,0 +1,102 @@
+[
+  {
+    "slug": "math-linear-equations",
+    "version": 1,
+    "knowledge_node_id": "math.algebra.linear_equations",
+    "prerequisites": ["math.arithmetic.signed_numbers"],
+    "difficulty_band": [0.3, 0.75],
+    "title": "一元一次方程",
+    "aliases": ["一次方程", "等式的性质", "解方程"],
+    "body": "## 核心概念\n一元一次方程形如 $ax+b=c$，其中 $a\\ne0$。等式两边同时进行同样的运算，等式仍成立。用逆运算逐步把未知数单独留在一边。\n\n## 例题\n解 $3(x-2)=12$：两边除以 $3$，得 $x-2=4$；两边加 $2$，得 $x=6$。把结果代回，验证 $3(6-2)=12$。\n\n## 易错点\n去括号时不要只乘第一项。移项是两边同时加上或减去同一个式子，因此移项要变号。"
+  },
+  {
+    "slug": "math-signed-numbers",
+    "version": 1,
+    "knowledge_node_id": "math.arithmetic.signed_numbers",
+    "prerequisites": [],
+    "difficulty_band": [0.15, 0.55],
+    "title": "有理数加减",
+    "aliases": ["负数加减法", "异号相加", "带符号数运算"],
+    "body": "数轴上，正数表示向右移动，负数表示向左移动。同号相加取相同符号，绝对值相加；异号相加用较大的绝对值减较小的，并取绝对值较大者的符号。减去一个数等于加上它的相反数。例如 $-4-(-7)=-4+7=3$。"
+  },
+  {
+    "slug": "math-distribution",
+    "version": 1,
+    "knowledge_node_id": "math.algebra.distributive_property",
+    "prerequisites": ["math.arithmetic.signed_numbers"],
+    "difficulty_band": [0.2, 0.6],
+    "title": "乘法分配律",
+    "aliases": ["去括号", "展开括号", "分配律"],
+    "body": "括号外的因数要乘到括号内的每一项：$a(b+c)=ab+ac$。负号也算因数，例如 $-2(x-3)=-2x+6$。只乘第一项会漏掉一部分。反过来使用同一性质可以提取公因式。"
+  },
+  {
+    "slug": "math-linear-functions",
+    "version": 1,
+    "knowledge_node_id": "math.functions.linear_functions",
+    "prerequisites": ["math.algebra.linear_equations"],
+    "difficulty_band": [0.35, 0.8],
+    "title": "一次函数",
+    "aliases": ["斜截式", "直线斜率", "纵截距"],
+    "body": "一次函数形如 $y=kx+b$，图像是一条直线。自变量每增加一个单位，因变量变化 $k$ 个单位；令 $x=0$ 可得到与纵轴的交点 $(0,b)$。例如 $y=-2x+3$ 从左向右下降。"
+  },
+  {
+    "slug": "math-equation-systems",
+    "version": 1,
+    "knowledge_node_id": "math.algebra.linear_systems",
+    "prerequisites": ["math.algebra.linear_equations"],
+    "difficulty_band": [0.4, 0.8],
+    "title": "二元一次方程组",
+    "aliases": ["代入消元法", "加减消元法", "联立方程"],
+    "body": "方程组的解必须同时满足每条等式。若 $x+y=7$ 且 $x-y=1$，把两式相加可消去 $y$，得到 $2x=8$；再代回第一式，得到 $x=4$、$y=3$。检验时要代回两式。"
+  },
+  {
+    "slug": "math-pythagorean-theorem",
+    "version": 1,
+    "knowledge_node_id": "math.geometry.pythagorean_theorem",
+    "prerequisites": [],
+    "difficulty_band": [0.4, 0.75],
+    "title": "勾股定理",
+    "aliases": ["毕达哥拉斯定理", "直角三角形边长关系"],
+    "body": "在直角三角形中，两条直角边的平方和等于斜边的平方，即 $a^2+b^2=c^2$。斜边在直角对面，是最长的一边。若两条直角边长为 $5$ 和 $12$，则斜边长为 $13$。不能把定理直接用于非直角三角形。"
+  },
+  {
+    "slug": "math-angle-bisectors",
+    "version": 1,
+    "knowledge_node_id": "math.geometry.angle_bisectors",
+    "prerequisites": [],
+    "difficulty_band": [0.35, 0.75],
+    "title": "角平分线的性质",
+    "aliases": ["角平分线", "角的等分线"],
+    "body": "角平分线把一个角分成两个相等的角。射线上的点到角的两条边的垂直距离相等。用垂线段表示点到直线的距离，不要把顶点到该点的线段当作距离。"
+  },
+  {
+    "slug": "math-triangle-similarity",
+    "version": 1,
+    "knowledge_node_id": "math.geometry.triangle_similarity",
+    "prerequisites": [],
+    "difficulty_band": [0.4, 0.8],
+    "title": "相似三角形",
+    "aliases": ["三角形相似", "两角判定", "相似比"],
+    "body": "两组对应角分别相等就能判定两个三角形相似。相似三角形对应边成比例，面积之比等于相似比的平方。例如边长放大为原来的 $3$ 倍，面积变为原来的 $9$ 倍。先按角的对应关系给顶点排序，再列比例式。"
+  },
+  {
+    "slug": "math-mean-median",
+    "version": 1,
+    "knowledge_node_id": "math.statistics.mean_median",
+    "prerequisites": [],
+    "difficulty_band": [0.2, 0.65],
+    "title": "平均数与中位数",
+    "aliases": ["算术平均值", "数据集中趋势", "中位数"],
+    "body": "平均数等于所有数的和除以数据个数。求中位数要先排序；个数为奇数时取中间值，为偶数时取中间两项的平均数。少量极大或极小的数会显著改变平均数，而中位数通常更稳定。"
+  },
+  {
+    "slug": "math-basic-probability",
+    "version": 1,
+    "knowledge_node_id": "math.probability.equally_likely_outcomes",
+    "prerequisites": [],
+    "difficulty_band": [0.25, 0.65],
+    "title": "等可能试验的概率",
+    "aliases": ["古典概型", "等可能事件", "样本空间"],
+    "body": "若所有基本结果等可能，事件概率是有利结果数除以所有结果数。掷一枚均匀六面骰子，得到偶数的结果有 $2,4,6$，所以概率为 $3/6=1/2$。若各结果的机会不同，不能直接用计数相除。"
+  }
+]

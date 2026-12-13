@@ -63,6 +63,7 @@ jobs:
         env:
           DUVI_TEST_DATABASE_URL: postgresql://duvi:duvi_dev_only@127.0.0.1:5432/duvi
           DUVI_TEST_MINIO_ENDPOINT: 127.0.0.1:9000
+          DUVI_WIKI_TEST_DATABASE_URL: postgresql://duvi:duvi_dev_only@127.0.0.1:5432/duvi
         run: uv run pytest
       - name: Offline evaluation
         working-directory: services/api/tests
