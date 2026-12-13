@@ -30,9 +30,11 @@ class QuizHistoryScreen extends StatefulWidget {
   const QuizHistoryScreen({
     super.key,
     this.historyStore = const LocalQuizHistoryStore(),
+    this.onHistoryCleared,
     this.bottomNavigation,
   });
   final QuizHistoryStore historyStore;
+  final void Function()? onHistoryCleared;
   final Widget? bottomNavigation;
   @override
   State<QuizHistoryScreen> createState() => _QuizHistoryScreenState();
@@ -62,6 +64,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     if (!await confirmClearQuizHistory(context) || !mounted) return;
     try {
       await widget.historyStore.clear();
+      widget.onHistoryCleared?.call();
       if (mounted) _reload();
     } on Exception {
       if (mounted) {

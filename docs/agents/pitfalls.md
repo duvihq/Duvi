@@ -25,6 +25,17 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** Reopening Duvi showed new-student onboarding and an empty
+  forecast even though Growth History still listed a completed quiz.
+  - **Root cause:** `StudyDay` is session memory. Scores persist behind
+    `QuizHistoryStore`, and the plan never read them. Replaying `grade`
+    would also charge today's budget and could replace work started while
+    the read was still in flight.
+  - **Guard / Check:** Startup recall restores the newest quiz as plan
+    evidence and repair-node mastery without spent time, ignores a late
+    read after the session changes or history is cleared, and drops that
+    evidence on clear. See `apps/client/test/saved_quiz_plan_test.dart`.
+
 - **Symptom:** Removing the web exclusion dirties the checkout after dependency
   installation.
   - **Root cause:** Flutter 3.50.3 automatically adds platform directories
