@@ -75,13 +75,18 @@ final class Entry {
   final String step;
   final Mark mark;
   final int page;
+  bool get untouched =>
+      prompt.trim().isEmpty && step.trim().isEmpty && mark == Mark.unknown;
 }
 
 final class Paper {
   Paper(this.source, List<Entry> entries)
-    : entries = List.unmodifiable(entries);
+    : indexed = List.unmodifiable(
+        entries.indexed.where((row) => !row.$2.untouched),
+      );
   final PaperSource source;
-  final List<Entry> entries;
+  final List<(int, Entry)> indexed;
+  Iterable<Entry> get entries => indexed.map((row) => row.$2);
 }
 
 enum Chapter {

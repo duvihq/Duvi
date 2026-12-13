@@ -26,9 +26,10 @@ class Results extends ConsumerWidget {
       );
     }
     final wrong = paper.entries.where((e) => e.mark == Mark.wrong).length;
-    final firstError = paper.entries.indexWhere(
-      (e) => diagnose(e) == Finding.midpoint,
-    );
+    final firstError = paper.indexed
+        .where((row) => diagnose(row.$2) == Finding.midpoint)
+        .firstOrNull
+        ?.$1;
     return Detail(
       PaperZh.diagnosis,
       child: Pair(
@@ -37,7 +38,7 @@ class Results extends ConsumerWidget {
           children: [
             Text(PaperZh.summary(paper.entries.length, wrong), style: heading),
             gap16,
-            for (final (i, e) in paper.entries.indexed) ...[
+            for (final (i, e) in paper.indexed) ...[
               Panel(
                 padding: 16,
                 child: ExpansionTile(
@@ -46,7 +47,8 @@ class Results extends ConsumerWidget {
                   tilePadding: EdgeInsets.zero,
                   shape: const Border(),
                   collapsedShape: const Border(),
-                  initiallyExpanded: i == (firstError < 0 ? 0 : firstError),
+                  initiallyExpanded:
+                      i == (firstError ?? paper.indexed.first.$1),
                   children: [_Finding(e, i)],
                 ),
               ),
@@ -57,7 +59,7 @@ class Results extends ConsumerWidget {
         side: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (firstError >= 0) ...[const Diagram(), gap16],
+            if (firstError != null) ...[const Diagram(), gap16],
             if (day.previous != null) Changes(day),
             gap16,
             Wrap(

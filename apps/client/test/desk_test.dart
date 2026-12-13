@@ -2,7 +2,6 @@ import 'package:duvi_client/app.dart';
 import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/desk.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
-import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
@@ -19,12 +18,10 @@ void main() {
     const next = Entry('', '', Mark.unknown, page: 2);
     const partial = Entry('B', '', Mark.unknown, page: 3);
     const marked = Entry('', '', Mark.wrong);
-    expect(reviewEntries([first, next, partial, marked]), [
-      first,
-      partial,
-      marked,
-    ]);
-    expect(reviewEntries([next]), isEmpty);
+    final paper = Paper(PaperSource.homework, [first, next, partial, marked]);
+    expect(paper.indexed.map((row) => row.$1 + 1), [1, 3, 4]);
+    expect(paper.entries, [first, partial, marked]);
+    expect(Paper(PaperSource.homework, [next]).entries, isEmpty);
   });
   test('a perfect first retest does not introduce new remediation', () {
     final container = ProviderContainer();
