@@ -60,9 +60,7 @@ final class _MathSpeech {
       '_' => '下标 ${_argument()} ',
       r'\left' || r'\right' || r'\,' || r'\!' || '}' => '',
       r'\quad' || r'\qquad' => '；',
-      _ =>
-        _symbols[token] ??
-            (token.startsWith(r'\') ? token.substring(1) : token),
+      _ => _symbols[token] ?? (token.startsWith(r'\') ? '' : token),
     };
   }
 
@@ -79,6 +77,7 @@ final class _MathSpeech {
     '+': '加',
     '-': '减',
     '*': '乘',
+    r'\cdot': '乘',
     r'\times': '乘',
     '/': '除以',
     r'\div': '除以',
@@ -86,7 +85,9 @@ final class _MathSpeech {
     '<': '小于',
     '>': '大于',
     r'\le': '小于等于',
+    r'\leq': '小于等于',
     r'\ge': '大于等于',
+    r'\geq': '大于等于',
     r'\{': '左花括号',
     r'\}': '右花括号',
     ',': '，',

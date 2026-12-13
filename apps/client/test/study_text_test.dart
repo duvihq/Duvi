@@ -28,6 +28,17 @@ void main() {
     expect(speakMathZh(r'x^12'), 'x的 1 次方2');
   });
 
+  test('TeX operators are spoken without exposing command names', () {
+    expect(speakMathZh(r'a\cdot b'), 'a乘b');
+    for (final operator in [r'\le', r'\leq']) {
+      expect(speakMathZh('x$operator 2'), 'x小于等于2');
+    }
+    for (final operator in [r'\ge', r'\geq']) {
+      expect(speakMathZh('x$operator 2'), 'x大于等于2');
+    }
+    expect(speakMathZh(r'\displaystyle x\!+1'), 'x加1');
+  });
+
   testWidgets('rendered equations speak as one labeled Chinese formula', (
     tester,
   ) async {
