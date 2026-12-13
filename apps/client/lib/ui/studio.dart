@@ -11,8 +11,16 @@ const sun = Color(0xffffd345);
 const edge = Color(0xffe2e8f4);
 const teal = Color(0xff076d64);
 const violet = Color(0xff5747c6);
+const _fontFallback = [
+  'Duvi Settings',
+  'Avenir Next',
+  'PingFang SC',
+  'Microsoft YaHei',
+  'Noto Sans CJK SC',
+];
 const body = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 16,
   height: 1.62,
   color: ink,
@@ -20,6 +28,7 @@ const body = TextStyle(
 );
 const caption = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 14,
   height: 1.5,
   color: muted,
@@ -27,6 +36,7 @@ const caption = TextStyle(
 );
 const heading = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 22,
   height: 1.4,
   color: ink,
@@ -34,6 +44,7 @@ const heading = TextStyle(
 );
 const title = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 32,
   height: 1.31,
   color: ink,
@@ -41,6 +52,7 @@ const title = TextStyle(
 );
 const strong = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 17,
   height: 1.45,
   color: ink,
@@ -53,12 +65,7 @@ const gap24 = SizedBox(height: 24, width: 24);
 ThemeData studioTheme() {
   final base = ThemeData(
     fontFamily: 'Duvi Sans',
-    fontFamilyFallback: const [
-      'Avenir Next',
-      'PingFang SC',
-      'Microsoft YaHei',
-      'Noto Sans CJK SC',
-    ],
+    fontFamilyFallback: _fontFallback,
     scaffoldBackgroundColor: paper,
     colorScheme: ColorScheme.fromSeed(seedColor: ink).copyWith(
       primary: black,
