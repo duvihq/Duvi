@@ -43,6 +43,9 @@
   export and deletion. Attempt diagnosis requires current consent.
 - Added a model-backed diagnosis API that checks evidence against the
   submitted work and reports unavailable results when validation fails.
+- Private paper images now support short-lived links signed for a
+  device-reachable HTTPS host. Uploads and deletions still use the internal
+  storage endpoint.
 
 ### Packaging and limitations
 
