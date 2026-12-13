@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 from duvi_api.application.assessment_service import AssessmentService, QuestionNotFoundError
+from duvi_api.application.diagnosis_service import DiagnosisService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
 from duvi_api.infrastructure.config import Settings
@@ -11,6 +12,7 @@ from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.model_observability import build_model_gateway
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
+from duvi_api.interfaces.http.diagnosis_app import build_diagnosis_router
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -90,6 +92,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HealthResponse(status="ok", service="duvi-api")
 
     app.include_router(build_assessment_router(service))
+    app.include_router(
+        build_diagnosis_router(
+            DiagnosisService(
+                gateway=app.state.model_gateway,
+                mastery=learning_store,
+            )
+        )
+    )
     install_content(
         app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file
     )
