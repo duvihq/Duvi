@@ -7,6 +7,10 @@ from duvi_api.application.content_import import ReuseEntry
 from duvi_api.interfaces.http.content_policies import StrictBody
 
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")]
+ContentNodeKey = Annotated[
+    str,
+    Field(pattern=r"^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\.[a-z0-9_]+)+)$", max_length=128),
+]
 Version = Annotated[int, Field(ge=1, le=2_147_483_647)]
 Line = Annotated[str, Field(min_length=1, max_length=240)]
 Prose = Annotated[str, Field(min_length=1, max_length=4000)]
@@ -26,7 +30,7 @@ class Criterion(StrictBody):
 
 class NodeLesson(StrictBody):
     kind: Literal["node_lesson"]
-    node: Slug
+    node: ContentNodeKey
     title: Line
     text: Prose
     assets: Annotated[list[Asset], Field(max_length=12)] = Field(default_factory=list[Asset])
@@ -35,7 +39,7 @@ class NodeLesson(StrictBody):
 class Question(StrictBody):
     kind: Literal["question"]
     id: Slug
-    nodes: Annotated[list[Slug], Field(min_length=1, max_length=12)]
+    nodes: Annotated[list[ContentNodeKey], Field(min_length=1, max_length=12)]
     prompt_latex: Prose
     worked_solution_latex: Prose
     validation_record: Slug

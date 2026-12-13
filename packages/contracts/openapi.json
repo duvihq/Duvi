@@ -302,7 +302,8 @@
             "type": "string"
           },
           "node": {
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
           },
@@ -509,7 +510,8 @@
           },
           "nodes": {
             "items": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "type": "string"
             },
             "maxItems": 12,
@@ -602,7 +604,8 @@
         "additionalProperties": false,
         "properties": {
           "node": {
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
           },
@@ -1092,7 +1095,8 @@
             "name": "node",
             "required": true,
             "schema": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "title": "Node",
               "type": "string"
             }
