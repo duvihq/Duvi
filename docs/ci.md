@@ -11,7 +11,7 @@ requests and all of the following status checks before merge:
 
 | Check name | Scope | What it enforces |
 | --- | --- | --- |
-| `Backend & Policy Checks` | `services/api`, `scripts/`, `docs/`, `packages/contracts/` | `ruff format --check`, `ruff check`, `pyright` (strict), `pytest` (unit + integration + AST/doc/OpenAPI/workflow policy tests), `shellcheck scripts/*.sh` |
+| `Backend & Policy Checks` | `services/api`, `evals/`, `scripts/`, `docs/`, `packages/contracts/` | `ruff format --check`, `ruff check`, `pyright` (strict), `pytest` (unit + integration + AST/doc/OpenAPI/workflow policy tests), frozen offline evaluation, `shellcheck scripts/*.sh` |
 | `Flutter Client Checks` | `apps/client` | `flutter pub get`, `flutter analyze --fatal-infos --fatal-warnings`, `flutter test` |
 | `Conventional Commits` | Pull requests | Every PR commit subject and the PR title conform to Conventional Commits (`scripts/check_commits.py`) |
 
