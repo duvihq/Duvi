@@ -181,5 +181,12 @@
   "fallbackExplanation": "检查计算步骤，并将结果代回题目条件验证。",
   "previewManifest": "预览内容包",
   "mathFallback": "公式无法渲染",
-  "reuse": "内容复用"
+  "reuse": "内容复用",
+  "prerequisites": "前置知识节点：",
+  "errorCauses": "常见错误原因",
+  "modelFeatures": "识别特征：",
+  "modelProcedure": "通用步骤：",
+  "modelConditions": "适用条件：",
+  "modelBoundaries": "边界与反例：",
+  "linkedQuestions": "关联题目："
 }
