@@ -3,6 +3,7 @@ import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/desk.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:duvi_client/features/paper/results.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
@@ -12,6 +13,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('safe area keeps the plan action above the second question', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(860, 480);
+    tester.view.padding = const FakeViewPadding(left: 40);
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container
+        .read(studyProvider.notifier)
+        .record(Paper(PaperSource.homework, examples()));
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: Results()),
+      ),
+    );
+    expect(
+      tester.getTopLeft(find.text(PaperZh.plan)).dy,
+      lessThan(tester.getTopLeft(find.text(PaperZh.question(2))).dy),
+    );
+  });
   test('ignore only untouched continuation pages, not partial answers', () {
     final first = examples().first;
     const next = Entry('', '', Mark.unknown, page: 2);

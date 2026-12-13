@@ -30,7 +30,6 @@ class Results extends ConsumerWidget {
         .where((row) => diagnose(row.$2) == Finding.midpoint)
         .firstOrNull
         ?.$1;
-    final split = Pair.canSplit(context, MediaQuery.sizeOf(context).width);
     final plan = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -54,44 +53,52 @@ class Results extends ConsumerWidget {
     );
     return Detail(
       PaperZh.diagnosis,
-      child: Pair(
-        main: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(PaperZh.summary(paper.entries.length, wrong), style: heading),
-            gap16,
-            for (final (i, e) in paper.indexed) ...[
-              Panel(
-                padding: 16,
-                child: ExpansionTile(
-                  title: Text(PaperZh.question(i + 1), style: strong),
-                  subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
-                  tilePadding: EdgeInsets.zero,
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  initiallyExpanded:
-                      i == (firstError ?? paper.indexed.first.$1),
-                  children: [_Finding(e, i)],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final split = Pair.canSplit(context, constraints.maxWidth);
+          return Pair(
+            main: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  PaperZh.summary(paper.entries.length, wrong),
+                  style: heading,
                 ),
-              ),
-              gap8,
-              if (!split && i == paper.indexed.first.$1) ...[
-                if (firstError != null) ...[const Diagram(), gap16],
-                plan,
                 gap16,
-              ],
-            ],
-          ],
-        ),
-        side: !split
-            ? const SizedBox.shrink()
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (firstError != null) ...[const Diagram(), gap16],
-                  plan,
+                for (final (i, e) in paper.indexed) ...[
+                  Panel(
+                    padding: 16,
+                    child: ExpansionTile(
+                      title: Text(PaperZh.question(i + 1), style: strong),
+                      subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
+                      tilePadding: EdgeInsets.zero,
+                      shape: const Border(),
+                      collapsedShape: const Border(),
+                      initiallyExpanded:
+                          i == (firstError ?? paper.indexed.first.$1),
+                      children: [_Finding(e, i)],
+                    ),
+                  ),
+                  gap8,
+                  if (!split && i == paper.indexed.first.$1) ...[
+                    if (firstError != null) ...[const Diagram(), gap16],
+                    plan,
+                    gap16,
+                  ],
                 ],
-              ),
+              ],
+            ),
+            side: !split
+                ? const SizedBox.shrink()
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (firstError != null) ...[const Diagram(), gap16],
+                      plan,
+                    ],
+                  ),
+          );
+        },
       ),
     );
   }
