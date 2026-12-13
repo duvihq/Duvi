@@ -109,6 +109,40 @@ class FlakyClearStore extends MemoryQuizHistoryStore {
 
 void main() {
   testWidgets(
+    'retest score is a single live region and frozen radios cannot take focus',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pumpAndSettle();
+      await activate(tester, QuizZh.start);
+      final question = const DemoQuizQuestionSource().questions(0).first;
+      for (final criterion in question.criteria) {
+        await activate(tester, criterion.choices[criterion.expected.toInt()]);
+      }
+      await activate(tester, QuizZh.submit);
+      final feedback = find.bySemanticsLabel('${QuizZh.feedback} · 4 / 4 分');
+      expect(tester.getSemantics(feedback), isSemantics(isLiveRegion: true));
+      for (final radio in find.byType(RadioListTile<int>).evaluate()) {
+        expect(Focus.of(radio).descendantsAreFocusable, isFalse);
+      }
+      for (final criterion in question.criteria) {
+        for (final choice in criterion.choices) {
+          final radio = find.bySemanticsLabel(choice);
+          if (radio.evaluate().isNotEmpty) {
+            expect(
+              tester.getSemantics(radio),
+              isSemantics(isEnabled: false, isFocusable: false),
+            );
+          }
+        }
+      }
+      semantics.dispose();
+    },
+  );
+
+  testWidgets(
     'completes all five questions once, retains reflection only in memory',
     (tester) async {
       tester.view.physicalSize = const Size(1024, 1000);
