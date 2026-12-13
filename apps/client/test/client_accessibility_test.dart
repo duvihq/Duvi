@@ -136,6 +136,19 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel(message)),
       isSemantics(isLiveRegion: true),
     );
+    final firstAnnouncement = tester.getSemantics(
+      find.bySemanticsLabel(message),
+    );
+
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(error.hitTestable(), findsOneWidget);
+    final repeatedAnnouncement = tester.getSemantics(
+      find.bySemanticsLabel(message),
+    );
+    expect(repeatedAnnouncement, isSemantics(isLiveRegion: true));
+    expect(repeatedAnnouncement.id, isNot(firstAnnouncement.id));
     semantics.dispose();
   });
 

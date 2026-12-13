@@ -28,6 +28,7 @@ class _CaptureState extends ConsumerState<Capture> {
   final pages = <Photo>[];
   PaperSource source = PaperSource.homework;
   String? error;
+  int rejectionCount = 0;
   late bool sample = widget.sample;
   Future<void> pick(ImageSource mode) async {
     if (stage != _Stage.choose) return;
@@ -64,9 +65,10 @@ class _CaptureState extends ConsumerState<Capture> {
           (!e.untouched && (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
     );
     if (missing >= 0) {
-      setState(
-        () => error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}',
-      );
+      setState(() {
+        error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}';
+        rejectionCount++;
+      });
       if (showSnackBar) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(error!)));
@@ -216,6 +218,7 @@ class _CaptureState extends ConsumerState<Capture> {
                       if (error case final message?) ...[
                         gap8,
                         Semantics(
+                          key: ValueKey(rejectionCount),
                           container: true,
                           liveRegion: true,
                           child: Text(message),
