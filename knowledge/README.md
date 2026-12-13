@@ -46,6 +46,7 @@ done
   --model-path .local/bge-m3 search "$WIKI_QUERY"
 ```
 
-The model weights are about 2.2 GB. Download the pinned revision only from a
-trusted source; ingestion and queries themselves use local files and do not
-make model-provider requests. See [recall evaluation](../evals/README.md).
+The model weights are about 2.2 GB. Keep only the six downloaded files in
+the model directory; the adapter verifies their SHA-256 hashes before
+loading. Ingestion and queries use local files and do not make
+model-provider requests. See [recall evaluation](../evals/README.md).
