@@ -42,7 +42,9 @@ never returns a worked solution with a question.
 For private paper intake, select a DOCX with separate question, reference
 answer, and scoring sections. The preview extracts numbered prompts,
 objective answer tables, and step-level scoring tables from WordprocessingML
-using the standard library. It does not run OCR, infer missing steps, render
+using the standard library. Paragraph-level decimal Word numbering is
+supported; use literal question numbers for other list styles.
+It does not run OCR, infer missing steps, render
 figures, or implement partial-credit rules for objective questions. Unicode
 math in the document is kept as supplied, not converted into LaTeX. Review
 the editable JSON before import. An unresolved transcription cannot be
@@ -68,7 +70,8 @@ Knowledge Nodes and validation records before reimporting as a new edition.
   access; sampling does not bypass publication. The API stores versioned
   logical references, not files or signed URLs.
 - Weekly review is the latest 20 disagreements and rejections each per UTC
-  calendar week, plus that week's student overrides. Triaging an acknowledged
+  calendar week, plus that week's student overrides and any still-open report.
+  Triaging an acknowledged
   report is due at the same UTC time on the next weekday. School holidays and
   local calendars are not configured.
 - Before production use, implement the same constraints in the designated

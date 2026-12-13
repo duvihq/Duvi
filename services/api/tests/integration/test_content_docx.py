@@ -60,7 +60,9 @@ def _table(*rows: tuple[str, ...]) -> str:
     )
 
 
-def _docx(lines: tuple[str, ...], answer_table: str | None = None) -> bytes:
+def _docx(
+    lines: tuple[str, ...], answer_table: str | None = None, *, numbered: bool = False
+) -> bytes:
     start = lines.index("题号")
     paragraphs = (
         "".join(map(_p, lines[:start]))
@@ -70,6 +72,21 @@ def _docx(lines: tuple[str, ...], answer_table: str | None = None) -> bytes:
     namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
     source = BytesIO()
     with ZipFile(source, "w") as archive:
+        if numbered:
+            prompt = _p(lines[5])
+            properties = (
+                '<w:p><w:pPr><w:numPr><w:ilvl w:val="0"/><w:numId w:val="4"/></w:numPr></w:pPr>'
+            )
+            paragraphs = paragraphs.replace(prompt, properties + prompt[len("<w:p>") :])
+            archive.writestr(
+                "word/numbering.xml",
+                f'<w:numbering xmlns:w="{namespace}">'
+                '<w:abstractNum w:abstractNumId="3"><w:lvl w:ilvl="0">'
+                '<w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/>'
+                '</w:lvl></w:abstractNum><w:num w:numId="4"><w:abstractNumId w:val="3"/>'
+                '<w:lvlOverride w:ilvl="0"><w:startOverride w:val="2"/></w:lvlOverride>'
+                "</w:num></w:numbering>",
+            )
         archive.writestr(
             "word/document.xml",
             f'<w:document xmlns:w="{namespace}"><w:body>{paragraphs}</w:body></w:document>',
@@ -84,7 +101,7 @@ def test_blank_answer_cell_cannot_consume_following_table() -> None:
 
 
 def test_worked_answer_preserves_text_after_its_heading() -> None:
-    lines = (*_ORIGINAL[:13], _ORIGINAL[13] + " Subtract seven: 4x = 24.", *_ORIGINAL[15:])
+    lines = (*_ORIGINAL[:14], _ORIGINAL[14] + " Subtract seven: 4x = 24.", *_ORIGINAL[16:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]
     assert written.answer == "Subtract seven: 4x = 24.\nDivide by four: x = 6."
 
@@ -93,6 +110,13 @@ def test_manual_line_break_separates_equations() -> None:
     lines = (*_ORIGINAL[:6], _ORIGINAL[6] + "\nx = 3\ny = 4", *_ORIGINAL[7:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]
     assert "x = 3\ny = 4" in written.prompt
+
+
+def test_automatic_decimal_numbering_can_start_at_an_override() -> None:
+    lines = (*_ORIGINAL[:5], "Solve 4x + 7 = 31.", *_ORIGINAL[6:])
+    written = WordPaperAdapter().parse(_docx(lines, numbered=True)).questions[1]
+    assert written.number == 2
+    assert written.prompt.startswith("Solve 4x + 7 = 31.")
 
 
 def _client(app: FastAPI) -> Client:

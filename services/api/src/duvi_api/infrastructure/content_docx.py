@@ -30,6 +30,46 @@ def _paragraph_text(paragraph: ElementTree.Element) -> str:
     ).strip()
 
 
+def _safe_xml(xml: bytes) -> ElementTree.Element:
+    if len(xml) > 4_000_000 or any(
+        marker in xml.upper() for marker in (b"<!DOCTYPE", b"<!ENTITY", b"\x00")
+    ):
+        raise ContentError("The DOCX document uses unsupported XML.")
+    return ElementTree.fromstring(xml)
+
+
+def _numbering(archive: ZipFile) -> dict[str, int]:
+    if "word/numbering.xml" not in archive.namelist():
+        return {}
+    part = archive.getinfo("word/numbering.xml")
+    if part.file_size > 4_000_000:
+        raise ContentError("The DOCX numbering body is too large.")
+    root = _safe_xml(archive.read(part))
+    starts: dict[str, int] = {}
+    for definition in root.findall(f"{_W}abstractNum"):
+        level = definition.find(f"{_W}lvl[@{_W}ilvl='0']")
+        if level is None:
+            continue
+        if _value(level, "numFmt") == "decimal" and _value(level, "lvlText") in ("%1.", "%1\uff0e"):
+            starts[definition.attrib[f"{_W}abstractNumId"]] = int(_value(level, "start") or "1")
+    result: dict[str, int] = {}
+    for instance in root.findall(f"{_W}num"):
+        ref = _value(instance, "abstractNumId")
+        if ref not in starts:
+            continue
+        override = instance.find(f"{_W}lvlOverride[@{_W}ilvl='0']")
+        if override is not None and override.find(f"{_W}lvl") is not None:
+            continue
+        start = _value(override, "startOverride") if override is not None else ""
+        result[instance.attrib[f"{_W}numId"]] = int(start) if start else starts[ref]
+    return result
+
+
+def _value(node: ElementTree.Element, name: str) -> str:
+    child = node.find(f"{_W}{name}")
+    return child.attrib.get(f"{_W}val", "") if child is not None else ""
+
+
 def _paragraphs(source: bytes) -> Iterator[Block]:
     if len(source) > MAX_DOCX_BYTES:
         raise ContentError("Choose a DOCX file no larger than 2 MB.")
@@ -38,18 +78,26 @@ def _paragraphs(source: bytes) -> Iterator[Block]:
             part = archive.getinfo("word/document.xml")
             if part.file_size > 4_000_000:
                 raise ContentError("The DOCX document body is too large.")
-            xml = archive.read(part)
-        if b"<!DOCTYPE" in xml.upper() or b"<!ENTITY" in xml.upper() or b"\x00" in xml:
-            raise ContentError("The DOCX document uses unsupported XML.")
-        root = ElementTree.fromstring(xml)
+            root = _safe_xml(archive.read(part))
+            counters = _numbering(archive)
     except (BadZipFile, KeyError, ElementTree.ParseError, RuntimeError, NotImplementedError) as exc:
         raise ContentError("Choose a readable, unencrypted DOCX file.") from exc
+    except ValueError as exc:
+        if isinstance(exc, ContentError):
+            raise
+        raise ContentError("The DOCX contains invalid numbering.") from exc
     body = root.find(f"{_W}body")
     if body is None:
         raise ContentError("DOCX document body is missing.")
     for element in body:
         if element.tag == f"{_W}p":
             if text := _paragraph_text(element):
+                num = element.find(f"{_W}pPr/{_W}numPr")
+                if num is not None and _value(num, "ilvl") in ("", "0"):
+                    number_id = _value(num, "numId")
+                    if number_id in counters:
+                        text = f"{counters[number_id]}. {text}"
+                        counters[number_id] += 1
                 yield text
         elif element.tag == f"{_W}tbl":
             yield tuple(
