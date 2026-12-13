@@ -23,16 +23,32 @@ class StudyText extends StatelessWidget {
   static final _symbol = RegExp(r'\\(triangle|angle)(?![a-zA-Z])\s*');
   static final _simple = RegExp(r'^[A-Za-z0-9△∠ +*/:=.,()<>-]+$');
 
+  static int _bareLength(String source) {
+    var depth = 0;
+    for (var i = 0; i < source.length; i++) {
+      final char = source[i];
+      if ('{(['.contains(char)) depth++;
+      if ('})]'.contains(char) && depth > 0) depth--;
+      if (depth == 0 && ',;'.contains(char) && source[i - 1] != r'\') return i;
+    }
+    return source.length;
+  }
+
   @override
   Widget build(BuildContext context) {
     final spans = <InlineSpan>[];
     final prose = StringBuffer();
     final overflow = maxLines == null ? null : TextOverflow.ellipsis;
     var start = 0;
-    for (final match in _math.allMatches(value)) {
+    while (start < value.length) {
+      final match = _math.allMatches(value, start).firstOrNull;
+      if (match == null) break;
       prose.write(value.substring(start, match.start));
-      start = match.end;
-      final formula = match.groups([1, 2, 3, 4, 5]).whereType<String>().first;
+      final bare = match[5];
+      start = bare == null ? match.end : match.start + _bareLength(bare);
+      final formula = bare == null
+          ? match.groups([1, 2, 3, 4]).whereType<String>().first
+          : value.substring(match.start, start);
       final inline = formula.replaceAllMapped(
         _symbol,
         (m) => m[1] == 'triangle' ? '△' : '∠',

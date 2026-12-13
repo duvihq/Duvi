@@ -7,6 +7,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('top-level comma keeps a literal set separate from bare math', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: StudyText(r'\frac{1}{2}, A={1,2}')),
+      ),
+    );
+    expect(find.textContaining('A={1,2}', findRichText: true), findsWidgets);
+    expect(
+      tester.widget<Equation>(find.byType(Equation)).source,
+      r'\frac{1}{2}',
+    );
+  });
   testWidgets('handout selection is available for plain and mixed text', (
     tester,
   ) async {
