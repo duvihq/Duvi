@@ -119,6 +119,45 @@ RemotePaper _paper({
 
 void main() {
   test(
+    'a text-only correction clears its flag without attesting other figures',
+    () {
+      RemotePaper snapshot(CandidateReviewState review) => _paper(
+        status: RemotePaperStatus.needsConfirmation,
+        ready: false,
+        candidates: [
+          _candidate(id: 'text', number: '1', reviewState: review),
+          _candidate(
+            id: 'figure',
+            number: '2',
+            reviewState: CandidateReviewState.needsReview,
+            reviewReasons: const ['figure_crop_unavailable'],
+          ),
+        ],
+      );
+      final editing = LiveReviewing(
+        paper: snapshot(CandidateReviewState.needsReview),
+        localPages: const [],
+        activity: const ReviewMutating(requestId: 8, candidateId: 'text'),
+      );
+      final updated = transitionLivePaper(
+        editing,
+        ReviewPaperUpdated(
+          requestId: 8,
+          paper: snapshot(CandidateReviewState.reviewed),
+        ),
+      ) as LiveReviewing;
+      expect(updated.reviewedCandidateIds, isEmpty);
+      expect(updated.unreviewedCandidates.single.candidateId, 'figure');
+      final ready = transitionLivePaper(
+        updated,
+        const ToggleCandidateReviewed('figure'),
+      ) as LiveReviewing;
+      expect(ready.canConfirm, isTrue);
+      expect(ready.reviewedCandidateIds, {'figure'});
+    },
+  );
+
+  test(
     'image content-type sniffer accepts PNG, JPEG, WebP and rejects others',
     () {
       expect(detectImageContentType(_pngBytes), 'image/png');

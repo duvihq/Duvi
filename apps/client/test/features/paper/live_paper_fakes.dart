@@ -132,6 +132,7 @@ final class FakePaperCapturePort implements PaperCapturePort {
 
   final bool degradedRecognition;
   final bool includeFlaggedCandidate;
+  bool rejectFirstConfirmation = false;
   int createCalls = 0;
   final List<int> uploadedPageNumbers = [];
   int recognizeCalls = 0;
@@ -329,8 +330,12 @@ final class FakePaperCapturePort implements PaperCapturePort {
             confidence: c.confidence,
             formulaConfidence: c.formulaConfidence,
             handwritingConfidence: c.handwritingConfidence,
-            reviewState: CandidateReviewState.reviewed,
-            reviewReasons: const [],
+            reviewState: c.reviewReasons.contains('corrupted_figure')
+                ? CandidateReviewState.needsReview
+                : CandidateReviewState.reviewed,
+            reviewReasons: c.reviewReasons
+                .where((reason) => reason == 'corrupted_figure')
+                .toList(),
             originalFormulaLatex: c.originalFormulaLatex,
             originalStudentHandwritingLatex: c.originalStudentHandwritingLatex,
             isEdited: true,
@@ -396,6 +401,14 @@ final class FakePaperCapturePort implements PaperCapturePort {
   }) async {
     confirmCalls++;
     lastReviewedIds = reviewedCandidateIds;
+    if (rejectFirstConfirmation && confirmCalls == 1) {
+      throw const PaperProtocolException(
+        'confirmation_review_required',
+        'Review the figure',
+        statusCode: 409,
+        unreviewedCandidateIds: ['cand-1'],
+      );
+    }
     if (source != null) _source = source;
     _status = RemotePaperStatus.confirmed;
     return _snapshot();

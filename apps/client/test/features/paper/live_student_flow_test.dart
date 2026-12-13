@@ -303,7 +303,7 @@ void main() {
   );
 
   testWidgets(
-    'editing a flagged candidate preserves original formula and satisfies review gate',
+    'editing text cannot attest a damaged figure and a 409 reopens review',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1200, 1000);
@@ -371,17 +371,34 @@ void main() {
       await tester.pumpAndSettle();
       expect(paperPort.editCalls, 1);
 
-      // Confirm now succeeds directly after edit without a separate checkbox tap.
+      expect(find.text(LivePaperZh.needsReviewBadge), findsOneWidget);
+      paperPort.rejectFirstConfirmation = true;
       final confirmBtn = find.widgetWithText(
         FilledButton,
         LivePaperZh.confirmAndDiagnose,
       );
-      await tester.ensureVisible(confirmBtn);
-      await tester.pumpAndSettle();
-      await tester.tap(confirmBtn);
-      await tester.pumpAndSettle();
+      Future<void> tapVisible(Finder target) async {
+        await tester.ensureVisible(target);
+        await tester.pumpAndSettle();
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
 
+      await tapVisible(confirmBtn);
+      expect(paperPort.confirmCalls, 0);
+      final checkbox = find.text(LivePaperZh.confirmCandidateCheckbox);
+      await tapVisible(checkbox);
+      await tapVisible(confirmBtn);
       expect(paperPort.confirmCalls, 1);
+      expect(find.text(LivePaperZh.needsReviewBadge), findsOneWidget);
+      expect(find.text(LivePaperZh.confirmBlockedReview), findsOneWidget);
+      expect(diagPort.calls, 0);
+      await tapVisible(confirmBtn);
+      expect(paperPort.confirmCalls, 1);
+      await tapVisible(checkbox);
+      await tapVisible(confirmBtn);
+      expect(paperPort.confirmCalls, 2);
+      expect(paperPort.lastReviewedIds, {'cand-1'});
       expect(diagPort.calls, 1);
       expect(find.text(LivePaperZh.liveResultBadge), findsOneWidget);
 

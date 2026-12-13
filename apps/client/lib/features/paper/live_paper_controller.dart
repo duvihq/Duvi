@@ -235,7 +235,6 @@ class LivePaperController extends Notifier<LivePaperState> {
     required Future<RemotePaper> Function(PaperCapturePort port, String paperId)
     action,
     String? candidateId,
-    String? autoReviewedCandidateId,
   }) async {
     final current = state;
     final token = _token();
@@ -251,13 +250,7 @@ class LivePaperController extends Notifier<LivePaperState> {
     try {
       final port = ref.read(paperCapturePortFactoryProvider)(token);
       final updated = await action(port, current.paper.paperId);
-      _dispatch(
-        ReviewPaperUpdated(
-          requestId: requestId,
-          paper: updated,
-          autoReviewedCandidateId: autoReviewedCandidateId,
-        ),
-      );
+      _dispatch(ReviewPaperUpdated(requestId: requestId, paper: updated));
       return true;
     } on PaperProtocolException catch (error) {
       _handleProtocolError(requestId, failureKind, error);
@@ -292,7 +285,6 @@ class LivePaperController extends Notifier<LivePaperState> {
   }) => _mutateReview(
     failureKind: LiveFailureKind.candidateMutation,
     candidateId: candidateId,
-    autoReviewedCandidateId: candidateId,
     action: (port, paperId) => port.editCandidate(
       paperId: paperId,
       candidateId: candidateId,
@@ -483,6 +475,7 @@ class LivePaperController extends Notifier<LivePaperState> {
             : defaultKind,
         code: error.code,
         message: error.message,
+        unreviewedCandidateIds: error.unreviewedCandidateIds,
       ),
     );
   }

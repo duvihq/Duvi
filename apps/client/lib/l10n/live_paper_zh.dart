@@ -63,7 +63,7 @@ abstract final class LivePaperZh {
       figureMissingCrop = '配图暂无法裁剪显示，请对照原卷核对。',
       figureLoadFailed = '暂无法加载裁剪配图，请对照原卷查看。',
       figureLoading = '正在加载裁剪配图…',
-      confirmBlockedReview = '还有标记为“需人工核对”的题目未确认，请先编辑保存或勾选核对确认。',
+      confirmBlockedReview = '请对照原卷检查标记的题目。保存修改后若仍有标记，请核对配图并勾选确认。',
       confirmBlockedEmpty = '当前没有可确认的题目，请重试识别或先手动添加至少一道题。',
       diagnosingTitle = '正在逐题诊断',
       completedBanner = '已完成在线确认诊断',

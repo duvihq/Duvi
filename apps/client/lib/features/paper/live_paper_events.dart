@@ -105,15 +105,10 @@ final class BeginReviewMutation extends LivePaperEvent {
 }
 
 final class ReviewPaperUpdated extends LivePaperEvent {
-  const ReviewPaperUpdated({
-    required this.requestId,
-    required this.paper,
-    this.autoReviewedCandidateId,
-  });
+  const ReviewPaperUpdated({required this.requestId, required this.paper});
 
   final int requestId;
   final RemotePaper paper;
-  final String? autoReviewedCandidateId;
 }
 
 final class ToggleCandidateReviewed extends LivePaperEvent {
@@ -184,12 +179,14 @@ final class LiveOperationFailed extends LivePaperEvent {
     required this.kind,
     required this.code,
     required this.message,
+    this.unreviewedCandidateIds = const [],
   });
 
   final int requestId;
   final LiveFailureKind kind;
   final String code;
   final String message;
+  final List<String> unreviewedCandidateIds;
 }
 
 final class RecoverToFallback extends LivePaperEvent {

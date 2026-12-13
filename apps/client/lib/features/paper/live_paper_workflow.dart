@@ -151,22 +151,21 @@ LivePaperState transitionLivePaper(LivePaperState state, LivePaperEvent event) {
       ),
     (
       final LiveReviewing reviewing,
-      ReviewPaperUpdated(
-        :final requestId,
-        :final paper,
-        :final autoReviewedCandidateId,
-      ),
+      ReviewPaperUpdated(:final requestId, :final paper),
     ) =>
       switch (reviewing.activity) {
-        ReviewMutating(requestId: final expected) when expected == requestId =>
+        ReviewMutating(requestId: final expected, :final candidateId)
+            when expected == requestId =>
           LiveReviewing(
             paper: paper,
             localPages: reviewing.localPages,
             reviewedCandidateIds: Set.unmodifiable({
-              ...reviewing.reviewedCandidateIds.where(
-                (id) => paper.candidates.any((c) => c.candidateId == id),
-              ),
-              ?autoReviewedCandidateId,
+              for (final candidate in paper.candidatesNeedingReview)
+                if (candidate.candidateId != candidateId &&
+                    reviewing.reviewedCandidateIds.contains(
+                      candidate.candidateId,
+                    ))
+                  candidate.candidateId,
             }),
           ),
         _ => state,
@@ -329,16 +328,8 @@ LivePaperState transitionLivePaper(LivePaperState state, LivePaperEvent event) {
               ),
             )
           : state,
-    (
-      final LiveReviewing reviewing,
-      LiveOperationFailed(
-        :final requestId,
-        :final kind,
-        :final code,
-        :final message,
-      ),
-    ) =>
-      _reviewFailure(reviewing, requestId, kind, code, message),
+    (final LiveReviewing reviewing, final LiveOperationFailed failure) =>
+      _reviewFailure(reviewing, failure),
     (final LiveRecoverableError error, RecoverToFallback()) =>
       error.fallbackState,
     (LiveCompleted(), StartNewPaperDraft()) ||
@@ -366,11 +357,9 @@ LiveComposing _reorderDraft(LiveComposing draft, int from, int to) {
 
 LivePaperState _reviewFailure(
   LiveReviewing reviewing,
-  int requestId,
-  LiveFailureKind kind,
-  String code,
-  String message,
+  LiveOperationFailed failure,
 ) {
+  final LiveOperationFailed(:requestId, :kind, :code, :message) = failure;
   final matches = switch (reviewing.activity) {
     ReviewMutating(requestId: final expected) => expected == requestId,
     ReviewConfirming(requestId: final expected) => expected == requestId,
@@ -392,7 +381,11 @@ LivePaperState _reviewFailure(
   return LiveReviewing(
     paper: reviewing.paper,
     localPages: reviewing.localPages,
-    reviewedCandidateIds: reviewing.reviewedCandidateIds,
+    reviewedCandidateIds: Set.unmodifiable(
+      reviewing.reviewedCandidateIds.difference(
+        failure.unreviewedCandidateIds.toSet(),
+      ),
+    ),
     errorCode: code,
     errorMessage: message,
     errorNonce: reviewing.errorNonce + 1,
