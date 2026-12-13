@@ -2,13 +2,11 @@ import 'package:duvi_client/app.dart';
 import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/desk.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
-import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
 import 'package:duvi_client/ui/studio.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,12 +17,10 @@ void main() {
     const next = Entry('', '', Mark.unknown, page: 2);
     const partial = Entry('B', '', Mark.unknown, page: 3);
     const marked = Entry('', '', Mark.wrong);
-    expect(reviewEntries([first, next, partial, marked]), [
-      first,
-      partial,
-      marked,
-    ]);
-    expect(reviewEntries([next]), isEmpty);
+    final paper = Paper(PaperSource.homework, [first, next, partial, marked]);
+    expect(paper.indexed.map((row) => row.$1 + 1), [1, 3, 4]);
+    expect(paper.entries, [first, partial, marked]);
+    expect(Paper(PaperSource.homework, [next]).entries, isEmpty);
   });
   test('a perfect first retest does not introduce new remediation', () {
     final container = ProviderContainer();
@@ -150,7 +146,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(PaperZh.sampleStep), findsOneWidget);
       expect(find.text(PaperZh.samplePrompt), findsNothing);
-      expect(find.byType(Math), findsNWidgets(2));
+      final question = find.text(
+        '在 △ABC 中，AB=3，AC=5，BC=6，AD 平分 ∠BAC，D 在 BC 上。求 BD:DC。',
+      );
+      expect(tester.widget<Text>(question).style, body);
       expect(find.text(PaperZh.formulaError), findsNothing);
       await tester.tap(find.text(LessonZh.explain));
       await tester.pumpAndSettle();

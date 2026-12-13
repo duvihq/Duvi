@@ -166,7 +166,7 @@ class _ReferenceState extends State<Reference> {
         children: [
           Label(GuideZh.number(i + 1, p.maximum), color: mint),
           gap16,
-          StudyText(p.prompt, style: strong),
+          StudyText.selectable(p.prompt, style: strong),
           gap24,
           TextFormField(
             key: ValueKey(i),
@@ -190,7 +190,7 @@ class _ReferenceState extends State<Reference> {
           else ...[
             const Text(GuideZh.key, style: caption),
             gap8,
-            StudyText(p.key, style: body),
+            StudyText.selectable(p.key, style: body),
             gap16,
             if (p.rubric.isNotEmpty) ...[
               const Text(GuideZh.check, style: strong),

@@ -7,6 +7,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('handout selection is available for plain and mixed text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              StudyText.selectable('Question 1'),
+              StudyText.selectable(r'Answer: $\frac{2}{3}$'),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(SelectableText), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.byType(Math),
+        matching: find.byType(SelectionArea),
+      ),
+      findsOneWidget,
+    );
+  });
+  testWidgets('commas inside a bare set stay inside a single formula', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: StudyText(r'集合 \left\{1,2,3\right\} 中')),
+      ),
+    );
+    expect(find.byType(Math), findsOneWidget);
+    expect(find.text(PaperZh.formulaError), findsNothing);
+  });
   testWidgets('mixed math and long lesson formulas fit narrow reading panes', (
     tester,
   ) async {
@@ -33,7 +68,8 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(Math, skipOffstage: false), findsNWidgets(9));
+    expect(find.byType(Math, skipOffstage: false), findsNWidgets(6));
+    expect(find.text('求 ∠BAC'), findsOneWidget);
     expect(find.text(PaperZh.formulaError, skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   });

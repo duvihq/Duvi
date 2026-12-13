@@ -14,15 +14,6 @@ import 'intake.dart';
 
 enum _Stage { choose, picking, review }
 
-List<Entry> reviewEntries(List<Entry> drafts) => drafts
-    .where(
-      (e) =>
-          e.prompt.trim().isNotEmpty ||
-          e.step.trim().isNotEmpty ||
-          e.mark != Mark.unknown,
-    )
-    .toList();
-
 class Capture extends ConsumerStatefulWidget {
   const Capture({super.key, this.sample = false});
   final bool sample;
@@ -65,12 +56,11 @@ class _CaptureState extends ConsumerState<Capture> {
   }
 
   void submit() {
-    final submitted = reviewEntries(entries);
+    final paper = Paper(source, entries);
     final missing = entries.indexWhere(
       (e) =>
-          submitted.isEmpty ||
-          (submitted.contains(e) &&
-              (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
+          paper.indexed.isEmpty ||
+          (!e.untouched && (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
     );
     if (missing >= 0) {
       setState(
@@ -80,7 +70,7 @@ class _CaptureState extends ConsumerState<Capture> {
           .showSnackBar(SnackBar(content: Text(error!)));
       return;
     }
-    ref.read(studyProvider.notifier).record(Paper(source, submitted));
+    ref.read(studyProvider.notifier).record(paper);
     context.replace('/diagnosis');
   }
 
