@@ -1,0 +1,53 @@
+:root {
+  --duvi-black: #090a0d;
+  --duvi-ink: #101d45;
+  --duvi-mint: #64ebcb;
+  --duvi-spark: #ffd345;
+  --duvi-paper: #f6f8ff;
+  --duvi-surface: #ffffff;
+  --duvi-muted: #506082;
+  --duvi-hover: #292a31;
+  --duvi-active: #020204;
+  --duvi-font:
+    "Avenir Next", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --duvi-title: 700 32px/1.3 var(--duvi-font);
+  --duvi-heading: 600 22px/1.4 var(--duvi-font);
+  --duvi-body: 500 16px/1.65 var(--duvi-font);
+  --duvi-label: 600 14px/1.5 var(--duvi-font);
+  --duvi-unit: 4px;
+  --duvi-radius: 24px;
+  --duvi-control: 48px;
+  --duvi-motion: 160ms ease-out;
+}
+.duvi-action {
+  min-height: var(--duvi-control);
+  padding: 8px 24px;
+  background: var(--duvi-black);
+  border: 0;
+  border-radius: 999px;
+  font: var(--duvi-body);
+  font-weight: 600;
+  color: white;
+  cursor: pointer;
+  transition: background-color var(--duvi-motion);
+}
+.duvi-action:hover {
+  background: var(--duvi-hover);
+}
+.duvi-action:active {
+  background: var(--duvi-active);
+}
+.duvi-action:focus-visible {
+  outline: 3px solid var(--duvi-ink);
+  outline-offset: 4px;
+}
+.duvi-action:disabled {
+  color: var(--duvi-muted);
+  background: #e6ebf6;
+  cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duvi-motion: 0s;
+  }
+}
