@@ -8,8 +8,18 @@ from duvi_api.interfaces.http.content_app import CONSOLE
 
 
 def test_manifest_preview_accepts_question_without_figures() -> None:
+    _check_preview("figures")
+
+
+def test_math_fallback_keeps_following_punctuation_with_warning() -> None:
+    _check_preview("punctuation")
+
+
+def _check_preview(case: str) -> None:
     node = shutil.which("node")
     if not node:
         pytest.skip("Node.js is needed to exercise the console script")
     regression = Path(__file__).with_name("content_console_preview.cjs")
-    subprocess.run([node, str(regression), str(CONSOLE / "console.js")], check=True, timeout=10)
+    subprocess.run(
+        [node, str(regression), str(CONSOLE / "console.js"), case], check=True, timeout=10
+    )

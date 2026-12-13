@@ -26,14 +26,29 @@ async function mathPreview(sources) {
   for (let offset = 0; offset < unique.length; offset += 128) {
     const batch = unique.slice(offset, offset + 128);
     const results = await api("/console/math", "POST", batch);
-    batch.forEach((source, index) => rendered.set(source, results[index].map(([kind, value]) =>
-      kind === "math" ? value : kind === "fallback"
-        ? '<span class="math-fallback"><code>' + escape(value) +
-          '</code> <small>' + t("mathFallback") + '</small></span>'
-        : escape(value)
-    ).join("")));
+    batch.forEach((source, index) => rendered.set(source, previewMarkup(results[index])));
   }
   return source => rendered.get(source) ?? "";
+}
+
+function previewMarkup(parts) {
+  let punctuationLength = 0;
+  return parts.map(([kind, value], index) => {
+    if (kind === "math") return value;
+    if (kind === "text") {
+      const text = value.slice(punctuationLength);
+      punctuationLength = 0;
+      return escape(text);
+    }
+    const next = parts[index + 1];
+    const punctuation = next?.[0] === "text"
+      ? next[1].match(/^[\p{Pe}\p{Pf}。，、！？；：.!?,;:]+/u)?.[0] ?? ""
+      : "";
+    punctuationLength = punctuation.length;
+    return '<span class="math-fallback"><code>' + escape(value) +
+      '</code> <span class="math-warning"><small>' + t("mathFallback") +
+      '</small>' + escape(punctuation) + '</span></span>';
+  }).join("");
 }
 
 async function artifactPreview(artifacts) {
