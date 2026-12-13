@@ -124,12 +124,16 @@ def _undelimited(source: str, start: int, end: int) -> list[MathPart]:
     offset = start
     for line in source[start:end].splitlines(keepends=True):
         next_offset = offset + len(line)
-        whole_line = (offset == 0 or source[offset - 1] == "\n") and (
-            next_offset == len(source) or line.endswith("\n") or source[next_offset] == "\n"
+        body = line.rstrip("\r\n")
+        whole_line = (offset == 0 or source[offset - 1] in "\r\n") and (
+            next_offset == len(source) or body != line or source[next_offset] in "\r\n"
         )
-        parts.append(
-            _formula(line) if whole_line and _COMMAND.search(line) else MathPart("text", line)
-        )
+        if whole_line and _COMMAND.search(body):
+            parts.append(_formula(body))
+            if body != line:
+                parts.append(MathPart("text", line[len(body) :]))
+        else:
+            parts.append(MathPart("text", line))
         offset = next_offset
     return parts
 

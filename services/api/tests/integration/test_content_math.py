@@ -29,6 +29,12 @@ def test_delimited_math_does_not_disable_bare_latex_on_other_lines() -> None:
     assert sum("<mfrac>" in part.value for part in parts if part.kind == "math") == 1
 
 
+def test_bare_latex_preserves_worked_step_line_breaks() -> None:
+    parts = render_math("\r\n\r\n".join((r"\frac{12}{3}=x", r"x=\sqrt{16}")))
+    assert [part.kind for part in parts] == ["math", "text", "text", "math"]
+    assert parts[1].value == parts[2].value == "\r\n"
+
+
 def test_console_math_renders_and_sanitizes_local_preview(
     tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
 ) -> None:
