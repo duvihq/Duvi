@@ -1,0 +1,127 @@
+import 'package:duvi_client/app.dart';
+import 'package:duvi_client/core/domain/study_plan.dart';
+import 'package:duvi_client/features/desk/desk.dart';
+import 'package:duvi_client/features/desk/study_controller.dart';
+import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:duvi_client/l10n/desk_zh.dart';
+import 'package:duvi_client/l10n/lesson_zh.dart';
+import 'package:duvi_client/l10n/paper_zh.dart';
+import 'package:duvi_client/ui/studio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  test(
+    'infeasible and repeated rankings fall back without exceeding the budget',
+    () {
+      for (var n = 0; n <= 90; n++) {
+        final fallback = schedule(budget: n, needsRepair: true, completed: {});
+        for (final ranking in [
+          [StudyTask.practice],
+          [StudyTask.practice, StudyTask.practice],
+        ]) {
+          final plan = schedule(
+            budget: n,
+            needsRepair: true,
+            completed: {},
+            ranking: ranking,
+          );
+          expect(plan, fallback);
+          expect(total(plan), lessThanOrEqualTo(n));
+          final tasks = plan.map((a) => a.task).toList();
+          if (tasks.contains(StudyTask.practice)) {
+            expect(tasks.first, StudyTask.repair);
+          }
+        }
+      }
+    },
+  );
+  test('teacher marks prevail and edits replace the original evidence', () {
+    final first = examples().first;
+    expect(diagnose(first), Finding.midpoint);
+    expect(
+      diagnose(Entry(first.prompt, first.step, Mark.correct)),
+      Finding.teacherCorrect,
+    );
+    expect(
+      diagnose(Entry(first.prompt, '3:5', Mark.unknown)),
+      Finding.normalized,
+    );
+    expect(
+      diagnose(Entry('Another question', first.step, Mark.wrong)),
+      Finding.manual,
+    );
+  });
+  test('remediation, assessment result and plan diff share one day', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final actions = container.read(studyProvider.notifier);
+    final before = container.read(studyProvider).plan;
+    actions.record(Paper(PaperSource.homework, examples()));
+    final day = container.read(studyProvider);
+    expect(day.previous, before);
+    expect(day.plan.first.task, StudyTask.repair);
+    actions.grade(8, 10);
+    final adjusted = container.read(studyProvider);
+    expect(adjusted.previous, day.plan);
+    expect(total(adjusted.plan), lessThan(total(day.plan)));
+    actions.confirm(Chapter.exponents);
+    expect(container.read(studyProvider).chapter?.next, Chapter.trigonometry);
+  });
+  for (final width in [320, 390, 839, 840, 1024]) {
+    testWidgets('Desk at $width supports enlarged text', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width.toDouble(), 850);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final scale in [1.0, 2.0]) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: studioTheme(),
+              home: MediaQuery(
+                data: MediaQueryData(
+                  size: Size(width.toDouble(), 850),
+                  textScaler: TextScaler.linear(scale),
+                ),
+                child: const Desk(),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text(Zh.capture), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+  testWidgets(
+    'sample transcription leads to the quoted error, lesson and plan',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 1000);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(const ProviderScope(child: DuviApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining(Zh.demo));
+      await tester.pumpAndSettle();
+      expect(find.text(PaperZh.sampleStep), findsOneWidget);
+      await tester.tap(find.text(PaperZh.confirm).last);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(PaperZh.sampleStep), findsOneWidget);
+      await tester.tap(find.text(LessonZh.explain));
+      await tester.pumpAndSettle();
+      expect(find.text(LessonZh.titles.first), findsOneWidget);
+      await tester.tap(find.text(LessonZh.model));
+      await tester.pumpAndSettle();
+      expect(find.text(LessonZh.exception), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(PaperZh.plan).last);
+      await tester.pumpAndSettle();
+      expect(find.text(Zh.tasks[1]), findsOneWidget);
+    },
+  );
+}

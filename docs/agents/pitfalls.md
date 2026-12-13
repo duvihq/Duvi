@@ -25,6 +25,11 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** An expansion row inside a colored panel lost ink feedback.
+  - **Root cause:** The decoration covered the nearest Material surface.
+  - **Guard / Check:** Give the panel a transparent Material child; the
+    sample flow in `apps/client/test/desk_test.dart` exercises both rows.
+
 - **Symptom:** `flutter analyze --fatal-infos` failed in CI (Flutter 3.50.3)
   with `deprecated_member_use` on `package:flutter/material.dart` and
   `RadioListTile`'s `groupValue` / `onChanged` parameters.

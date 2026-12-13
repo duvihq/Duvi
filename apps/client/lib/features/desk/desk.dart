@@ -1,0 +1,367 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/domain/study_plan.dart';
+import '../../l10n/desk_zh.dart';
+import '../../l10n/paper_zh.dart';
+import '../../ui/studio.dart';
+import '../lesson/geometry.dart';
+import 'plan.dart';
+import 'study_controller.dart';
+
+const destinations = [
+  ('home', Zh.desk, '/'),
+  ('calendar-days', Zh.plan, '/plan'),
+  ('chart-line', Zh.history, '/history'),
+];
+
+class Desk extends ConsumerWidget {
+  const Desk({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final day = ref.watch(studyProvider);
+    final compact =
+        MediaQuery.sizeOf(context).width < 840 ||
+        MediaQuery.textScalerOf(context).scale(16) > 20;
+    return Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 76,
+        automaticallyImplyLeading: false,
+        titleSpacing: 0,
+        title: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1200),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.asset(
+                      'assets/brand/app.png',
+                      width: 42,
+                      height: 42,
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  gap8,
+                  Image.asset(
+                    'assets/brand/word.png',
+                    width: 80,
+                    semanticLabel: 'Duvi',
+                  ),
+                  const Spacer(),
+                  if (!compact) ...[
+                    for (final (icon, label, route) in destinations)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            backgroundColor: route == '/' ? paper : null,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          onPressed: () =>
+                              route == '/' ? null : context.push(route),
+                          icon: Glyph(icon, size: 21),
+                          label: Text(
+                            label,
+                            style: body.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    const Spacer(),
+                  ],
+                  Flexible(
+                    flex: 2,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => _settings(context, ref),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                Zh.subject,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Icon(Icons.expand_more_rounded),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: compact
+          ? NavigationBar(
+              height: 72,
+              backgroundColor: Colors.white,
+              indicatorColor: const Color(0xffe8e7ff),
+              onDestinationSelected: (i) {
+                if (i > 0) context.push(destinations[i].$3);
+              },
+              destinations: [
+                for (final (icon, label, _) in destinations)
+                  NavigationDestination(icon: Glyph(icon), label: label),
+              ],
+            )
+          : null,
+      body: SafeArea(
+        child: Pair(
+          main: Column(
+            children: [
+              const Welcome(),
+              gap24,
+              PlanCard(day, compact: true),
+              if (day.previous != null) ...[gap16, Changes(day)],
+            ],
+          ),
+          side: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _Review(day),
+              gap24,
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(Zh.school, style: heading),
+                    gap8,
+                    Tile(
+                      'book-marked',
+                      Zh.chapter(day.chapter ?? Chapter.vectors),
+                      Zh.sync,
+                      () => context.push('/school'),
+                    ),
+                    const Divider(height: 1),
+                    Tile(
+                      'notebook-pen',
+                      PaperZh.reference,
+                      PaperZh.doc,
+                      () => context.push('/reference'),
+                    ),
+                    const Divider(height: 1),
+                    Tile(
+                      'clipboard-check',
+                      Zh.restart,
+                      Zh.sampleTip,
+                      () => context.push('/quiz'),
+                      tint: const Color(0xffefedff),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _settings(BuildContext context, WidgetRef ref) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        builder: (sheet) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(child: Text(Zh.subjects, style: heading)),
+                    CloseButton(onPressed: () => Navigator.pop(sheet)),
+                  ],
+                ),
+                gap16,
+                const Label('${Zh.subject} · ${Zh.edition}', color: mint),
+                gap16,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final name in Zh.other) Label('$name · ${Zh.pending}'),
+                  ],
+                ),
+                gap24,
+                const Text(Zh.info, style: caption),
+                gap8,
+                TextButton(
+                  onPressed: () {
+                    ref.read(studyProvider.notifier).reset();
+                    Navigator.pop(sheet);
+                  },
+                  child: const Text(Zh.reset),
+                ),
+                TextButton(
+                  onPressed: () => showLicensePage(
+                    context: sheet,
+                    applicationName: 'Duvi',
+                    applicationVersion: '0.1.0',
+                  ),
+                  child: const Text('Duvi  0.1.0  ·  Notices'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+class Welcome extends StatelessWidget {
+  const Welcome({super.key});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final wide =
+          box.maxWidth > 485 && MediaQuery.textScalerOf(context).scale(16) < 21;
+      final art = Image.asset(
+        'assets/brand/desk.png',
+        width: wide ? box.maxWidth * .45 : 104,
+        excludeFromSemantics: true,
+      );
+      return Container(
+        width: double.infinity,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xffdefaf2), Color(0xffc7f5ec), Color(0xffcee9ff)],
+          ),
+        ),
+        child: Stack(
+          alignment: AlignmentDirectional.centerEnd,
+          children: [
+            if (wide) PositionedDirectional(end: -4, child: art),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          Zh.date(DateTime.now()),
+                          style: caption.copyWith(
+                            color: teal,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (!wide) art,
+                    ],
+                  ),
+                  if (wide) gap16 else gap8,
+                  Text(
+                    Zh.headline,
+                    style: wide && box.maxWidth > 550 ? title : heading,
+                  ),
+                  gap8,
+                  SizedBox(
+                    width: wide ? box.maxWidth * .49 : null,
+                    child: const Text(Zh.sub, style: body),
+                  ),
+                  gap24,
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => context.push('/capture'),
+                        icon: const Glyph('camera'),
+                        label: const Text(Zh.capture),
+                      ),
+                      TextButton(
+                        onPressed: () => context.push('/capture/sample'),
+                        child: const Text('${Zh.demo}  ›'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _Review extends StatelessWidget {
+  const _Review(this.day);
+  final StudyDay day;
+  @override
+  Widget build(BuildContext context) {
+    final reviewed = day.completed.contains(StudyTask.repair);
+    final scanned = day.paper != null;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 10,
+            children: [
+              Text(
+                scanned
+                    ? Zh.newPaper
+                    : reviewed
+                    ? Zh.noReview
+                    : Zh.review,
+                style: heading,
+              ),
+              Label(
+                scanned
+                    ? Zh.matched
+                    : reviewed
+                    ? Zh.done
+                    : '1',
+                color: scanned || reviewed ? mint : sun,
+              ),
+            ],
+          ),
+          gap16,
+          if (!scanned || day.repair) ...[
+            const Diagram(),
+            gap16,
+            const Text(Zh.angle, style: strong),
+            gap8,
+            const Text(Zh.clue, style: caption),
+          ] else
+            Text(
+              day.paper!.entries.first.prompt,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
+            ),
+          gap16,
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () =>
+                  context.push(scanned ? '/diagnosis' : '/lesson/repair'),
+              child: Text(
+                scanned
+                    ? Zh.result
+                    : reviewed
+                    ? Zh.repeat
+                    : Zh.continueRead,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
