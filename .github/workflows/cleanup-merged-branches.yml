@@ -1,0 +1,43 @@
+name: Cleanup Merged Branches
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "0 3 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cleanup-remote:
+    name: Cleanup Merged Remote Branches
+    if: github.event_name == 'schedule' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Delete merged remote branches
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch --prune origin
+          while IFS= read -r remote_ref; do
+            [ -z "$remote_ref" ] && continue
+            branch="${remote_ref#origin/}"
+            if [ "$branch" = "main" ] || [ "$branch" = "HEAD" ]; then
+              continue
+            fi
+            if git merge-base --is-ancestor "refs/remotes/$remote_ref" origin/main 2>/dev/null; then
+              gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/heads/${branch}" || true
+              echo "Deleted merged remote branch: $branch"
+            fi
+          done < <(git for-each-ref --format='%(refname:short)' refs/remotes/origin)

@@ -14,6 +14,11 @@ targeted course recommendations, and edge-cached media delivery.
 ├── CONTRIBUTING.md             # Contributor workflow and review standards
 ├── GLOSSARY.md                 # Canonical domain vocabulary
 ├── SECURITY.md                 # Security boundaries and disclosure policy
+├── .claude/
+│   └── settings.json           # Project agent hook for post-merge branch/worktree cleanup
+├── .githooks/
+│   ├── post-merge              # Prunes merged branches and clean worktrees after updating main
+│   └── pre-push                # Blocks accidental direct pushes to main
 ├── apps/
 │   └── client/                 # Flutter (Dart 3) client: sealed state machines, Riverpod, go_router
 ├── services/
@@ -27,8 +32,11 @@ targeted course recommendations, and edge-cached media delivery.
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
 ├── scripts/
 │   ├── check_commits.py        # Conventional Commits validator for CI and local checks
+│   ├── cleanup-merged.sh       # Removes merged/gone local & remote branches and clean worktrees
 │   ├── export_openapi.py       # Regenerates packages/contracts/openapi.json
 │   ├── fails-without.sh        # Proves a regression test fails against base before the fix
+│   ├── hook-post-merge-cleanup.sh # PostToolUse agent hook wrapper for cleanup-merged.sh
+│   ├── install-hooks.sh        # Activates .githooks/ via git core.hooksPath
 │   └── verify.sh               # Unified verification entrypoint
 └── docs/
     ├── architecture.md         # System boundaries and dependency rules
@@ -39,6 +47,12 @@ targeted course recommendations, and edge-cached media delivery.
 ```
 
 ## Quickstart
+
+### Install Git hooks (once per clone)
+
+```bash
+./scripts/install-hooks.sh
+```
 
 ### Verify everything
 

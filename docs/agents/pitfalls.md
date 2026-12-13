@@ -25,7 +25,17 @@ them.
 
 ## Flutter / Dart Client
 
-*(No entries yet.)*
+- **Symptom:** `flutter analyze --fatal-infos` failed in CI (Flutter 3.50.3)
+  with `deprecated_member_use` on `package:flutter/material.dart` and
+  `RadioListTile`'s `groupValue` / `onChanged` parameters.
+  - **Root cause:** Flutter 3.47+ moved Material widgets to the standalone
+    `material_ui` package (`package:material_ui/material_ui.dart`), and
+    Flutter 3.32+ deprecated per-tile radio state in favor of an ancestor
+    `RadioGroup<T>`.
+  - **Guard / Check:** Depend on `material_ui` in `apps/client/pubspec.yaml`,
+    import `package:material_ui/material_ui.dart`, and wrap radio options in
+    `RadioGroup<T>`. Enforced by `Flutter Client Checks` in
+    `.github/workflows/ci.yml` (`flutter analyze --fatal-infos --fatal-warnings`).
 
 ## Backend, Database & Storage
 
