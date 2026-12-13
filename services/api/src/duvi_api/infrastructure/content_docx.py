@@ -17,7 +17,15 @@ _SECTION = re.compile(r"^[一二三四五六七八九十]+、")
 _ITEM_POINTS = re.compile(r"每小题\s*(\d+)\s*分")
 
 
-def _paragraphs(source: bytes) -> Iterator[str]:
+type Table = tuple[tuple[str, ...], ...]
+type Block = str | Table
+
+
+def _paragraph_text(paragraph: ElementTree.Element) -> str:
+    return "".join(node.text or "" for node in paragraph.iter() if node.tag.endswith("}t")).strip()
+
+
+def _paragraphs(source: bytes) -> Iterator[Block]:
     if len(source) > MAX_DOCX_BYTES:
         raise ContentError("Choose a DOCX file no larger than 2 MB.")
     try:
@@ -31,15 +39,26 @@ def _paragraphs(source: bytes) -> Iterator[str]:
         root = ElementTree.fromstring(xml)
     except (BadZipFile, KeyError, ElementTree.ParseError, RuntimeError, NotImplementedError) as exc:
         raise ContentError("Choose a readable, unencrypted DOCX file.") from exc
-    for paragraph in root.iter(f"{_W}p"):
-        text = "".join(node.text or "" for node in paragraph.iter() if node.tag.endswith("}t"))
-        if text.strip():
-            yield text.strip()
+    body = root.find(f"{_W}body")
+    if body is None:
+        raise ContentError("DOCX document body is missing.")
+    for element in body:
+        if element.tag == f"{_W}p":
+            if text := _paragraph_text(element):
+                yield text
+        elif element.tag == f"{_W}tbl":
+            yield tuple(
+                tuple(
+                    "\n".join(filter(None, map(_paragraph_text, cell.findall(f"{_W}p"))))
+                    for cell in row.findall(f"{_W}tc")
+                )
+                for row in element.findall(f"{_W}tr")
+            )
 
 
-def _index(lines: list[str], marker: re.Pattern[str]) -> int:
+def _index(lines: list[Block], marker: re.Pattern[str]) -> int:
     for index, line in enumerate(lines):
-        if marker.search(line):
+        if isinstance(line, str) and marker.search(line):
             return index
     raise ContentError("DOCX requires question, reference-answer and scoring sections.")
 
@@ -76,21 +95,19 @@ def _point_values(lines: list[str]) -> dict[int, int]:
     return values
 
 
-def _objective(lines: list[str], points: dict[int, int]) -> dict[int, tuple[str, ScoringPoint]]:
+def _objective(lines: list[Block], points: dict[int, int]) -> dict[int, tuple[str, ScoringPoint]]:
     points_by_number: dict[int, tuple[str, ScoringPoint]] = {}
-    for index, text in enumerate(lines):
-        if text != "题号":
+    for table in lines:
+        if isinstance(table, str) or not table or not table[0] or table[0][0] != "题号":
             continue
-        end = index + 1
-        while end < len(lines) and lines[end].isdigit():
-            end += 1
-        if end == len(lines) or lines[end] != "答案":
-            raise ContentError("A DOCX answer table is missing its answer row.")
-        numbers = lines[index + 1 : end]
-        answers = lines[end + 1 : end + 1 + len(numbers)]
-        if len(answers) != len(numbers):
+        if len(table) != 2 or not table[1] or table[1][0] != "答案":
+            raise ContentError("A DOCX answer table is incomplete.")
+        numbers, answers = table[0][1:], table[1][1:]
+        if not numbers or len(answers) != len(numbers) or not all(answers):
             raise ContentError("A DOCX answer table is incomplete.")
         for number, answer in zip(numbers, answers, strict=True):
+            if not re.fullmatch(r"[0-9]{1,2}", number):
+                raise ContentError("A DOCX answer table is incomplete.")
             item = int(number)
             if item not in points or item in points_by_number:
                 raise ContentError("Each objective answer needs one question and point value.")
@@ -99,6 +116,14 @@ def _objective(lines: list[str], points: dict[int, int]) -> dict[int, tuple[str,
                 ScoringPoint("Full-credit answer", answer, points[item]),
             )
     return points_by_number
+
+
+def _flatten(blocks: list[Block]) -> list[str]:
+    return [
+        cell
+        for block in blocks
+        for cell in ([block] if isinstance(block, str) else [cell for row in block for cell in row])
+    ]
 
 
 def _criteria(lines: list[str], total: int) -> tuple[ScoringPoint, ...]:
@@ -123,15 +148,29 @@ class WordPaperAdapter:
         scoring_at = _index(lines, re.compile(r"^四、.*评分标准"))
         if not 0 < questions_at < answers_at < scoring_at:
             raise ContentError("DOCX question, answer and scoring sections are out of order.")
-        prompts = lines[questions_at + 1 : answers_at]
+        prompts = _flatten(lines[questions_at + 1 : answers_at])
         questions = _group(prompts, _QUESTION, keep_marker=True)
         answers = lines[answers_at + 1 : scoring_at]
         objective = _objective(answers, _point_values(prompts))
-        worked = _group(answers, _ANSWER)
-        scoring = _group(lines[scoring_at + 1 :], _SCORING)
+        worked = _group(
+            [
+                line
+                for block in answers
+                for line in (
+                    [block]
+                    if isinstance(block, str)
+                    else block[0][0].splitlines()
+                    if len(block) == 1 and len(block[0]) == 1
+                    else []
+                )
+            ],
+            _ANSWER,
+        )
+        scoring_lines = _flatten(lines[scoring_at + 1 :])
+        scoring = _group(scoring_lines, _SCORING)
         totals = {
             int(match[1]): int(match[2])
-            for line in lines[scoring_at + 1 :]
+            for line in scoring_lines
             if (match := _SCORING.match(line))
         }
         if (
@@ -154,4 +193,6 @@ class WordPaperAdapter:
             if not any(prompt) or not answer:
                 raise ContentError("A DOCX question or reference answer is empty.")
             output.append(DocumentQuestion(number, "\n".join(prompt), answer, criteria))
-        return DocumentPaper(lines[0], tuple(output))
+        if not isinstance(title := lines[0], str):
+            raise ContentError("DOCX document title is missing.")
+        return DocumentPaper(title, tuple(output))

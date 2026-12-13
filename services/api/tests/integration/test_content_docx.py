@@ -3,10 +3,13 @@ from pathlib import Path
 from xml.sax.saxutils import escape
 from zipfile import ZipFile
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Client
 
+from duvi_api.domain.content_review import ContentError
+from duvi_api.infrastructure.content_docx import WordPaperAdapter
 from duvi_api.interfaces.http.content_app import create_console_app
 
 _ORIGINAL = (
@@ -41,8 +44,28 @@ _ORIGINAL = (
 )
 
 
-def _docx(lines: tuple[str, ...]) -> bytes:
-    paragraphs = "".join(f"<w:p><w:r><w:t>{escape(line)}</w:t></w:r></w:p>" for line in lines)
+def _p(line: str) -> str:
+    return f"<w:p><w:r><w:t>{escape(line)}</w:t></w:r></w:p>"
+
+
+def _table(*rows: tuple[str, ...]) -> str:
+    return (
+        "<w:tbl>"
+        + "".join(
+            "<w:tr>" + "".join(f"<w:tc>{_p(cell)}</w:tc>" for cell in row) + "</w:tr>"
+            for row in rows
+        )
+        + "</w:tbl>"
+    )
+
+
+def _docx(lines: tuple[str, ...], answer_table: str | None = None) -> bytes:
+    start = lines.index("题号")
+    paragraphs = (
+        "".join(map(_p, lines[:start]))
+        + (answer_table or _table(lines[start : start + 2], lines[start + 2 : start + 4]))
+        + "".join(map(_p, lines[start + 4 :]))
+    )
     namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
     source = BytesIO()
     with ZipFile(source, "w") as archive:
@@ -51,6 +74,12 @@ def _docx(lines: tuple[str, ...]) -> bytes:
             f'<w:document xmlns:w="{namespace}"><w:body>{paragraphs}</w:body></w:document>',
         )
     return source.getvalue()
+
+
+def test_blank_answer_cell_cannot_consume_following_table() -> None:
+    table = _table(("题号", "1", "3"), ("答案", "", "B")) + _table(("unrelated",))
+    with pytest.raises(ContentError, match="answer table is incomplete"):
+        WordPaperAdapter().parse(_docx(_ORIGINAL, answer_table=table))
 
 
 def _client(app: FastAPI) -> Client:
