@@ -1,5 +1,51 @@
+# OS & Editor
 .DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Personal & Agent Local State
+.local/
 .codex-remote/
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+.cursor/
+
+# Secrets & Environment
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Logs & Runtime Artifacts
+*.log
+logs/
+tmp/
+coverage/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+**/build/
+*.iml
+.fvm/flutter_sdk
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node / TypeScript
+node_modules/
+dist/
+*.tsbuildinfo

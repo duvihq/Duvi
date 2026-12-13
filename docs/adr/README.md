@@ -1,0 +1,24 @@
+# Architecture Decision Records
+
+Durable technical decisions for **Duvi**: what was chosen, what alternatives
+were weighed, and why. Add a new numbered record (`NNNN-short-title.md`) in
+the same pull request that introduces a significant architectural choice.
+
+Never delete an old record—amend it or mark it `Superseded by NNNN` when a
+decision changes.
+
+## Template
+
+Each ADR includes:
+
+- **Status:** Proposed | Accepted | Amended | Superseded by NNNN
+- **Date:** YYYY-MM-DD
+- **Context:** the constraints and forces behind the decision
+- **Decision:** what we chose and what we explicitly rejected
+- **Consequences:** trade-offs, invariants, and follow-up work
+
+## Index
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-hybrid-adaptive-retrieval-and-knowledge-hub.md) | Knowledge Node hub, hybrid adaptive retrieval, and decoupled edge media storage | Accepted |
