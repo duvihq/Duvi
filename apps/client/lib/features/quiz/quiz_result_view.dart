@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/accordion.dart';
 import 'l10n/quiz_zh.dart';
 import 'quiz_models.dart';
 import 'quiz_question_view.dart';
@@ -97,8 +98,7 @@ class QuizResultView extends StatelessWidget {
       const QuizHeading(QuizZh.rubric),
       const SizedBox(height: 12),
       for (var i = 0; i < state.run.scores.length; i++)
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
+        Accordion(
           title: Text(
             '${QuizZh.questionNumber(i + 1)} · ${state.run.scores[i].question.topic}',
           ),

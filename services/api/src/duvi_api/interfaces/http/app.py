@@ -7,6 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 from duvi_api.application.assessment_service import AssessmentService, QuestionNotFoundError
+from duvi_api.application.diagnosis_service import DiagnosisService
 from duvi_api.application.identity_ports import IdentityStore, IdentityTokenVerifier
 from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
@@ -19,7 +20,8 @@ from duvi_api.infrastructure.model_observability import build_model_gateway
 from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
-from duvi_api.interfaces.http.identity_app import build_identity_router
+from duvi_api.interfaces.http.diagnosis_app import build_diagnosis_router
+from duvi_api.interfaces.http.identity_app import build_identity_router, build_paper_access
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -149,6 +151,15 @@ def create_app(
         return HealthResponse(status="ok", service="duvi-api")
 
     app.include_router(build_assessment_router(service))
+    app.include_router(
+        build_diagnosis_router(
+            DiagnosisService(
+                gateway=app.state.model_gateway,
+                mastery=learning_store,
+            ),
+            build_paper_access(identity, identity_verifier),
+        )
+    )
     app.include_router(build_identity_router(identity, identity_verifier))
     install_content(
         app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file

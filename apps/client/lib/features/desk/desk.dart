@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +25,7 @@ class Desk extends ConsumerWidget {
       appBar: AppBar(
         toolbarHeight: 76,
         automaticallyImplyLeading: false,
+        excludeHeaderSemantics: true,
         titleSpacing: 0,
         title: Center(
           child: ConstrainedBox(
@@ -48,23 +51,59 @@ class Desk extends ConsumerWidget {
                   ),
                   const Spacer(),
                   if (!compact) ...[
-                    for (final (icon, label, route) in destinations)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            backgroundColor: route == '/' ? paper : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                          ),
-                          onPressed: () =>
-                              route == '/' ? null : context.push(route),
-                          icon: Glyph(icon, size: 21),
-                          label: Text(
-                            label,
-                            style: body.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      role: SemanticsRole.tabBar,
+                      child: Row(
+                        children: [
+                          for (final (icon, label, route) in destinations)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: TextButton(
+                                isSemanticButton: false,
+                                style:
+                                    TextButton.styleFrom(
+                                      backgroundColor: route == '/'
+                                          ? paper
+                                          : null,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                    ).copyWith(
+                                      side: WidgetStateProperty.resolveWith(
+                                        (s) => s.contains(WidgetState.focused)
+                                            ? focusSide
+                                            : null,
+                                      ),
+                                    ),
+                                onPressed: () {
+                                  if (route != '/') context.push(route);
+                                },
+                                child: Semantics(
+                                  role: SemanticsRole.tab,
+                                  selected: route == '/',
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: 8,
+                                    children: [
+                                      Glyph(icon, size: 21),
+                                      Text(
+                                        label,
+                                        style: body.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                     const Spacer(),
                   ],
                   Flexible(
@@ -122,12 +161,15 @@ class Desk extends ConsumerWidget {
           side: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (day.paper != null || day.repair) ...[_Review(day), gap24],
+              if (!compact || day.paper != null || day.repair) ...[
+                _Review(day),
+                gap24,
+              ],
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(Zh.school, style: heading),
+                    const SectionHeading(Zh.school),
                     gap8,
                     Tile(
                       'book-marked',
@@ -259,8 +301,9 @@ class Welcome extends StatelessWidget {
                     ],
                   ),
                   if (wide) gap16 else gap8,
-                  Text(
+                  SectionHeading(
                     Zh.headline,
+                    level: 1,
                     style: wide && box.maxWidth > 550 ? title : heading,
                   ),
                   gap8,
@@ -309,13 +352,12 @@ class _Review extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 10,
             children: [
-              Text(
+              SectionHeading(
                 scanned
                     ? Zh.newPaper
                     : reviewed
                     ? Zh.noReview
                     : Zh.review,
-                style: heading,
               ),
               Label(
                 scanned
@@ -331,7 +373,7 @@ class _Review extends StatelessWidget {
           if (!scanned || day.repair) ...[
             const Diagram(),
             gap16,
-            const Text(Zh.angle, style: strong),
+            const SectionHeading(Zh.angle, style: strong, level: 3),
             gap8,
             const Text(Zh.clue, style: caption),
           ] else
