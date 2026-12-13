@@ -291,3 +291,26 @@ def test_fake_provider_supports_schema_keyed_and_callable_handlers() -> None:
 
     assert isinstance(result, ModelSuccess)
     assert result.value.task_ids == ["trc_test_1"]
+
+
+def test_non_standard_json_constants_are_rejected_and_retried() -> None:
+    provider = FakeModelProvider(
+        responses=[
+            '{"task_ids": ["t1"], "reason": "ok", "extra": NaN}',
+            '{"task_ids": ["t1"], "reason": "valid json"}',
+        ]
+    )
+    gateway, _, _ = _make_gateway(
+        provider,
+        bounds=ModelCallBounds(max_retries=1, backoff_base_seconds=0.0, backoff_max_seconds=0.0),
+    )
+
+    result = gateway.invoke_structured(
+        task_name="plan.arbitrate",
+        prompt=_sample_prompt(),
+        schema=PydanticOutputSchema(PlanChoice),
+    )
+
+    assert isinstance(result, ModelSuccess)
+    assert result.trace.attempts == 2
+    assert result.value.reason == "valid json"

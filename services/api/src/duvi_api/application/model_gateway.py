@@ -4,6 +4,7 @@ import time
 import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime
+from typing import NoReturn
 
 from duvi_api.domain.model_adapter import (
     CostTracker,
@@ -41,13 +42,17 @@ def _new_trace_id() -> TraceId:
     return TraceId(f"trc_{uuid.uuid4().hex}")
 
 
+def _reject_json_constant(constant: str) -> NoReturn:
+    raise ValueError(f"Non-standard JSON constant '{constant}' is not allowed")
+
+
 def _parse_json_payload(raw_text: str) -> object:
     stripped = raw_text.strip()
     if not stripped:
         raise ValueError("Model returned empty response")
     fence_match = _JSON_FENCE_RE.match(stripped)
     candidate = fence_match.group(1).strip() if fence_match else stripped
-    return json.loads(candidate)
+    return json.loads(candidate, parse_constant=_reject_json_constant)
 
 
 class ModelGateway:
