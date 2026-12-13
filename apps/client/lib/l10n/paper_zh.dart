@@ -22,6 +22,7 @@ abstract final class PaperZh {
       marks = ['批错', '批对', '未标注'],
       confirm = '确认并诊断',
       invalid = '请补齐每道题的题目和作答，再确认。',
+      formulaError = '〔公式格式有误，请核对〕',
       blank = '续页可留空，诊断时跳过未填写且未批注的题目。',
       failed = '没有读到照片。可检查授权、改选相册或手动录入。',
       limit = '最多 6 页，每张不超过 8 MB。',

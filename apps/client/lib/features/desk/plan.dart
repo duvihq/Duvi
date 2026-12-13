@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import 'study_controller.dart';
 
 class PlanScreen extends ConsumerWidget {
@@ -97,7 +98,10 @@ class Changes extends StatelessWidget {
         children: [
           const Text(Zh.before, style: strong),
           gap8,
-          Text(lines.isEmpty ? Zh.noChange : lines.join('\n'), style: body),
+          StudyText(
+            lines.isEmpty ? Zh.noChange : lines.join('\n'),
+            style: body,
+          ),
         ],
       ),
     );
@@ -220,7 +224,10 @@ class PlanCard extends StatelessWidget {
           if (day.completed.isNotEmpty) ...[
             gap8,
             for (final task in day.completed)
-              Text('✓  ${Zh.tasks[task.index]} · ${Zh.done}', style: caption),
+              StudyText(
+                '✓  ${Zh.tasks[task.index]} · ${Zh.done}',
+                style: caption,
+              ),
           ],
         ],
       ),

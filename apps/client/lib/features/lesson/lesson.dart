@@ -6,6 +6,7 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import 'geometry.dart';
 
@@ -47,7 +48,7 @@ class _LessonState extends ConsumerState<Lesson> {
                   ].indexed)
                     ChoiceChip(
                       selectedColor: mint,
-                      label: Text(name),
+                      label: StudyText(name),
                       selected: tab == i,
                       onSelected: (_) => setState(() => tab = i),
                     ),
@@ -80,7 +81,7 @@ class _LessonState extends ConsumerState<Lesson> {
                       gap24,
                       Text(LessonZh.titles[level], style: heading),
                       gap16,
-                      Text(LessonZh.text[level], style: body),
+                      StudyText(LessonZh.text[level], style: body),
                       gap16,
                       _Equation(LessonZh.formula[level]),
                     ],
@@ -95,11 +96,11 @@ class _LessonState extends ConsumerState<Lesson> {
                   children: [
                     Text(LessonZh.vector, style: heading),
                     gap16,
-                    Text(LessonZh.vectorBody),
+                    StudyText(LessonZh.vectorBody),
                     gap24,
                     _Equation(LessonZh.vectorFormula),
                     gap16,
-                    Text(LessonZh.vectorHint, style: caption),
+                    StudyText(LessonZh.vectorHint, style: caption),
                   ],
                 ),
               )
@@ -153,10 +154,7 @@ class _Equation extends StatelessWidget {
       color: const Color(0xffe5faf4),
       borderRadius: BorderRadius.circular(14),
     ),
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Text(value, style: strong, textDirection: TextDirection.ltr),
-    ),
+    child: Equation(value, style: strong),
   );
 }
 
@@ -173,7 +171,7 @@ class _Model extends StatelessWidget {
           (LessonZh.steps, LessonZh.method),
           (LessonZh.scope, LessonZh.applies),
           (LessonZh.limit, LessonZh.exception),
-        ]) ...[gap16, Text(label, style: strong), gap8, Text(value)],
+        ]) ...[gap16, StudyText(label, style: strong), gap8, Text(value)],
       ],
     ),
   );
@@ -191,9 +189,9 @@ class _Practice extends StatelessWidget {
         for (final (i, name) in LessonZh.examples.indexed)
           ExpansionTile(
             tilePadding: EdgeInsets.zero,
-            title: Text(name),
+            title: StudyText(name),
             children: [
-              Text(LessonZh.solutions[i], style: body),
+              StudyText(LessonZh.solutions[i], style: body),
               gap16,
             ],
           ),
@@ -219,7 +217,7 @@ class ChapterCard extends StatelessWidget {
           style: caption,
         ),
         gap16,
-        Text(LessonZh.notes[chapter.index]),
+        StudyText(LessonZh.notes[chapter.index]),
       ],
     ),
   );

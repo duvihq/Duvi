@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'study_text.dart';
+
 const ink = Color(0xff101d45);
 const muted = Color(0xff506082);
 const black = Color(0xff090a0d);
@@ -284,9 +286,9 @@ class Tile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(name, style: strong),
+                  StudyText(name, style: strong),
                   const SizedBox(height: 4),
-                  Text(description, style: caption),
+                  StudyText(description, style: caption),
                 ],
               ),
             ),

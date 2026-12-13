@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/study_text.dart';
+
 import 'l10n/quiz_zh.dart';
 import 'quiz_models.dart';
 import 'quiz_widgets.dart';
@@ -66,7 +68,7 @@ class QuizQuestionView extends StatelessWidget {
             QuizHeading(question.prompt),
             const SizedBox(height: 24),
             for (final criterion in question.criteria) ...[
-              Text(
+              StudyText(
                 '${criterion.label} · ${QuizZh.maximum(criterion.points)}',
                 style: const TextStyle(
                   fontSize: 16,
@@ -103,7 +105,7 @@ class QuizQuestionView extends StatelessWidget {
                             child: RadioListTile<int>(
                               value: i,
                               enabled: onAnswer != null,
-                              title: Text(
+                              title: StudyText(
                                 criterion.choices[i],
                                 style: const TextStyle(
                                   fontSize: 16,
@@ -134,7 +136,7 @@ class QuizQuestionView extends StatelessWidget {
                   ),
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: criterion.label,
+                    label: StudyText(criterion.label),
                     helperText: QuizZh.inputHelp,
                     helperMaxLines: 3,
                     errorMaxLines: 3,

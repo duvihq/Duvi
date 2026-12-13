@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/study_text.dart';
+
 import 'l10n/quiz_zh.dart';
 import 'quiz_models.dart';
 import 'quiz_question_source.dart';
@@ -146,7 +148,7 @@ class QuizHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(
+    child: StudyText(
       text,
       style: TextStyle(
         fontSize: large ? 32 : 22,
@@ -162,7 +164,7 @@ class QuizProse extends StatelessWidget {
   final String text;
   final bool muted;
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context) => StudyText(
     text,
     style: TextStyle(
       fontSize: 16,

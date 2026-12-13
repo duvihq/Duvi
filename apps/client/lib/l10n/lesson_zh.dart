@@ -17,7 +17,8 @@ abstract final class LessonZh {
       exception = '若只知道 D 是中点，不能套用。外角平分线的交点不在边 BC 内，也不能直接按内分处理。',
       vector = '把两边都变成单位向量',
       vectorBody = '沿 AB 和 AC 各走 1 个单位，得到两个等长向量。以它们为邻边构造菱形，对角线就沿着角平分线。',
-      vectorFormula = 'u = AB⃗ / |AB⃗|    v = AC⃗ / |AC⃗|',
+      vectorFormula =
+          r'u=\frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}\quad v=\frac{\overrightarrow{AC}}{|\overrightarrow{AC}|}',
       vectorHint = '长度为 0 的向量没有方向，不能单位化。两向量反向时和为 0，也不能用来指示方向。',
       finish = '完成并返回书桌',
       test = '开始五题测验',
@@ -46,9 +47,9 @@ abstract final class LessonZh {
     '把 AB 与 AC 的方向向量分别单位化后相加。两个单位向量构成菱形的邻边，经过公共顶点的对角线平分内角。直接相加原向量则指向中点。',
   ];
   static const formula = [
-    'AB ≠ AC   ⇒   D ≠ M',
+    r'AB \ne AC \Rightarrow D \ne M',
     'BD : DC = AB : AC = 3 : 5',
-    'AD⃗ ∥ AB⃗ / |AB⃗| + AC⃗ / |AC⃗|',
+    r'\overrightarrow{AD} \parallel \frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}+\frac{\overrightarrow{AC}}{|\overrightarrow{AC}|}',
   ];
   static const examples = [
     'AB = 4，AC = 6，BC = 5，求 BD。',

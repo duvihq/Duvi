@@ -7,6 +7,7 @@ import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
@@ -90,7 +91,7 @@ class _Finding extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(entry.prompt, style: body),
+        StudyText(entry.prompt, style: body),
         gap16,
         Panel(
           color: const Color(0xfffff7de),
@@ -100,7 +101,7 @@ class _Finding extends ConsumerWidget {
             children: [
               const Text(PaperZh.evidence, style: caption),
               gap8,
-              Text('“${entry.step}”', style: strong),
+              StudyText('“${entry.step}”', style: strong),
             ],
           ),
         ),
@@ -110,7 +111,7 @@ class _Finding extends ConsumerWidget {
           gap8,
           const Text(PaperZh.node, style: strong),
           gap8,
-          const Text(PaperZh.cause),
+          const StudyText(PaperZh.cause),
           gap16,
           Wrap(
             spacing: 8,
