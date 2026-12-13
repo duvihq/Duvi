@@ -70,3 +70,19 @@ A pull request that changes the workflow or the build script packages
 `0.1.1-beta`. A manual run uses the version and build number inputs
 (default `0.1.1-beta` and build `2`). A `v*` tag uses the tag name with
 the leading `v` removed, which accepts both `v0.1.1` and `v0.1.1-beta`.
+
+The staged Android release manifest includes `android.permission.INTERNET`
+exactly once. Both macOS sandbox entitlements allow outgoing
+`com.apple.security.network.client` connections. Flutter's generated
+release project does neither, so a packaged client could not reach the API.
+
+Optional public client settings are the repository variables
+`DUVI_API_ORIGIN`, `DUVI_KEYCLOAK_ISSUER`, and `DUVI_KEYCLOAK_CLIENT_ID`.
+The workflow forwards them as `--dart-define` values only when all three
+are set. Use an API origin without a path because the client resolves
+routes from the root. The Keycloak issuer can include its realm path.
+Use HTTPS without credentials, a query, or a fragment.
+HTTP is accepted only for `localhost`, `127.0.0.1`, and `::1`. The client
+id is a public identifier, not a secret. Omit all three to keep the
+offline client, which leaves sign-in unconfigured. Do not store secrets
+in these variables.

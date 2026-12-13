@@ -31,6 +31,12 @@ Configure the Flutter build with `--dart-define=DUVI_KEYCLOAK_ISSUER=...`,
 `--dart-define=DUVI_KEYCLOAK_CLIENT_ID=...`, and (for native builds)
 `--dart-define=DUVI_API_ORIGIN=...`. On web the API origin defaults to the
 app's origin: route `/v1/identity` to the API with your reverse proxy.
+`scripts/build-release.sh` forwards those same three settings when the
+environment, or the release workflow's repository variables, sets all of
+them. A partial set is an error. Leaving them unset preserves the offline
+defaults. Values must be https, or http only for a loopback host, with no
+credentials, query, or fragment. The client id is a public identifier, not
+a secret.
 The app requests only an access token and keeps it in memory while settings
 is open. The Keycloak login code is separate from the guardian invitation.
 

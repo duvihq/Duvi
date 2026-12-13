@@ -90,6 +90,16 @@ them.
 
 ## Tooling, Git & CI
 
+- **Symptom:** Unsigned Android and macOS release candidates cannot reach
+  the API or Keycloak even when the public client settings are present.
+  - **Root cause:** Flutter 3.50.3 grants `android.permission.INTERNET` only
+    in the debug and profile manifests. Its macOS sandbox entitlements do
+    not include `com.apple.security.network.client`.
+  - **Guard / Check:** `scripts/build_release.py` adds that permission to
+    the staged release manifest exactly once and sets outgoing network on
+    both sandbox entitlements. See
+    `services/api/tests/unit/test_build_release.py`.
+
 - **Symptom:** With Flutter 3.50.3 and JDK 17, Android release builds fail
   in `:image_picker_android:lintVitalAnalyzeRelease` when lint calls
   `List.removeLast()`.

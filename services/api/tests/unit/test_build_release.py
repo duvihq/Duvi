@@ -1,5 +1,7 @@
 import hashlib
 import importlib.util
+import os
+import plistlib
 import subprocess
 import sys
 import zipfile
@@ -23,7 +25,9 @@ class _BuildRelease(Protocol):
     parse_release_version: Callable[[str], _ReleaseVersion]
     flutter_version_args: Callable[[_ReleaseVersion, str], list[str]]
     pubspec_version: Callable[[_ReleaseVersion, str], str]
-    flutter_build_command: Callable[[str, str, _ReleaseVersion, str], list[str]]
+    flutter_build_command: Callable[..., list[str]]
+    public_client_defines: Callable[..., list[str]]
+    configure_runner: Callable[[Path, str], None]
     candidate_filename: Callable[..., str]
     pack: Callable[[Path, str, Path, str], Path]
     write_candidates: Callable[[list[Path], Path], None]
@@ -41,7 +45,9 @@ def _module() -> _BuildRelease:
     if spec is None:
         raise RuntimeError(f"Cannot load {SCRIPT}")
     module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "path", [str(SCRIPT.parent), *sys.path])
+        loader.exec_module(module)
     return cast(_BuildRelease, module)
 
 
@@ -54,13 +60,31 @@ def _unsupported_target() -> str:
     raise AssertionError(f"Every target is supported on {sys.platform}")
 
 
-def _cli(*args: str) -> subprocess.CompletedProcess[str]:
+_PUBLIC_CLIENT_ENV = {
+    "DUVI_API_ORIGIN": "https://api.example.org",
+    "DUVI_KEYCLOAK_ISSUER": "https://auth.example.org/realms/duvi",
+    "DUVI_KEYCLOAK_CLIENT_ID": "duvi-app",
+}
+_PUBLIC_CLIENT_NAMES = (
+    "DUVI_API_ORIGIN",
+    "DUVI_KEYCLOAK_ISSUER",
+    "DUVI_KEYCLOAK_CLIENT_ID",
+)
+
+
+def _cli(*args: str, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    cleaned = os.environ.copy()
+    for name in _PUBLIC_CLIENT_NAMES:
+        cleaned.pop(name, None)
+    if env is not None:
+        cleaned.update(env)
     return subprocess.run(
         [sys.executable, str(SCRIPT), *args],
         capture_output=True,
         text=True,
         check=False,
         timeout=30,
+        env=cleaned,
     )
 
 
@@ -241,3 +265,233 @@ def test_release_label_reaches_the_client_without_changing_native_version(versio
         assert f"--dart-define=DUVI_RELEASE_VERSION={version}" in command
         assert command[command.index("--build-name") + 1] == "0.1.1"
         assert command[command.index("--build-number") + 1] == "2"
+        rendered = " ".join(command)
+        assert "DUVI_API_ORIGIN" not in rendered
+        assert "DUVI_KEYCLOAK_ISSUER" not in rendered
+        assert "DUVI_KEYCLOAK_CLIENT_ID" not in rendered
+
+
+_ANDROID_MANIFEST = """\
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:label="duvi"
+        android:name="${applicationName}"
+        android:icon="@mipmap/ic_launcher">
+    </application>
+</manifest>
+"""
+
+
+def _android_stage(tmp_path: Path, manifest: str) -> Path:
+    stage = tmp_path / "client"
+    path = stage / "android/app/src/main/AndroidManifest.xml"
+    path.parent.mkdir(parents=True)
+    path.write_text(manifest, encoding="utf-8")
+    return stage
+
+
+def _internet_count(stage: Path) -> int:
+    manifest = stage / "android/app/src/main/AndroidManifest.xml"
+    return manifest.read_text(encoding="utf-8").count("android.permission.INTERNET")
+
+
+def test_android_release_manifest_includes_internet_exactly_once(tmp_path: Path) -> None:
+    release = _module()
+    missing = _android_stage(tmp_path / "missing", _ANDROID_MANIFEST)
+    release.configure_runner(missing, "android")
+    release.configure_runner(missing, "android")
+    assert _internet_count(missing) == 1
+    text = (missing / "android/app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    assert text.count('<uses-permission android:name="android.permission.INTERNET"/>') == 1
+    assert 'android:label="Duvi"' in text
+
+    present = _ANDROID_MANIFEST.replace(
+        "</manifest>",
+        '    <uses-permission android:name="android.permission.INTERNET"/>\n</manifest>',
+    )
+    once = _android_stage(tmp_path / "once", present)
+    release.configure_runner(once, "android")
+    assert _internet_count(once) == 1
+
+    duplicated = _ANDROID_MANIFEST.replace(
+        "</manifest>",
+        '    <uses-permission android:name="android.permission.INTERNET"/>\n'
+        "    <uses-permission android:name='android.permission.INTERNET'/>\n"
+        "</manifest>",
+    )
+    twice = _android_stage(tmp_path / "twice", duplicated)
+    release.configure_runner(twice, "android")
+    assert _internet_count(twice) == 1
+
+
+def _macos_stage(tmp_path: Path) -> Path:
+    stage = tmp_path / "client"
+    runner = stage / "macos/Runner"
+    (runner / "Configs").mkdir(parents=True)
+    (runner / "Configs/AppInfo.xcconfig").write_text("PRODUCT_NAME = duvi\n", encoding="utf-8")
+    (runner / "Release.entitlements").write_bytes(
+        plistlib.dumps({"com.apple.security.app-sandbox": True})
+    )
+    (runner / "DebugProfile.entitlements").write_bytes(
+        plistlib.dumps(
+            {
+                "com.apple.security.app-sandbox": True,
+                "com.apple.security.cs.allow-jit": True,
+                "com.apple.security.network.server": True,
+            }
+        )
+    )
+    return stage
+
+
+def test_macos_sandbox_entitlements_allow_outgoing_network(tmp_path: Path) -> None:
+    stage = _macos_stage(tmp_path)
+    _module().configure_runner(stage, "macos")
+    _module().configure_runner(stage, "macos")
+    release = plistlib.loads((stage / "macos/Runner/Release.entitlements").read_bytes())
+    debug = plistlib.loads((stage / "macos/Runner/DebugProfile.entitlements").read_bytes())
+    for entitlements in (release, debug):
+        assert entitlements["com.apple.security.app-sandbox"] is True
+        assert entitlements["com.apple.security.network.client"] is True
+        assert entitlements["com.apple.security.files.user-selected.read-only"] is True
+    assert "com.apple.security.network.server" not in release
+    assert debug["com.apple.security.network.server"] is True
+    assert debug["com.apple.security.cs.allow-jit"] is True
+    assert "PRODUCT_NAME = Duvi" in (stage / "macos/Runner/Configs/AppInfo.xcconfig").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_public_client_defines_are_forwarded_only_when_configured_together() -> None:
+    release = _module()
+    assert release.public_client_defines({}) == []
+    assert release.public_client_defines({name: "  \n" for name in _PUBLIC_CLIENT_NAMES}) == []
+
+    defines = release.public_client_defines(
+        {
+            **_PUBLIC_CLIENT_ENV,
+            "DUVI_KEYCLOAK_CLIENT_SECRET": "super-secret-value",
+            "DUVI_KEYCLOAK_AUDIENCE": "api",
+        }
+    )
+    assert defines == [
+        "--dart-define=DUVI_API_ORIGIN=https://api.example.org",
+        "--dart-define=DUVI_KEYCLOAK_ISSUER=https://auth.example.org/realms/duvi",
+        "--dart-define=DUVI_KEYCLOAK_CLIENT_ID=duvi-app",
+    ]
+    rendered = "\n".join(defines)
+    assert "super-secret-value" not in rendered
+    assert "DUVI_KEYCLOAK_CLIENT_SECRET" not in rendered
+    assert "DUVI_KEYCLOAK_AUDIENCE" not in rendered
+
+    beta = release.parse_release_version("0.1.1-beta")
+    ios = release.flutter_build_command("flutter", "ios", beta, "2", defines)
+    assert ios[-1] == "--no-codesign"
+    assert "--dart-define=DUVI_RELEASE_VERSION=0.1.1-beta" in ios
+    for define in defines:
+        assert ios.index(define) < ios.index("--no-codesign")
+
+    loopback = release.public_client_defines(
+        {
+            "DUVI_API_ORIGIN": "http://127.0.0.1:8080",
+            "DUVI_KEYCLOAK_ISSUER": "http://[::1]/realms/duvi",
+            "DUVI_KEYCLOAK_CLIENT_ID": "duvi.local",
+        }
+    )
+    assert "--dart-define=DUVI_API_ORIGIN=http://127.0.0.1:8080" in loopback
+    assert "--dart-define=DUVI_KEYCLOAK_ISSUER=http://[::1]/realms/duvi" in loopback
+    localhost = release.public_client_defines(
+        {
+            "DUVI_API_ORIGIN": "http://localhost:9",
+            "DUVI_KEYCLOAK_ISSUER": "https://auth.example.org/realms/duvi",
+            "DUVI_KEYCLOAK_CLIENT_ID": "duvi-app",
+        }
+    )
+    assert "--dart-define=DUVI_API_ORIGIN=http://localhost:9" in localhost
+
+    with pytest.raises(ValueError, match="configured together"):
+        release.public_client_defines({"DUVI_API_ORIGIN": "https://api.example.org"})
+    with pytest.raises(ValueError, match="configured together"):
+        release.public_client_defines({**_PUBLIC_CLIENT_ENV, "DUVI_KEYCLOAK_CLIENT_ID": "  "})
+
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "client_defines = public_client_defines()" in source
+    forwarded = "flutter_build_command(flutter, target, release, build_number, client_defines)"
+    assert forwarded in source
+    assert "CLIENT_SECRET" not in source
+
+
+_ORIGIN = "https://api.example.org"
+_ISSUER = "https://auth.example.org/realms/duvi"
+
+
+@pytest.mark.parametrize(
+    ("origin", "issuer", "client_id", "match"),
+    [
+        (f"{_ORIGIN}/v1", _ISSUER, "duvi-app", "path"),
+        (f"{_ORIGIN}:bad", _ISSUER, "duvi-app", "https"),
+        (_ORIGIN, "https://auth.example.org:65536/realm", "duvi-app", "https"),
+        (_ORIGIN, "https://auth.example.org:0/realm", "duvi-app", "https"),
+        ("http://example.com", _ISSUER, "duvi-app", "https"),
+        ("http://10.0.0.8", _ISSUER, "duvi-app", "https"),
+        ("http://127.0.0.2", _ISSUER, "duvi-app", "https"),
+        ("https://user:pass@api.example.org", _ISSUER, "duvi-app", "credentials"),
+        ("https://@api.example.org", _ISSUER, "duvi-app", "credentials"),
+        (f"{_ORIGIN}/v1?token=1", _ISSUER, "duvi-app", "query"),
+        (f"{_ORIGIN}/v1#frag", _ISSUER, "duvi-app", "fragment"),
+        (_ORIGIN, "ftp://auth.example.org/realms/duvi", "duvi-app", "https"),
+        (_ORIGIN, _ISSUER, "bad id", "public client id"),
+        (_ORIGIN, _ISSUER, "client-secret", "public client id"),
+        (_ORIGIN, _ISSUER, "a/b", "public client id"),
+    ],
+)
+def test_public_client_settings_reject_invalid_or_insecure_values(
+    origin: str, issuer: str, client_id: str, match: str
+) -> None:
+    with pytest.raises(ValueError, match=match):
+        _module().public_client_defines(
+            {
+                "DUVI_API_ORIGIN": origin,
+                "DUVI_KEYCLOAK_ISSUER": issuer,
+                "DUVI_KEYCLOAK_CLIENT_ID": client_id,
+            }
+        )
+
+
+def test_cli_rejects_partial_or_insecure_public_client_config() -> None:
+    partial = _cli(
+        "--target",
+        "web",
+        "--version",
+        "0.1.1-beta",
+        "--build-number",
+        "2",
+        env={"DUVI_API_ORIGIN": "https://api.example.org"},
+    )
+    assert partial.returncode != 0
+    assert "configured together" in partial.stderr
+
+    insecure = _cli(
+        "--target",
+        "web",
+        "--version",
+        "0.1.1-beta",
+        "--build-number",
+        "2",
+        env={
+            **_PUBLIC_CLIENT_ENV,
+            "DUVI_API_ORIGIN": "http://example.com",
+        },
+    )
+    assert insecure.returncode != 0
+    assert "https" in insecure.stderr
+    assert "http://example.com" not in insecure.stderr
+
+
+def test_release_workflow_forwards_optional_public_repository_variables() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    for name in _PUBLIC_CLIENT_NAMES:
+        assert f"vars.{name}" in workflow
+        assert f"secrets.{name}" not in workflow
+    assert "DUVI_KEYCLOAK_CLIENT_SECRET" not in workflow
+    assert "secrets." not in workflow
