@@ -130,6 +130,7 @@ PY
 
 - [Design guide](design/README.md) — Brand usage, asset generation and GitHub imagery
 - [AGENTS.md](AGENTS.md) — Core repository rules and commit conventions
+- [docs/product/prd.md](docs/product/prd.md) — Product requirements and scope
 - [GLOSSARY.md](GLOSSARY.md) — Canonical domain terms and anti-synonyms
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Pull request, review, and commit guide
 - [SECURITY.md](SECURITY.md) — Security invariants and disclosure policy
