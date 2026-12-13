@@ -14,6 +14,15 @@ import 'intake.dart';
 
 enum _Stage { choose, picking, review }
 
+List<Entry> reviewEntries(List<Entry> drafts) => drafts
+    .where(
+      (e) =>
+          e.prompt.trim().isNotEmpty ||
+          e.step.trim().isNotEmpty ||
+          e.mark != Mark.unknown,
+    )
+    .toList();
+
 class Capture extends ConsumerStatefulWidget {
   const Capture({super.key, this.sample = false});
   final bool sample;
@@ -56,8 +65,12 @@ class _CaptureState extends ConsumerState<Capture> {
   }
 
   void submit() {
+    final submitted = reviewEntries(entries);
     final missing = entries.indexWhere(
-      (e) => e.prompt.trim().isEmpty || e.step.trim().isEmpty,
+      (e) =>
+          submitted.isEmpty ||
+          (submitted.contains(e) &&
+              (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
     );
     if (missing >= 0) {
       setState(
@@ -67,7 +80,7 @@ class _CaptureState extends ConsumerState<Capture> {
           .showSnackBar(SnackBar(content: Text(error!)));
       return;
     }
-    ref.read(studyProvider.notifier).record(Paper(source, entries));
+    ref.read(studyProvider.notifier).record(Paper(source, submitted));
     context.replace('/diagnosis');
   }
 
@@ -197,6 +210,8 @@ class _CaptureState extends ConsumerState<Capture> {
                     ),
                     gap8,
                     Text(PaperZh.transcribed(entries.length), style: caption),
+                    if (entries.length > 1)
+                      const Text(PaperZh.blank, style: caption),
                   ],
                 ),
               ),
