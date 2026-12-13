@@ -197,8 +197,10 @@ def test_docx_transcription_follows_json_review_path(
         response = client.post(path, content=_docx(_ORIGINAL), headers=headers)
         assert response.status_code == 200, response.text
         manifest = response.json()
+        assert manifest["provenance"] == "来自本地 DOCX 转录。评分依据须由课程审核员核验。"
         choice, written = manifest["artifacts"]
         assert choice["worked_solution_latex"] == "A"
+        assert choice["rubric"][0]["description"] == "客观题满分答案"
         assert written["worked_solution_latex"].endswith("x = 6.")
         assert [row["points"] for row in written["rubric"]] == [2, 3]
         packages = "/content/packages"

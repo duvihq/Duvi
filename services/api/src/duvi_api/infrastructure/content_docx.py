@@ -183,7 +183,7 @@ def _objective(lines: list[Block], points: dict[int, int]) -> dict[int, tuple[st
                     raise ContentError("Each objective answer needs one question and point value.")
                 points_by_number[item] = (
                     answer,
-                    ScoringPoint("Full-credit answer", answer, points[item]),
+                    ScoringPoint("客观题满分答案", answer, points[item]),
                 )
     return points_by_number
 

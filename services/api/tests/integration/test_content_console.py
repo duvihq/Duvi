@@ -30,7 +30,7 @@ def _client(app: FastAPI) -> Client:
     return TestClient(app)
 
 
-DETAIL = "/content/packages/linear-equations/1"
+DETAIL = "/content/packages/arithmetic-sequences/1"
 DECISIONS = DETAIL + "/decisions"
 
 
@@ -65,6 +65,14 @@ def test_content_requires_trusted_identity_and_serves_chinese_catalog(
         assert catalog["signInTitle"] == "登录课程工作台"
         assert catalog["importTitle"] == "导入内容包"
         assert catalog["queue"] == "审核队列"
+        sample = client.get("/content/sample", headers=bearer(tokens["operator"])).json()
+        assert sample["title"] == "高中数学：等差数列的公差与通项"  # noqa: RUF001
+        assert "Duvi 原创高中数学练习" in sample["provenance"]
+        question = sample["artifacts"][1]
+        assert "求公差及通项公式" in question["prompt_latex"]
+        assert "所以" in question["worked_solution_latex"]
+        assert "公差" in question["rubric"][0]["description"]
+        assert "求得" in question["rubric"][0]["evidence"]
     with _client(create_console_app(tmp_path / "closed.sqlite")) as standalone:
         assert (
             standalone.get("/content/identity", headers=bearer(tokens["operator"])).status_code
@@ -122,7 +130,7 @@ def test_review_lifecycle_and_published_reuse(
                 DECISIONS, json={"decision": action, "reason": reason}, headers=actor(role)
             )
 
-        lesson = "/content/lessons/linear-equations/1"
+        lesson = "/content/lessons/arithmetic-sequences/1"
         assert client.get(lesson, headers=actor("student")).status_code == 404
         assert decide("publish").status_code == 409
         assert decide("submit").json()["status"] == "in_review"
@@ -136,7 +144,9 @@ def test_review_lifecycle_and_published_reuse(
         assert published["status"] == "published"
         assert published["reviewer_id"] == "curriculum"
         assert datetime.fromisoformat(published["published_at"]).tzinfo is not None
-        assert client.get(lesson, headers=actor("student")).json()["title"] == "Balance both sides"
+        assert client.get(lesson, headers=actor("student")).json()["title"] == (
+            "用已知项求等差数列的通项"
+        )
         detail = client.get(DETAIL, headers=actor("curriculum")).json()
         assert [event["decision"] for event in detail["history"]] == [
             "submit",
@@ -147,7 +157,7 @@ def test_review_lifecycle_and_published_reuse(
         ]
         question_key = str(next(item["key"] for item in detail["reuse_keys"] if item["tier"] == 2))
         probe = {
-            "node": "linear-equations",
+            "node": "arithmetic-sequences",
             "version": 1,
             "question_key": question_key,
             "wrong_answer": "x = 12",
@@ -156,7 +166,7 @@ def test_review_lifecycle_and_published_reuse(
             client.post("/content/reuse/check", json=probe, headers=actor(role)).json()
             for role in ("student", "student-b", "student")
         ]
-        assert {result["shared_lesson_key"] for result in results} == {"linear-equations:1"}
+        assert {result["shared_lesson_key"] for result in results} == {"arithmetic-sequences:1"}
         assert {result["shared_question_key"] for result in results} == {probe["question_key"]}
         assert [result["personal_text_cache_hit"] for result in results] == [False, False, True]
         assert "worked_solution_latex" not in results[0]
@@ -217,8 +227,8 @@ def test_packages_cannot_redefine_a_node_lesson_version(
         original["artifacts"][0]["title"] = "Different lesson"
         assert client.post("/content/packages", json=original, headers=operator).status_code == 409
         assert client.get("/content/packages/other/1", headers=operator).status_code == 404
-        lesson = client.get("/content/lessons/linear-equations/1", headers=operator)
-        assert lesson.json()["title"] == "Balance both sides"
+        lesson = client.get("/content/lessons/arithmetic-sequences/1", headers=operator)
+        assert lesson.json()["title"] == "用已知项求等差数列的通项"
 
 
 def test_policy_schema_requires_each_variant_discriminator(tmp_path: Path) -> None:

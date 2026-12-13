@@ -1,41 +1,45 @@
-from duvi_api.interfaces.http.content_package import Asset, Criterion, NodeLesson, Package, Question
+# ruff: noqa: RUF001
+from duvi_api.interfaces.http.content_package import Criterion, NodeLesson, Package, Question
 
 SAMPLE = Package(
     schema_version=1,
-    package="linear-equations",
+    package="arithmetic-sequences",
     version=1,
-    title="Linear Equations: Balance Both Sides",
-    provenance="Original Duvi sample; illustrative rubric, not an official marking scheme.",
+    title="高中数学：等差数列的公差与通项",
+    provenance="Duvi 原创高中数学练习。评分标准仅供教学示例，不是官方评分标准。",
     artifacts=[
         NodeLesson(
             kind="node_lesson",
-            node="linear-equations",
-            title="Balance both sides",
-            text="Apply the same inverse operation to both sides to preserve equality.",
+            node="arithmetic-sequences",
+            title="用已知项求等差数列的通项",
+            text="先用两项之差除以项数之差，求出公差；再代入通项公式求首项。",
         ),
         Question(
             kind="question",
-            id="balance-example",
-            nodes=["linear-equations"],
-            prompt_latex=r"\text{Solve }3x+5=17.",
-            worked_solution_latex=r"3x=17-5=12,\quad x=\frac{12}{3}=4.",
+            id="arithmetic-sequence-example",
+            nodes=["arithmetic-sequences"],
+            prompt_latex=r"已知等差数列 $\{a_n\}$ 满足 $a_3=7$，$a_7=19$。求公差及通项公式。",
+            worked_solution_latex=(
+                r"由 $a_7-a_3=4d$，得 $d=\frac{19-7}{4}=3$。"
+                "\n"
+                r"由 $a_3=a_1+2d$，得 $a_1=1$，所以 $a_n=3n-2$（$n\ge 1$）。"
+            ),
             validation_record="original-sample-v1",
-            error_tags=["inverse-operation"],
+            error_tags=["common-difference"],
             rubric=[
                 Criterion(
-                    id="isolate-term",
-                    description="Subtract 5 from both sides.",
-                    evidence="Writes 3x = 12 or an equivalent equation.",
+                    id="common-difference",
+                    description="列出两项之差并求出公差。",
+                    evidence=r"写出 $a_7-a_3=4d$，求得 $d=\frac{19-7}{4}=3$。",
                     points=1,
                 ),
                 Criterion(
-                    id="solve",
-                    description="Divide both sides by 3.",
-                    evidence=r"Writes $x=\frac{12}{3}=4$.",
+                    id="general-term",
+                    description="求出首项并写出通项公式。",
+                    evidence=r"求得 $a_1=1$，写出 $a_n=3n-2$（$n\ge 1$）。",
                     points=1,
                 ),
             ],
-            figures=[Asset(key="samples/balance-diagram.svg", version=1)],
         ),
     ],
 )

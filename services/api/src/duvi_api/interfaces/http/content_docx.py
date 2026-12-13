@@ -33,7 +33,7 @@ def _manifest(importer: DocumentImporter, source: bytes, package: str, version: 
             package=package,
             version=version,
             title=document.title,
-            provenance="Local DOCX transcription; curriculum must verify the scoring reference.",
+            provenance="来自本地 DOCX 转录。评分依据须由课程审核员核验。",
             artifacts=[
                 Question(
                     kind="question",

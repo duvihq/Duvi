@@ -34,8 +34,7 @@ credentials fail closed. Delete a digest to revoke that token. The console
 stores content data in local SQLite; bind to loopback and do not use real
 student data. Use TLS and a managed identity provider for a shared deployment.
 Pasted text stands in for OCR, keyword tagging is deterministic, and the
-sample rubric is illustrative. The sample's figure is a logical reference,
-not a hosted asset. The reuse comparison only does lookups: it reports a miss
+sample rubric is illustrative. The reuse comparison only does lookups: it reports a miss
 instead of generating heavy content or serving an unapproved version. It
 never returns a worked solution with a question.
 
