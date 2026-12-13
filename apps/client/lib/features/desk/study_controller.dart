@@ -10,10 +10,10 @@ final studyProvider = NotifierProvider<StudyController, StudyDay>(
 class StudyController extends Notifier<StudyDay> {
   @override
   StudyDay build() => const StudyDay();
-  void record(Paper paper) {
-    final needsRepair = paper.entries.any(
-      (e) => diagnose(e) == Finding.midpoint,
-    );
+  void record(Paper paper, {bool? overrideNeedsRepair}) {
+    final needsRepair =
+        overrideNeedsRepair ??
+        paper.entries.any((e) => diagnose(e) == Finding.midpoint);
     final done = {...state.completed};
     final skipped = {...state.skipped};
     if (needsRepair) {

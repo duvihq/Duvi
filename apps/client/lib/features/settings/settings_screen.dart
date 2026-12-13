@@ -1,46 +1,34 @@
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/studio.dart';
+import 'auth_session.dart';
 import 'l10n/settings_zh.dart';
 import 'settings_details.dart';
-import 'settings_http.dart';
 import 'settings_models.dart';
 import 'settings_sign_in.dart';
 import 'settings_widgets.dart';
 
-class SettingsRoute extends StatefulWidget {
+class SettingsRoute extends ConsumerWidget {
   const SettingsRoute({super.key});
 
   @override
-  State<SettingsRoute> createState() => _SettingsRouteState();
-}
-
-class _SettingsRouteState extends State<SettingsRoute> {
-  final _http = http.Client();
-
-  @override
-  void dispose() {
-    _http.close();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    const configured = String.fromEnvironment('DUVI_API_ORIGIN');
-    final api = secureEndpoint(
-      configured.isEmpty && kIsWeb ? Uri.base.origin : configured,
-    );
-    final issuer = secureEndpoint(
-      const String.fromEnvironment('DUVI_KEYCLOAK_ISSUER'),
-    );
-    const clientId = String.fromEnvironment('DUVI_KEYCLOAK_CLIENT_ID');
+  Widget build(BuildContext context, WidgetRef ref) {
+    final signIn = ref.watch(settingsSignInProvider);
+    final accountFor = ref.watch(identityAccountFactoryProvider);
+    final session = ref.watch(authSessionProvider);
     return SettingsScreen(
-      signIn: api != null && issuer != null && clientId.isNotEmpty
-          ? KeycloakDeviceSignIn(_http, issuer, clientId)
-          : null,
-      accountFor: (token) => HttpIdentityAccount(_http, api!, token),
+      signIn: signIn,
+      accountFor: accountFor,
+      initialToken: session.accessToken,
+      onTokenChanged: (token) {
+        final controller = ref.read(authSessionProvider.notifier);
+        if (token == null) {
+          controller.signOut();
+        } else {
+          controller.signIn(token);
+        }
+      },
     );
   }
 }
@@ -58,10 +46,14 @@ class SettingsScreen extends StatefulWidget {
     super.key,
     required this.signIn,
     required this.accountFor,
+    this.initialToken,
+    this.onTokenChanged,
   });
 
   final SettingsSignIn? signIn;
   final IdentityAccount Function(String token) accountFor;
+  final String? initialToken;
+  final ValueChanged<String?>? onTokenChanged;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -73,6 +65,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
   SettingsSection? _section;
   GuardianInvite? _invite;
   _Activity _activity = _Activity.ready;
+
+  @override
+  void initState() {
+    super.initState();
+    final token = widget.initialToken;
+    if (token != null && token.isNotEmpty) {
+      _account = widget.accountFor(token);
+      _data = _load(_account!);
+    }
+  }
 
   Future<_SettingsData?> _load(IdentityAccount account) async {
     try {
@@ -97,12 +99,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _endSession() => setState(() {
-    _account = null;
-    _data = null;
-    _section = null;
-    _invite = null;
-  });
+  void _endSession() {
+    widget.onTokenChanged?.call(null);
+    setState(() {
+      _account = null;
+      _data = null;
+      _section = null;
+      _invite = null;
+    });
+  }
 
   void _notice(String message) => ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -130,6 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               DeviceSignInDialog(flow: signIn, device: signInDevice),
         );
         if (token == null || !mounted) return;
+        widget.onTokenChanged?.call(token);
         _account = widget.accountFor(token);
         _refresh();
       },

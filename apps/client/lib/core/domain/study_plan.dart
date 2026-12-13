@@ -89,11 +89,17 @@ final class Entry {
 }
 
 final class Paper {
-  Paper(this.source, List<Entry> entries)
-    : indexed = List.unmodifiable(
-        entries.indexed.where((row) => !row.$2.untouched),
-      );
+  Paper(
+    this.source,
+    List<Entry> entries, {
+    this.remotePaperId,
+    this.isSample = false,
+  }) : indexed = List.unmodifiable(
+         entries.indexed.where((row) => !row.$2.untouched),
+       );
   final PaperSource source;
+  final String? remotePaperId;
+  final bool isSample;
   final List<(int, Entry)> indexed;
   Iterable<Entry> get entries => indexed.map((row) => row.$2);
 }
