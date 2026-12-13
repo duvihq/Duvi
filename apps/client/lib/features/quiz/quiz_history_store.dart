@@ -10,6 +10,11 @@ abstract interface class QuizHistoryStore {
   Future<void> clear();
 }
 
+class QuizHistoryStorageException implements Exception {
+  const QuizHistoryStorageException(this.message);
+  final String message;
+}
+
 class MemoryQuizHistoryStore implements QuizHistoryStore {
   final List<ScoreRecord> _records = [];
   @override
@@ -67,14 +72,16 @@ class LocalQuizHistoryStore implements QuizHistoryStore {
       storageKey,
       jsonEncode({'version': 1, 'records': updated}),
     );
-    if (!accepted) throw StateError('Score history was not saved.');
+    if (!accepted) {
+      throw const QuizHistoryStorageException('Score history was not saved.');
+    }
   });
 
   @override
   Future<void> clear() => _serialize(() async {
     final preferences = await SharedPreferences.getInstance();
     if (!await preferences.remove(storageKey)) {
-      throw StateError('Score history was not cleared.');
+      throw const QuizHistoryStorageException('Score history was not cleared.');
     }
   });
 }

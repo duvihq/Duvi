@@ -12,9 +12,13 @@ void main() {
   const channel = MethodChannel('plugins.flutter.io/shared_preferences');
   const store = LocalQuizHistoryStore();
   late Map<String, Object> disk;
+  late bool writesAccepted;
+  late bool clearsAccepted;
 
   setUp(() {
     disk = {};
+    writesAccepted = true;
+    clearsAccepted = true;
     SharedPreferences.resetStatic();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
@@ -23,9 +27,11 @@ void main() {
             case 'getAll':
               return Map<String, Object>.of(disk);
             case 'setString':
+              if (!writesAccepted) return false;
               disk[args!['key']! as String] = args['value']!;
               return true;
             case 'remove':
+              if (!clearsAccepted) return false;
               disk.remove(args!['key']);
               return true;
             default:
@@ -67,4 +73,22 @@ void main() {
       'quiz-1',
     ]);
   });
+
+  test(
+    'rejected platform writes and clears are recoverable exceptions',
+    () async {
+      writesAccepted = false;
+      await expectLater(store.append(record(1)), throwsA(isA<Exception>()));
+      expect(await store.read(), isEmpty);
+      writesAccepted = true;
+      await store.append(record(1));
+      expect((await store.read()).length, 1);
+      clearsAccepted = false;
+      await expectLater(store.clear(), throwsA(isA<Exception>()));
+      expect((await store.read()).length, 1);
+      clearsAccepted = true;
+      await store.clear();
+      expect(await store.read(), isEmpty);
+    },
+  );
 }
