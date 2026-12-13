@@ -32,6 +32,7 @@ class LocalQuizHistoryStore implements QuizHistoryStore {
   @override
   Future<List<ScoreRecord>> read() async {
     final preferences = await SharedPreferences.getInstance();
+    await preferences.reload();
     final raw = preferences.getString(storageKey);
     if (raw == null) return const [];
     final decoded = jsonDecode(raw);
