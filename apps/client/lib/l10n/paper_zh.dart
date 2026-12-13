@@ -1,0 +1,68 @@
+import '../core/domain/study_plan.dart';
+
+abstract final class PaperZh {
+  static const title = '拍卷诊断',
+      choose = '添加试卷',
+      hint = '请先遮住姓名、学校等个人信息。未成年同学请在监护人同意后使用个人照片。',
+      privacy = '在本机核对，不会上传照片。当前未连接识别服务，请对照照片手动录入题目和作答。',
+      camera = '拍一张',
+      album = '从相册添加',
+      manual = '手动录入',
+      sample = '载入原创样卷',
+      sampleInfo = '2 页 · 19 题 · 含示例批改和作答',
+      sampleNote = '原创示例 · 第 1 题预设了一处辅助线错误，试着改动作答或老师批注。',
+      source = '这份题目来自哪里？',
+      sources = ['考试', '作业', '练习'],
+      check = '核对题目',
+      next = '核对并录入',
+      add = '再加一道题',
+      prompt = '题目 / LaTeX',
+      answer = '我的作答与步骤',
+      mark = '老师批注',
+      marks = ['批错', '批对', '未标注'],
+      confirm = '确认并诊断',
+      invalid = '请补齐每道题的题目和作答，再确认。',
+      formulaError = '〔公式格式有误，请核对〕',
+      blank = '续页可留空，诊断时跳过未填写且未批注的题目。',
+      failed = '没有读到照片。可检查授权、改选相册或手动录入。',
+      limit = '最多 6 页，每张不超过 8 MB。',
+      zoom = '点开查看原图',
+      remove = '移除',
+      back = '返回添加页',
+      review = '确认转写无误',
+      diagnosis = '试卷诊断',
+      evidence = '作答证据',
+      node = '薄弱知识点 · 内角平分线定理',
+      tag = '误把中线当作角平分线',
+      cause = '你取了 BC 的中点，但 AB 和 AC 长度不同。D 应把 BC 按 3 : 5 分开，而不是平分。',
+      unknown = '信息还不够，保留原批注。请和老师核对关键步骤。',
+      correct = '以老师批改为准，不改判。',
+      disagree = '步骤可能混淆了中线和角平分线，已保留老师的正确批注。',
+      right = '分点比与邻边比一致。请同时核对分点是否在 BC 上。',
+      feedback = '反馈问题',
+      why = '哪里不对？',
+      send = '记下反馈',
+      ack = '本次反馈已在本机记录，未发送。',
+      plan = '查看计划变化',
+      other = '其余题目',
+      noPaper = '还没有核对过的试卷。',
+      open = '查看原题',
+      empty = '请选择照片或使用样卷。',
+      step = '步骤',
+      samplePrompt =
+          r'在 \triangle ABC 中，AB=3，AC=5，BC=6，AD 平分 \angle BAC，D 在 BC 上。求 BD:DC。',
+      sampleStep = '取 BC 中点 D，连接 AD，所以 BD:DC=1:1。',
+      midpoint = '中点',
+      bisector = '平分',
+      vectors = '向量',
+      sampleVector = '已知向量 a = (2, 1)，b = (1, 3)，求 a + b。',
+      sampleVectorStep = '(3, 4)',
+      reference = '真题对照估分',
+      doc = '导入山东新高考 I 卷讲义 · DOCX';
+  static String question(int n) => '第 $n 题';
+  static String page(int n) => '第 $n 页';
+  static String summary(int count, int wrong) => '共 $count 题  ·  老师批错 $wrong 题';
+  static String exercise(int n) => '向量 a = ($n, 2)，b = (1, $n)，求 a + b。';
+  static String transcribed(int n) => '共 $n 题 · 可逐题编辑';
+  static String markLabel(Mark mark) => marks[mark.index];
+}
