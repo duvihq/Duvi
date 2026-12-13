@@ -29,7 +29,7 @@ from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
 from duvi_api.infrastructure.model_observability import build_model_gateway
-from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector
+from duvi_api.infrastructure.paper_image import PillowImageAdapter
 from duvi_api.infrastructure.paper_storage import (
     InMemoryPaperCaptureStore,
     InMemoryPrivateAssetStore,
@@ -200,14 +200,15 @@ def create_app(
             max_cost_usd=resolved_settings.llm_vision_max_cost_usd,
         ),
     )
+    image_adapter = PillowImageAdapter()
     paper_service = PaperCaptureService(
         store=paper_store or InMemoryPaperCaptureStore(),
         object_writer=object_writer,
         object_reader=object_reader,
         url_signer=paper_url_signer,
         recognizer=recognizer,
-        figure_cropper=PngFigureCropper(),
-        image_inspector=StdlibImageInspector(),
+        figure_cropper=image_adapter,
+        image_inspector=image_adapter,
         confidence_threshold=resolved_settings.paper_recognition_confidence_threshold,
         media_url_ttl=timedelta(seconds=resolved_settings.media_url_ttl_seconds),
     )

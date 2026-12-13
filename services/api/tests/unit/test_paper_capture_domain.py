@@ -1,7 +1,8 @@
-import struct
 from datetime import UTC, datetime
+from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from duvi_api.domain.diagnosis import TeacherMark
 from duvi_api.domain.model_adapter import ModelFailureKind, SchemaValidationError, TraceId
@@ -38,7 +39,7 @@ from duvi_api.domain.paper_state import (
     validate_pages_for_recognition,
 )
 from duvi_api.domain.persistence import AssetReference
-from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector, encode_png
+from duvi_api.infrastructure.paper_image import PillowImageAdapter
 
 NOW = datetime(2026, 12, 13, 9, 0, tzinfo=UTC)
 SHA = "a" * 64
@@ -307,43 +308,38 @@ def test_parse_recognition_payload_validates_strictly() -> None:
         parse_recognition_payload(missing_bbox, valid_page_numbers=frozenset({1, 2}))
 
 
-def test_stdlib_image_inspector_and_png_cropper() -> None:
-    inspector = StdlibImageInspector()
-    cropper = PngFigureCropper()
+def test_pillow_image_adapter_inspects_and_crops_png_jpeg_and_webp() -> None:
+    adapter = PillowImageAdapter()
 
-    # Build a synthetic 4x4 RGB PNG: top-left red, bottom-right blue.
-    rows: list[bytes] = []
+    # Build a synthetic 8x8 RGB image: top-left red, remaining pixels blue.
+    image = Image.new("RGB", (8, 8), (0, 0, 255))
     for y in range(4):
-        row = bytearray()
         for x in range(4):
-            row.extend(b"\xff\x00\x00" if (x < 2 and y < 2) else b"\x00\x00\xff")
-        rows.append(bytes(row))
-    png_bytes = encode_png(4, 4, 2, rows)
+            image.putpixel((x, y), (255, 0, 0))
 
-    dims = inspector.inspect(png_bytes, "image/png")
-    assert (dims.width, dims.height) == (4, 4)
+    for media_type, fmt in (
+        ("image/png", "PNG"),
+        ("image/jpeg", "JPEG"),
+        ("image/webp", "WEBP"),
+    ):
+        buf = BytesIO()
+        image.save(buf, format=fmt)
+        payload = buf.getvalue()
 
-    cropped = cropper.crop(
-        png_bytes, "image/png", NormalizedBoundingBox(x=0.0, y=0.0, width=0.5, height=0.5)
-    )
-    assert cropped is not None
-    crop_bytes, crop_media = cropped
-    assert crop_media == "image/png"
-    crop_dims = inspector.inspect(crop_bytes, "image/png")
-    assert (crop_dims.width, crop_dims.height) == (2, 2)
+        dims = adapter.inspect(payload, media_type)
+        assert (dims.width, dims.height) == (8, 8)
 
-    # Minimal valid JPEG SOF0 header (width=16, height=12).
-    sof0 = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 12, 16, 1) + b"\x01\x11\x00"
-    jpeg_bytes = b"\xff\xd8" + sof0 + b"\xff\xd9"
-    jpeg_dims = inspector.inspect(jpeg_bytes, "image/jpeg")
-    assert (jpeg_dims.width, jpeg_dims.height) == (16, 12)
-    assert (
-        cropper.crop(
-            jpeg_bytes, "image/jpeg", NormalizedBoundingBox(x=0.1, y=0.1, width=0.5, height=0.5)
+        cropped = adapter.crop(
+            payload, media_type, NormalizedBoundingBox(x=0.0, y=0.0, width=0.5, height=0.5)
         )
-        is None
-    )
+        assert cropped is not None
+        crop_bytes, crop_media = cropped
+        assert crop_media == media_type
+        crop_dims = adapter.inspect(crop_bytes, crop_media)
+        assert (crop_dims.width, crop_dims.height) == (4, 4)
 
     # MIME spoofing is rejected.
-    with pytest.raises(PaperValidationError, match="Invalid PNG"):
-        inspector.inspect(jpeg_bytes, "image/png")
+    jpeg_buf = BytesIO()
+    image.save(jpeg_buf, format="JPEG")
+    with pytest.raises(PaperValidationError, match="Invalid or corrupt PNG"):
+        adapter.inspect(jpeg_buf.getvalue(), "image/png")
