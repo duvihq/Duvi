@@ -26,7 +26,7 @@ class PlanScreen extends ConsumerWidget {
               children: [
                 Text(Zh.date(DateTime.now()), style: caption),
                 gap8,
-                const Text(Zh.today, style: title),
+                const SectionHeading(Zh.today, style: title),
                 gap16,
                 if (!split) ...[Budget(day), gap16],
                 PlanCard(day),
@@ -56,7 +56,7 @@ class _Week extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(Zh.future, style: strong),
+          const SectionHeading(Zh.future, style: strong),
           gap8,
           const Text(Zh.forecast, style: caption),
           for (final (i, items) in day.week.indexed) ...[
@@ -124,7 +124,7 @@ class Changes extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(Zh.before, style: strong),
+          const SectionHeading(Zh.before, style: strong),
           gap8,
           StudyText(
             lines.isEmpty ? Zh.noChange : lines.join('\n'),
@@ -144,25 +144,76 @@ class Budget extends ConsumerWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(Zh.adjust, style: strong),
+        const SectionHeading(Zh.adjust, style: strong),
         gap16,
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final value in [15, 30, 45, 60, 90])
-              ChoiceChip(
-                label: Text(Zh.duration(value)),
-                selected: day.budget == value,
-                selectedColor: mint,
-                onSelected: (_) =>
-                    ref.read(studyProvider.notifier).adjust(value),
-              ),
-          ],
+        RadioGroup<int>(
+          groupValue: day.budget,
+          onChanged: (value) {
+            if (value != null) ref.read(studyProvider.notifier).adjust(value);
+          },
+          child: const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _BudgetChip(15),
+              _BudgetChip(30),
+              _BudgetChip(45),
+              _BudgetChip(60),
+              _BudgetChip(90),
+            ],
+          ),
         ),
         if (day.spent > 0) ...[gap16, Text(Zh.used(day.spent), style: caption)],
       ],
     ),
+  );
+}
+
+class _BudgetChip extends StatefulWidget {
+  const _BudgetChip(this.minutes);
+
+  final int minutes;
+
+  @override
+  State<_BudgetChip> createState() => _BudgetChipState();
+}
+
+class _BudgetChipState extends State<_BudgetChip> {
+  final _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawRadio<int>(
+    value: widget.minutes,
+    mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+    toggleable: false,
+    focusNode: _focusNode,
+    autofocus: false,
+    groupRegistry: RadioGroup.maybeOf<int>(context),
+    enabled: true,
+    builder: (context, state) {
+      final selected = state.value == true;
+      final side = state.states.contains(WidgetState.focused)
+          ? focusSide
+          : BorderSide(color: muted, width: selected ? 2 : 1);
+      return Container(
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: ShapeDecoration(
+          color: selected ? mint : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: side,
+          ),
+        ),
+        child: Text(Zh.duration(widget.minutes), style: caption),
+      );
+    },
   );
 }
 
@@ -183,7 +234,10 @@ class PlanCard extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
             children: [
-              Text(compact ? Zh.today : Zh.remaining(day), style: heading),
+              SectionHeading(
+                compact ? Zh.today : Zh.remaining(day),
+                level: compact ? 2 : 3,
+              ),
               if (compact)
                 TextButton(
                   onPressed: () => context.push('/plan'),

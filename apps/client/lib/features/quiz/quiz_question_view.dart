@@ -100,24 +100,29 @@ class QuizQuestionView extends StatelessWidget {
                               width: answers[criterion.id] == '$i' ? 2 : 1,
                             ),
                           ),
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: RadioListTile<int>(
-                              value: i,
-                              enabled: onAnswer != null,
-                              title: StudyText(
-                                criterion.choices[i],
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: quizInk,
+                          child: ExcludeFocus(
+                            key: ValueKey(onAnswer != null),
+                            excluding: onAnswer == null,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: RadioListTile<int>(
+                                value: i,
+                                enabled: onAnswer != null,
+                                title: StudyText(
+                                  criterion.choices[i],
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    color: quizInk,
+                                  ),
                                 ),
-                              ),
-                              contentPadding: const EdgeInsetsDirectional.only(
-                                start: 8,
-                                end: 16,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                contentPadding:
+                                    const EdgeInsetsDirectional.only(
+                                      start: 8,
+                                      end: 16,
+                                    ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                           ),
@@ -185,11 +190,9 @@ class QuizStepFeedback extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
+        QuizHeading(
+          '${QuizZh.feedback} · ${QuizZh.points(score.earned, score.question.maximum)}',
           liveRegion: true,
-          child: QuizHeading(
-            '${QuizZh.feedback} · ${QuizZh.points(score.earned, score.question.maximum)}',
-          ),
         ),
         for (var i = 0; i < score.steps.length; i++) ...[
           const SizedBox(height: 16),

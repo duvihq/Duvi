@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
@@ -81,7 +82,7 @@ class _LessonState extends ConsumerState<Lesson> {
                         ],
                       ),
                       gap24,
-                      Text(LessonZh.titles[level], style: heading),
+                      SectionHeading(LessonZh.titles[level]),
                       gap16,
                       StudyText(LessonZh.text[level], style: body),
                       gap16,
@@ -96,7 +97,7 @@ class _LessonState extends ConsumerState<Lesson> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(LessonZh.vector, style: heading),
+                    SectionHeading(LessonZh.vector),
                     gap16,
                     StudyText(LessonZh.vectorBody),
                     gap24,
@@ -191,7 +192,7 @@ class _Model extends StatelessWidget {
           (LessonZh.steps, LessonZh.method),
           (LessonZh.scope, LessonZh.applies),
           (LessonZh.limit, LessonZh.exception),
-        ]) ...[gap16, StudyText(label, style: strong), gap8, Text(value)],
+        ]) ...[gap16, SectionHeading(label, style: strong), gap8, Text(value)],
       ],
     ),
   );
@@ -205,7 +206,7 @@ class _Practice extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(LessonZh.linked, style: strong),
+        const SectionHeading(LessonZh.linked, style: strong),
         gap8,
         for (final (name, answer) in [
           if (chapter case final c?)
@@ -214,8 +215,7 @@ class _Practice extends StatelessWidget {
             for (final (i, q) in LessonZh.examples.indexed)
               (q, LessonZh.solutions[i]),
         ])
-          ExpansionTile(
-            tilePadding: EdgeInsets.zero,
+          Accordion(
             title: StudyText(name),
             children: [
               StudyText(answer, style: body),
@@ -237,7 +237,7 @@ class ChapterCard extends StatelessWidget {
       children: [
         Text(Zh.chapter(chapter), style: caption),
         gap8,
-        Text(LessonZh.first[chapter.index], style: heading),
+        SectionHeading(LessonZh.first[chapter.index], level: 3),
         gap8,
         Text(
           '${LessonZh.prereq} · ${LessonZh.foundation[chapter.index]}',
@@ -282,7 +282,7 @@ class _SchoolState extends ConsumerState<School> {
                 children: [
                   const Text(LessonZh.inferred, style: caption),
                   gap8,
-                  Text(Zh.chapter(chapter), style: heading),
+                  SectionHeading(Zh.chapter(chapter)),
                   gap8,
                   Text(
                     confirmed
@@ -331,7 +331,7 @@ class _SchoolState extends ConsumerState<School> {
               ),
             ),
             gap24,
-            const Text(LessonZh.handout, style: heading),
+            const SectionHeading(LessonZh.handout),
             gap16,
             ChapterCard(chapter),
           ],
@@ -339,7 +339,7 @@ class _SchoolState extends ConsumerState<School> {
         side: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(LessonZh.preview, style: heading),
+            const SectionHeading(LessonZh.preview),
             gap8,
             if (chapter.next case final next?) ...[
               const Text(LessonZh.fallback, style: caption),

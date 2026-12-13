@@ -1,16 +1,27 @@
+import asyncio
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
 from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
 
 from duvi_api.application.assessment_service import AssessmentService, QuestionNotFoundError
+from duvi_api.application.diagnosis_service import DiagnosisService
+from duvi_api.application.identity_ports import IdentityStore, IdentityTokenVerifier
+from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
+from duvi_api.domain.student_identity import IdentityPolicy
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
+from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
 from duvi_api.infrastructure.model_observability import build_model_gateway
+from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
+from duvi_api.interfaces.http.diagnosis_app import build_diagnosis_router
+from duvi_api.interfaces.http.identity_app import build_identity_router, build_paper_access
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -66,8 +77,58 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
     return router
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    *,
+    identity_store: IdentityStore | None = None,
+    identity_verifier: IdentityTokenVerifier | None = None,
+) -> FastAPI:
     resolved_settings = settings or Settings()
+    if (
+        identity_verifier is None
+        and resolved_settings.duvi_keycloak_issuer is not None
+        and resolved_settings.duvi_keycloak_audience is not None
+    ):
+        identity_verifier = KeycloakTokenVerifier(
+            resolved_settings.duvi_keycloak_issuer, resolved_settings.duvi_keycloak_audience
+        )
+    if identity_store is None:
+        configured_database = resolved_settings.database_url
+        if identity_verifier is not None and configured_database is None:
+            raise ValueError("DATABASE_URL is required when student identity is enabled")
+        identity_store = PostgresIdentityStore(
+            configured_database.get_secret_value() if configured_database is not None else None
+        )
+    identity = StudentIdentityService(
+        identity_store,
+        IdentityPolicy(
+            guardian_consent_age=resolved_settings.duvi_guardian_consent_age,
+            consent_version=resolved_settings.duvi_consent_version,
+            invite_valid_minutes=resolved_settings.duvi_guardian_invite_minutes,
+            inactive_identity_days=resolved_settings.duvi_identity_retention_days,
+        ),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        stop = asyncio.Event()
+
+        async def expire_identity_records() -> None:
+            while not stop.is_set():
+                await asyncio.to_thread(identity.expire)
+                try:
+                    await asyncio.wait_for(stop.wait(), timeout=300)
+                except TimeoutError:
+                    continue
+
+        async with asyncio.TaskGroup() as tasks:
+            if identity_verifier is not None:
+                tasks.create_task(expire_identity_records())
+            try:
+                yield
+            finally:
+                stop.set()
+
     learning_store, lesson_store = build_seed_stores()
     service = AssessmentService(
         questions=learning_store,
@@ -82,7 +143,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         media_url_ttl=timedelta(seconds=resolved_settings.media_url_ttl_seconds),
     )
 
-    app = FastAPI(title="Duvi API", version="0.1.0")
+    app = FastAPI(title="Duvi API", version="0.1.0", lifespan=lifespan)
     app.state.model_gateway = build_model_gateway(resolved_settings)
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
@@ -90,6 +151,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return HealthResponse(status="ok", service="duvi-api")
 
     app.include_router(build_assessment_router(service))
+    app.include_router(
+        build_diagnosis_router(
+            DiagnosisService(
+                gateway=app.state.model_gateway,
+                mastery=learning_store,
+            ),
+            build_paper_access(identity, identity_verifier),
+        )
+    )
+    app.include_router(build_identity_router(identity, identity_verifier))
     install_content(
         app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file
     )

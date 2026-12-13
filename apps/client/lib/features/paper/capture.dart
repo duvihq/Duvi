@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/study_plan.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
@@ -28,6 +29,7 @@ class _CaptureState extends ConsumerState<Capture> {
   final pages = <Photo>[];
   PaperSource source = PaperSource.homework;
   String? error;
+  int rejectionCount = 0;
   late bool sample = widget.sample;
   Future<void> pick(ImageSource mode) async {
     if (stage != _Stage.choose) return;
@@ -56,7 +58,7 @@ class _CaptureState extends ConsumerState<Capture> {
     });
   }
 
-  void submit() {
+  void submit({bool showSnackBar = false}) {
     final paper = Paper(source, entries);
     final missing = entries.indexWhere(
       (e) =>
@@ -64,11 +66,14 @@ class _CaptureState extends ConsumerState<Capture> {
           (!e.untouched && (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
     );
     if (missing >= 0) {
-      setState(
-        () => error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}',
-      );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error!)));
+      setState(() {
+        error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}';
+        rejectionCount++;
+      });
+      if (showSnackBar) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error!)));
+      }
       return;
     }
     ref.read(studyProvider.notifier).record(paper);
@@ -97,7 +102,7 @@ class _CaptureState extends ConsumerState<Capture> {
                   vertical: 8,
                 ),
                 child: FilledButton(
-                  onPressed: submit,
+                  onPressed: () => submit(showSnackBar: true),
                   child: const Text(PaperZh.confirm),
                 ),
               ),
@@ -112,7 +117,7 @@ class _CaptureState extends ConsumerState<Capture> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(PaperZh.choose, style: heading),
+                    const SectionHeading(PaperZh.choose),
                     gap8,
                     const Text(PaperZh.hint, style: caption),
                     gap16,
@@ -185,7 +190,7 @@ class _CaptureState extends ConsumerState<Capture> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(PaperZh.source, style: strong),
+                    const SectionHeading(PaperZh.source, style: strong),
                     gap8,
                     Wrap(
                       spacing: 8,
@@ -203,6 +208,24 @@ class _CaptureState extends ConsumerState<Capture> {
                     Text(PaperZh.transcribed(entries.length), style: caption),
                     if (!sample && entries.length > 1)
                       const Text(PaperZh.blank, style: caption),
+                    if (split) ...[
+                      gap16,
+                      const Text(PaperZh.review, style: strong),
+                      gap8,
+                      FilledButton(
+                        onPressed: submit,
+                        child: const Text(PaperZh.confirm),
+                      ),
+                      if (error case final message?) ...[
+                        gap8,
+                        Semantics(
+                          key: ValueKey(rejectionCount),
+                          container: true,
+                          liveRegion: true,
+                          child: Text(message),
+                        ),
+                      ],
+                    ],
                   ],
                 ),
               ),
@@ -232,7 +255,7 @@ class _CaptureState extends ConsumerState<Capture> {
                   ),
                   child: const Text('+  ${PaperZh.add}'),
                 ),
-              if (error != null) Text(error!),
+              if (!split && error != null) Text(error!),
             ],
           ],
         ),
@@ -254,16 +277,6 @@ class _CaptureState extends ConsumerState<Capture> {
                   pages.isNotEmpty &&
                   MediaQuery.sizeOf(context).width >= 840)
                 Photos(pages),
-            ],
-            if (review && split) ...[
-              gap24,
-              const Text(PaperZh.review, style: strong),
-              gap8,
-              FilledButton(
-                onPressed: submit,
-                child: const Text(PaperZh.confirm),
-              ),
-              if (error != null) Text(error!),
             ],
           ],
         ),
@@ -304,10 +317,8 @@ class _EditorState extends State<_Editor> {
   @override
   Widget build(BuildContext context) => Panel(
     padding: 16,
-    child: ExpansionTile(
-      tilePadding: EdgeInsets.zero,
+    child: Accordion(
       shape: const Border(),
-      collapsedShape: const Border(),
       initiallyExpanded: widget.index == 0,
       maintainState: true,
       title: Text(

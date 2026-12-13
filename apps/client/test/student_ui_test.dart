@@ -102,7 +102,7 @@ void main() {
         t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
         1,
       );
-      final budget = find.widgetWithText(ChoiceChip, Zh.duration(15));
+      final budget = find.widgetWithText(RawRadio<int>, Zh.duration(15));
       expect(budget.hitTestable(), findsOneWidget);
       await t.tap(budget);
       await t.pumpAndSettle();
