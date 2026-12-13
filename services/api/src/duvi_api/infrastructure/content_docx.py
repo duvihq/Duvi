@@ -149,7 +149,7 @@ def _point_values(lines: list[str]) -> dict[int, int]:
 
 
 def _is_objective_table(block: Block) -> bool:
-    return not isinstance(block, str) and bool(block and block[0] and block[0][0] == "题号")
+    return not isinstance(block, str) and any(row and row[0] == "题号" for row in block)
 
 
 def _objective(lines: list[Block], points: dict[int, int]) -> dict[int, tuple[str, ScoringPoint]]:
@@ -157,21 +157,28 @@ def _objective(lines: list[Block], points: dict[int, int]) -> dict[int, tuple[st
     for table in lines:
         if isinstance(table, str) or not _is_objective_table(table):
             continue
-        if len(table) != 2 or not table[1] or table[1][0] != "答案":
+        rows = [row for row in table if row and row[0] in {"题号", "答案"}]
+        if len(rows) % 2:
             raise ContentError("A DOCX answer table is incomplete.")
-        numbers, answers = table[0][1:], table[1][1:]
-        if not numbers or len(answers) != len(numbers) or not all(answers):
-            raise ContentError("A DOCX answer table is incomplete.")
-        for number, answer in zip(numbers, answers, strict=True):
-            if not re.fullmatch(r"[0-9]{1,2}", number):
+        for questions, responses in zip(rows[::2], rows[1::2], strict=True):
+            numbers, answers = questions[1:], responses[1:]
+            if (
+                (questions[0], responses[0]) != ("题号", "答案")
+                or not numbers
+                or len(answers) != len(numbers)
+                or not all(answers)
+            ):
                 raise ContentError("A DOCX answer table is incomplete.")
-            item = int(number)
-            if item not in points or item in points_by_number:
-                raise ContentError("Each objective answer needs one question and point value.")
-            points_by_number[item] = (
-                answer,
-                ScoringPoint("Full-credit answer", answer, points[item]),
-            )
+            for number, answer in zip(numbers, answers, strict=True):
+                if not re.fullmatch(r"[0-9]{1,2}", number):
+                    raise ContentError("A DOCX answer table is incomplete.")
+                item = int(number)
+                if item not in points or item in points_by_number:
+                    raise ContentError("Each objective answer needs one question and point value.")
+                points_by_number[item] = (
+                    answer,
+                    ScoringPoint("Full-credit answer", answer, points[item]),
+                )
     return points_by_number
 
 

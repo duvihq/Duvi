@@ -107,6 +107,19 @@ def test_blank_answer_cell_cannot_consume_following_table() -> None:
         WordPaperAdapter().parse(_docx(_ORIGINAL, answer_table=table))
 
 
+def test_objective_answer_table_allows_notes_row() -> None:
+    table = _table(("题号", "1"), ("答案", "A"), ("Notes", "Choose one option."))
+    choice = WordPaperAdapter().parse(_docx(_ORIGINAL, answer_table=table)).questions[0]
+    assert choice.answer == "A"
+
+
+def test_objective_answer_table_allows_multiple_row_pairs() -> None:
+    lines = (*_ORIGINAL[:4], "3. What is 2 times 3? A. 5 B. 6", *_ORIGINAL[4:])
+    table = _table(("题号", "1"), ("答案", "A"), ("题号", "3"), ("答案", "B"))
+    choices = WordPaperAdapter().parse(_docx(lines, answer_table=table)).questions[:2]
+    assert [(choice.number, choice.answer) for choice in choices] == [(1, "A"), (3, "B")]
+
+
 def test_worked_answer_preserves_text_after_its_heading() -> None:
     lines = (*_ORIGINAL[:14], _ORIGINAL[14] + " Subtract seven: 4x = 24.", *_ORIGINAL[16:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]
