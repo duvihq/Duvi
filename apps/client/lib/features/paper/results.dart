@@ -52,6 +52,13 @@ class Results extends ConsumerWidget {
         ),
       ],
     );
+    final support = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (firstError != null) ...[const Diagram(), gap16],
+        plan,
+      ],
+    );
     return Detail(
       PaperZh.diagnosis,
       child: LayoutBuilder(
@@ -68,8 +75,22 @@ class Results extends ConsumerWidget {
                   Panel(
                     padding: 16,
                     child: Accordion(
-                      title: Text(PaperZh.question(i + 1), style: strong),
-                      subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
+                      title: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(PaperZh.question(i + 1), style: strong),
+                          Label(
+                            PaperZh.markLabel(e.mark),
+                            color: switch (e.mark) {
+                              Mark.wrong => sun,
+                              Mark.correct => const Color(0xffe1fbf3),
+                              Mark.unknown => const Color(0xfff6f8ff),
+                            },
+                          ),
+                        ],
+                      ),
                       shape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
@@ -83,15 +104,7 @@ class Results extends ConsumerWidget {
                 ],
               ],
             ),
-            side: !split
-                ? const SizedBox.shrink()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (firstError != null) ...[const Diagram(), gap16],
-                      plan,
-                    ],
-                  ),
+            side: split ? support : const SizedBox.shrink(),
           );
         },
       ),
@@ -125,7 +138,7 @@ class _Finding extends ConsumerWidget {
         ),
         gap16,
         if (finding == Finding.midpoint) ...[
-          const Label(PaperZh.tag, color: mint),
+          const Label(PaperZh.tag, color: sun),
           gap8,
           const Text(PaperZh.node, style: strong),
           gap8,

@@ -7,6 +7,7 @@ import 'package:duvi_client/l10n/math_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
 import 'package:duvi_client/l10n/reference_zh.dart';
 import 'package:duvi_client/ui/study_text.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -226,5 +227,35 @@ void main() {
     expect(find.text(PaperZh.formulaError), findsOneWidget);
     expect(find.textContaining('再提交', findRichText: true), findsWidgets);
     expect(find.textContaining(r'\frac', findRichText: true), findsNothing);
+  });
+
+  testWidgets('short lesson formulas stay on a single narrow line', (
+    tester,
+  ) async {
+    final examples = [
+      (LessonZh.text.first, 'BM\u00a0=\u00a0MC'),
+      (LessonZh.method, 'BD\u00a0:\u00a0DC\u00a0=\u00a0AB\u00a0:\u00a0AC'),
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 302,
+            child: Column(
+              children: [for (final (text, _) in examples) StudyText(text)],
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final (text, formula) in examples) {
+      final start = text.indexOf(formula);
+      expect(start, greaterThanOrEqualTo(0));
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      final boxes = paragraph.getBoxesForSelection(
+        TextSelection(baseOffset: start, extentOffset: start + formula.length),
+      );
+      expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+    }
   });
 }

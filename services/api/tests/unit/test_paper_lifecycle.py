@@ -1,7 +1,9 @@
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from io import BytesIO
 
 import pytest
+from PIL import Image
 
 from duvi_api.application.model_gateway import ModelGateway
 from duvi_api.application.paper_capture_service import PaperCaptureService
@@ -29,7 +31,7 @@ from duvi_api.domain.student_identity import (
 )
 from duvi_api.infrastructure.identity_memory import InMemoryIdentityStore
 from duvi_api.infrastructure.model_fake import FakeModelProvider
-from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector, encode_png
+from duvi_api.infrastructure.paper_image import PillowImageAdapter
 from duvi_api.infrastructure.paper_storage import (
     InMemoryPaperCaptureStore,
     InMemoryPrivateAssetStore,
@@ -40,8 +42,9 @@ STUDENT_B = LearnerId("student-b")
 
 
 def _png(shade: int = 100) -> bytes:
-    row = bytes([shade, shade, shade] * 8)
-    return encode_png(8, 8, 2, [row for _ in range(8)])
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), (shade,) * 3).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 def _recognition_payload() -> dict[str, object]:
@@ -187,8 +190,8 @@ def test_superseded_assets_and_durable_purge_retries_with_backoff() -> None:
             vision_model="qwen-vl-plus",
             bounds=ModelCallBounds(backoff_base_seconds=0.0, backoff_max_seconds=0.0),
         ),
-        figure_cropper=PngFigureCropper(),
-        image_inspector=StdlibImageInspector(),
+        figure_cropper=PillowImageAdapter(),
+        image_inspector=PillowImageAdapter(),
         clock=lambda: now,
         lifecycle=lifecycle,
     )
@@ -269,8 +272,8 @@ def test_orphan_objects_cleaned_up_when_save_fails() -> None:
             gateway=ModelGateway(provider=FakeModelProvider()),
             vision_model="qwen-vl-plus",
         ),
-        figure_cropper=PngFigureCropper(),
-        image_inspector=StdlibImageInspector(),
+        figure_cropper=PillowImageAdapter(),
+        image_inspector=PillowImageAdapter(),
         clock=lambda: now,
         lifecycle=lifecycle,
     )
@@ -329,8 +332,8 @@ def test_retention_profile_deletion_and_re_enrollment_isolation() -> None:
             vision_model="qwen-vl-plus",
             bounds=ModelCallBounds(backoff_base_seconds=0.0, backoff_max_seconds=0.0),
         ),
-        figure_cropper=PngFigureCropper(),
-        image_inspector=StdlibImageInspector(),
+        figure_cropper=PillowImageAdapter(),
+        image_inspector=PillowImageAdapter(),
         clock=lambda: now,
         lifecycle=lifecycle,
     )

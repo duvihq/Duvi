@@ -132,7 +132,7 @@ class QuizResultView extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       TextButton(
-        onPressed: () => context.push('/history'),
+        onPressed: () => context.push('/history?from=quiz'),
         child: const Text(QuizZh.history),
       ),
       TextButton(

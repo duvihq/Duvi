@@ -1,206 +1,255 @@
-import struct
-import zlib
+import math
+from collections.abc import Buffer
+from dataclasses import dataclass
+from io import BytesIO
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from duvi_api.application.paper_capture_service import ImageDimensions
-from duvi_api.domain.paper_capture import NormalizedBoundingBox, PaperValidationError
+from duvi_api.domain.paper_capture import (
+    MAX_PAGE_IMAGE_BYTES,
+    NormalizedBoundingBox,
+    PaperValidationError,
+)
 
-_MAX_IMAGE_DIMENSION = 16384
-_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-_PNG_CHANNELS = {0: 1, 2: 3, 4: 2, 6: 4}
-
-
-def _validate_dimensions(width: int, height: int) -> ImageDimensions:
-    if not (1 <= width <= _MAX_IMAGE_DIMENSION and 1 <= height <= _MAX_IMAGE_DIMENSION):
-        raise PaperValidationError("Image dimensions are out of allowed bounds")
-    return ImageDimensions(width=width, height=height)
-
-
-def _inspect_png(body: bytes) -> ImageDimensions:
-    if len(body) < 24 or not body.startswith(_PNG_SIGNATURE) or body[12:16] != b"IHDR":
-        raise PaperValidationError("Invalid PNG image header")
-    width, height = struct.unpack(">II", body[16:24])
-    return _validate_dimensions(width, height)
+_FORMAT_BY_MEDIA_TYPE: dict[str, str] = {
+    "image/png": "PNG",
+    "image/jpeg": "JPEG",
+    "image/webp": "WEBP",
+}
+_PNG_DIRECT_MODES = frozenset({"1", "L", "LA", "RGB", "RGBA"})
+_JPEG_DIRECT_MODES = frozenset({"L", "RGB"})
+_WEBP_DIRECT_MODES = frozenset({"RGB", "RGBA"})
 
 
-def _inspect_jpeg(body: bytes) -> ImageDimensions:
-    if len(body) < 4 or not body.startswith(b"\xff\xd8"):
-        raise PaperValidationError("Invalid JPEG image header")
-    offset = 2
-    size = len(body)
-    while offset < size:
-        while offset < size and body[offset] == 0xFF:
-            offset += 1
-        if offset >= size:
-            break
-        marker = body[offset]
-        offset += 1
-        if marker in {0xD8, 0xD9, 0x01} or 0xD0 <= marker <= 0xD7:
-            continue
-        if offset + 2 > size:
-            break
-        segment_len = struct.unpack(">H", body[offset : offset + 2])[0]
-        if segment_len < 2 or offset + segment_len > size:
-            break
-        if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
-            if segment_len < 7:
-                break
-            height, width = struct.unpack(">HH", body[offset + 3 : offset + 7])
-            return _validate_dimensions(width, height)
-        offset += segment_len
-    raise PaperValidationError("JPEG image is missing frame dimensions")
+class _OutputLimitExceededError(Exception):
+    """Raised when an encoded figure crop exceeds the configured output byte cap."""
 
 
-def _inspect_webp(body: bytes) -> ImageDimensions:
-    if len(body) < 30 or body[:4] != b"RIFF" or body[8:12] != b"WEBP":
-        raise PaperValidationError("Invalid WebP image header")
-    chunk = body[12:16]
-    if chunk == b"VP8X":
-        width = 1 + int.from_bytes(body[24:27], "little")
-        height = 1 + int.from_bytes(body[27:30], "little")
-        return _validate_dimensions(width, height)
-    if chunk == b"VP8 " and body[23:26] == b"\x9d\x01\x2a":
-        raw_w, raw_h = struct.unpack("<HH", body[26:30])
-        return _validate_dimensions(raw_w & 0x3FFF, raw_h & 0x3FFF)
-    if chunk == b"VP8L" and body[20] == 0x2F:
-        bits = struct.unpack("<I", body[21:25])[0]
-        width = (bits & 0x3FFF) + 1
-        height = ((bits >> 14) & 0x3FFF) + 1
-        return _validate_dimensions(width, height)
-    raise PaperValidationError("Unsupported or corrupt WebP image header")
+class _BoundedBytesIO(BytesIO):
+    """In-memory buffer that aborts writes before allocating past max_bytes."""
+
+    def __init__(self, max_bytes: int) -> None:
+        super().__init__()
+        self._max_bytes = max_bytes
+
+    def write(self, b: Buffer) -> int:
+        with memoryview(b) as view:
+            if self.tell() + view.nbytes > self._max_bytes:
+                raise _OutputLimitExceededError
+        return super().write(b)
 
 
-class StdlibImageInspector:
-    """Validates declared image media types against binary headers without external C libs."""
+@dataclass(frozen=True, slots=True)
+class ImageProcessingBounds:
+    max_input_bytes: int = MAX_PAGE_IMAGE_BYTES
+    max_dimension: int = 12_000
+    max_pixels: int = 36_000_000
+    max_output_bytes: int = 4 * 1024 * 1024
+    max_output_dimension: int = 4_096
+    max_output_pixels: int = 16_777_216
+
+    def __post_init__(self) -> None:
+        for name, value in (
+            ("max_input_bytes", self.max_input_bytes),
+            ("max_dimension", self.max_dimension),
+            ("max_pixels", self.max_pixels),
+            ("max_output_bytes", self.max_output_bytes),
+            ("max_output_dimension", self.max_output_dimension),
+            ("max_output_pixels", self.max_output_pixels),
+        ):
+            if value < 1:
+                raise ValueError(f"{name} must be at least 1")
+
+
+def _check_input_bounds(width: int, height: int, bounds: ImageProcessingBounds) -> None:
+    if width < 1 or height < 1:
+        raise PaperValidationError("Image dimensions must be positive")
+    if width > bounds.max_dimension or height > bounds.max_dimension:
+        raise PaperValidationError(
+            f"Image dimensions exceed maximum of {bounds.max_dimension} pixels"
+        )
+    if width * height > bounds.max_pixels:
+        raise PaperValidationError(f"Image pixel count exceeds maximum of {bounds.max_pixels}")
+
+
+def _reject_animated(image: Image.Image) -> None:
+    is_animated = bool(getattr(image, "is_animated", False))
+    n_frames = int(getattr(image, "n_frames", 1))
+    if is_animated or n_frames != 1:
+        raise PaperValidationError("Animated or multi-frame page images are not supported")
+
+
+def _fit_output_size(width: int, height: int, bounds: ImageProcessingBounds) -> tuple[int, int]:
+    scale = 1.0
+    if width > bounds.max_output_dimension or height > bounds.max_output_dimension:
+        scale = min(
+            scale,
+            bounds.max_output_dimension / width,
+            bounds.max_output_dimension / height,
+        )
+    out_w = max(1, min(bounds.max_output_dimension, int(width * scale)))
+    out_h = max(1, min(bounds.max_output_dimension, int(height * scale)))
+    if out_w * out_h > bounds.max_output_pixels:
+        pixel_scale = math.sqrt(bounds.max_output_pixels / (width * height))
+        scale = min(scale, pixel_scale)
+        out_w = max(1, min(bounds.max_output_dimension, int(width * scale)))
+        out_h = max(1, min(bounds.max_output_dimension, int(height * scale)))
+        if out_w * out_h > bounds.max_output_pixels:
+            if out_w >= out_h:
+                out_w = max(1, bounds.max_output_pixels // out_h)
+            else:
+                out_h = max(1, bounds.max_output_pixels // out_w)
+    return out_w, out_h
+
+
+def _normalize_mode_for_format(image: Image.Image, target_format: str) -> Image.Image:
+    if target_format == "JPEG":
+        return image if image.mode in _JPEG_DIRECT_MODES else image.convert("RGB")
+    has_alpha = "A" in image.mode or "transparency" in image.info
+    if target_format == "PNG":
+        if image.mode in _PNG_DIRECT_MODES:
+            return image
+        return image.convert("RGBA" if has_alpha else "RGB")
+    if target_format == "WEBP":
+        if image.mode in _WEBP_DIRECT_MODES:
+            return image
+        return image.convert("RGBA" if has_alpha else "RGB")
+    return image.convert("RGB")
+
+
+def _encode_bounded(image: Image.Image, target_format: str, max_output_bytes: int) -> bytes | None:
+    buffer = _BoundedBytesIO(max_output_bytes)
+    save_kwargs: dict[str, object]
+    if target_format == "PNG":
+        save_kwargs = {"optimize": True}
+    elif target_format == "JPEG":
+        save_kwargs = {"quality": 85, "optimize": True}
+    else:
+        save_kwargs = {"quality": 85, "method": 4}
+    try:
+        # Omit EXIF/XMP metadata on cropped outputs so figures stay upright and private.
+        image.save(buffer, format=target_format, **save_kwargs)
+    except (_OutputLimitExceededError, OSError, ValueError):
+        return None
+    encoded = buffer.getvalue()
+    if not encoded or len(encoded) > max_output_bytes:
+        return None
+    return encoded
+
+
+class PillowImageAdapter:
+    """Bounded Pillow adapter for verified page inspection and oriented figure cropping."""
+
+    def __init__(self, bounds: ImageProcessingBounds | None = None) -> None:
+        self._bounds = bounds or ImageProcessingBounds()
+
+    @property
+    def bounds(self) -> ImageProcessingBounds:
+        return self._bounds
+
+    def _decode_verified_oriented(self, body: bytes, content_type: str) -> Image.Image:
+        expected_format = _FORMAT_BY_MEDIA_TYPE.get(content_type)
+        if expected_format is None:
+            raise PaperValidationError(f"Unsupported page content_type '{content_type}'")
+        if not body or len(body) > self._bounds.max_input_bytes:
+            raise PaperValidationError(
+                f"Page image must be between 1 and {self._bounds.max_input_bytes} bytes"
+            )
+
+        # Pass 1: inspect header within strict decoder allow-list and verify container framing
+        # before decompressing pixels.
+        try:
+            with Image.open(BytesIO(body), formats=(expected_format,)) as probed:
+                if probed.format != expected_format:
+                    raise PaperValidationError(
+                        f"Image binary format does not match declared '{content_type}'"
+                    )
+                _check_input_bounds(probed.width, probed.height, self._bounds)
+                _reject_animated(probed)
+                probed.verify()
+        except PaperValidationError:
+            raise
+        except Image.DecompressionBombError as exc:
+            raise PaperValidationError(
+                f"Image pixel count exceeds maximum of {self._bounds.max_pixels}"
+            ) from exc
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError) as exc:
+            raise PaperValidationError(
+                f"Invalid or corrupt {expected_format} image payload"
+            ) from exc
+
+        # Pass 2: fully decode pixel data and apply EXIF orientation in-place so dimensions
+        # and figure bounding boxes share the same upright coordinate space.
+        image: Image.Image | None = None
+        try:
+            image = Image.open(BytesIO(body), formats=(expected_format,))
+            if image.format != expected_format:
+                raise PaperValidationError(
+                    f"Image binary format does not match declared '{content_type}'"
+                )
+            _check_input_bounds(image.width, image.height, self._bounds)
+            _reject_animated(image)
+            ImageOps.exif_transpose(image, in_place=True)
+            _check_input_bounds(image.width, image.height, self._bounds)
+            return image
+        except PaperValidationError:
+            if image is not None:
+                image.close()
+            raise
+        except Image.DecompressionBombError as exc:
+            if image is not None:
+                image.close()
+            raise PaperValidationError(
+                f"Image pixel count exceeds maximum of {self._bounds.max_pixels}"
+            ) from exc
+        except (UnidentifiedImageError, OSError, SyntaxError, ValueError, EOFError) as exc:
+            if image is not None:
+                image.close()
+            raise PaperValidationError(f"Unable to decode {expected_format} image payload") from exc
 
     def inspect(self, body: bytes, content_type: str) -> ImageDimensions:
-        if content_type == "image/png":
-            return _inspect_png(body)
-        if content_type == "image/jpeg":
-            return _inspect_jpeg(body)
-        if content_type == "image/webp":
-            return _inspect_webp(body)
-        raise PaperValidationError(f"Unsupported page content_type '{content_type}'")
-
-
-def _paeth(a: int, b: int, c: int) -> int:
-    p = a + b - c
-    pa = abs(p - a)
-    pb = abs(p - b)
-    pc = abs(p - c)
-    if pa <= pb and pa <= pc:
-        return a
-    if pb <= pc:
-        return b
-    return c
-
-
-def _png_chunk(chunk_type: bytes, data: bytes) -> bytes:
-    crc = zlib.crc32(chunk_type + data) & 0xFFFFFFFF
-    return struct.pack(">I", len(data)) + chunk_type + data + struct.pack(">I", crc)
-
-
-def encode_png(width: int, height: int, color_type: int, rows: list[bytes]) -> bytes:
-    ihdr = struct.pack(">IIBBBBB", width, height, 8, color_type, 0, 0, 0)
-    raw = b"".join(b"\x00" + row for row in rows)
-    compressed = zlib.compress(raw)
-    return (
-        _PNG_SIGNATURE
-        + _png_chunk(b"IHDR", ihdr)
-        + _png_chunk(b"IDAT", compressed)
-        + _png_chunk(b"IEND", b"")
-    )
-
-
-def _decode_png_rows(body: bytes) -> tuple[int, int, int, int, list[bytes]] | None:
-    if len(body) < 33 or not body.startswith(_PNG_SIGNATURE):
-        return None
-    offset = 8
-    width = height = bit_depth = color_type = interlace = -1
-    idat = bytearray()
-    while offset + 8 <= len(body):
-        length = struct.unpack(">I", body[offset : offset + 4])[0]
-        chunk_type = body[offset + 4 : offset + 8]
-        data_start = offset + 8
-        data_end = data_start + length
-        if data_end + 4 > len(body):
-            return None
-        data = body[data_start:data_end]
-        if chunk_type == b"IHDR" and length == 13:
-            width, height, bit_depth, color_type, compression, flt, interlace = struct.unpack(
-                ">IIBBBBB", data
-            )
-            if compression != 0 or flt != 0:
-                return None
-        elif chunk_type == b"IDAT":
-            idat.extend(data)
-        elif chunk_type == b"IEND":
-            break
-        offset = data_end + 4
-
-    channels = _PNG_CHANNELS.get(color_type)
-    if channels is None or bit_depth != 8 or interlace != 0 or width < 1 or height < 1:
-        return None
-
-    try:
-        raw = zlib.decompress(bytes(idat))
-    except zlib.error:
-        return None
-
-    stride = width * channels
-    if len(raw) != height * (1 + stride):
-        return None
-
-    rows: list[bytes] = []
-    prev = bytes(stride)
-    pos = 0
-    for _ in range(height):
-        filter_type = raw[pos]
-        pos += 1
-        scan = raw[pos : pos + stride]
-        pos += stride
-        out = bytearray(stride)
-        if filter_type == 0:
-            out[:] = scan
-        elif filter_type == 1:
-            for i in range(stride):
-                left = out[i - channels] if i >= channels else 0
-                out[i] = (scan[i] + left) & 0xFF
-        elif filter_type == 2:
-            for i in range(stride):
-                out[i] = (scan[i] + prev[i]) & 0xFF
-        elif filter_type == 3:
-            for i in range(stride):
-                left = out[i - channels] if i >= channels else 0
-                out[i] = (scan[i] + ((left + prev[i]) >> 1)) & 0xFF
-        elif filter_type == 4:
-            for i in range(stride):
-                left = out[i - channels] if i >= channels else 0
-                up = prev[i]
-                up_left = prev[i - channels] if i >= channels else 0
-                out[i] = (scan[i] + _paeth(left, up, up_left)) & 0xFF
-        else:
-            return None
-        row_bytes = bytes(out)
-        rows.append(row_bytes)
-        prev = row_bytes
-    return width, height, color_type, channels, rows
-
-
-class PngFigureCropper:
-    """Pure-stdlib PNG figure cropper; returns None for formats needing a native decoder."""
+        with self._decode_verified_oriented(body, content_type) as image:
+            return ImageDimensions(width=image.width, height=image.height)
 
     def crop(
         self, image_bytes: bytes, content_type: str, bbox: NormalizedBoundingBox
     ) -> tuple[bytes, str] | None:
-        if content_type != "image/png":
+        target_format = _FORMAT_BY_MEDIA_TYPE.get(content_type)
+        if target_format is None:
             return None
-        decoded = _decode_png_rows(image_bytes)
-        if decoded is None:
+        try:
+            decoded = self._decode_verified_oriented(image_bytes, content_type)
+        except PaperValidationError:
             return None
-        width, height, color_type, channels, rows = decoded
-        x0 = max(0, min(width - 1, int(bbox.x * width)))
-        y0 = max(0, min(height - 1, int(bbox.y * height)))
-        x1 = max(x0 + 1, min(width, round((bbox.x + bbox.width) * width)))
-        y1 = max(y0 + 1, min(height, round((bbox.y + bbox.height) * height)))
-        crop_rows = [row[x0 * channels : x1 * channels] for row in rows[y0:y1]]
-        return encode_png(x1 - x0, y1 - y0, color_type, crop_rows), "image/png"
+
+        with decoded:
+            width, height = decoded.size
+            x0 = max(0, min(width - 1, int(bbox.x * width)))
+            y0 = max(0, min(height - 1, int(bbox.y * height)))
+            x1 = max(x0 + 1, min(width, round((bbox.x + bbox.width) * width)))
+            y1 = max(y0 + 1, min(height, round((bbox.y + bbox.height) * height)))
+
+            cropped = decoded.crop((x0, y0, x1, y1))
+            try:
+                converted: Image.Image | None = None
+                try:
+                    normalized = _normalize_mode_for_format(cropped, target_format)
+                    if normalized is not cropped:
+                        converted = normalized
+                    out_w, out_h = _fit_output_size(
+                        normalized.width, normalized.height, self._bounds
+                    )
+                    if (out_w, out_h) != (normalized.width, normalized.height):
+                        normalized.thumbnail((out_w, out_h), resample=Image.Resampling.LANCZOS)
+                    encoded = _encode_bounded(
+                        normalized, target_format, self._bounds.max_output_bytes
+                    )
+                    if encoded is None:
+                        return None
+                    return encoded, content_type
+                finally:
+                    if converted is not None:
+                        converted.close()
+            finally:
+                cropped.close()

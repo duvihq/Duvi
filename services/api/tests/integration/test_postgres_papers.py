@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from hashlib import sha256
 from importlib.resources import files
+from io import BytesIO
 from pathlib import Path
 from uuid import uuid4
 
@@ -14,6 +15,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from minio import Minio
+from PIL import Image
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
 from psycopg.errors import CheckViolation
@@ -43,7 +45,6 @@ from duvi_api.domain.student_identity import (
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.migrations import migrate
 from duvi_api.infrastructure.model_fake import FakeModelProvider
-from duvi_api.infrastructure.paper_image import encode_png
 from duvi_api.infrastructure.paper_storage import InMemoryPrivateAssetStore
 from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
 from duvi_api.infrastructure.postgres_papers import PostgresPaperCaptureStore
@@ -78,8 +79,9 @@ def _open_client(app: FastAPI) -> Generator[httpx.Client]:
 
 
 def _png(shade: int = 120) -> bytes:
-    row = bytes([shade, shade, shade] * 8)
-    return encode_png(8, 8, 2, [row for _ in range(8)])
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), (shade,) * 3).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 def _payload() -> dict[str, object]:

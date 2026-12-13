@@ -1,12 +1,14 @@
 from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
+from io import BytesIO
 from pathlib import Path
 
 import httpx
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from duvi_api.application.model_gateway import ModelGateway
 from duvi_api.domain.model_adapter import ModelCallBounds
@@ -16,7 +18,6 @@ from duvi_api.domain.student_identity import IdentityRole, Principal
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.identity_memory import InMemoryIdentityStore
 from duvi_api.infrastructure.model_fake import FakeModelProvider
-from duvi_api.infrastructure.paper_image import encode_png
 from duvi_api.infrastructure.paper_storage import (
     InMemoryPaperCaptureStore,
     InMemoryPrivateAssetStore,
@@ -52,8 +53,9 @@ class _ToggleableAssetStore(InMemoryPrivateAssetStore):
 
 
 def _png(shade: int = 110) -> bytes:
-    row = bytes([shade, shade, shade] * 8)
-    return encode_png(8, 8, 2, [row for _ in range(8)])
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), (shade,) * 3).save(buffer, format="PNG")
+    return buffer.getvalue()
 
 
 def _recognition_payload() -> dict[str, object]:

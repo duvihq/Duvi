@@ -352,7 +352,10 @@ class _EditorState extends State<_Editor> {
           decoration: const InputDecoration(labelText: PaperZh.answer),
           onChanged: (s) => save(step: s),
         ),
-        const Text(PaperZh.mark, style: caption),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(PaperZh.mark, style: caption),
+        ),
         Wrap(
           spacing: 8,
           children: [
@@ -361,7 +364,7 @@ class _EditorState extends State<_Editor> {
                 label: Text(PaperZh.markLabel(m)),
                 selected: entry.mark == m,
                 onSelected: (_) => save(mark: m),
-                selectedColor: mint,
+                selectedColor: m == Mark.wrong ? sun : mint,
               ),
           ],
         ),

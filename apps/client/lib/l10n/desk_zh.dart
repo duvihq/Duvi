@@ -13,8 +13,9 @@ abstract final class Zh {
       close = '关闭',
       today = '今日计划',
       review = '待复习',
+      example = '示例',
       headline = '今天，从一道题开始',
-      sub = '拍下批改过的试卷，找到卡住你的那一步。',
+      sub = '拍下批改过的试卷，找出做错的步骤。',
       capture = '拍卷诊断',
       demo = '体验样卷',
       viewPlan = '全部计划',
@@ -26,7 +27,6 @@ abstract final class Zh {
       school = '课堂同步',
       sync = '复习本章，预习下一章',
       finalChapter = '复习必修最后一章',
-      sampleTip = '预览模式 · 本机学习',
       change = '调整时间',
       done = '完成',
       empty = '今天的任务已完成',
@@ -59,8 +59,9 @@ abstract final class Zh {
       newPaper = '上次诊断',
       record = '本次记录',
       confirm = '确认',
-      noHistory = '先完成五题诊断，再决定今天学什么。',
+      noHistory = '做完五题，看看今天学什么。',
       settings = '学习设置',
+      notices = 'Duvi 0.1.0 · 开源许可',
       minutes = '分钟';
   static const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
   static const tasks = ['平面向量基础', '角平分线专项修复', '五题复测'];
@@ -99,10 +100,10 @@ abstract final class Zh {
       '${d.month}月${d.day}日   星期${weekdays[d.weekday - 1]}';
   static String duration(int n) => '$n 分钟';
   static String summary(int n, int count) => '$count 项任务 · 预计 $n 分钟';
-  static String remaining(StudyDay d) =>
-      '待完成 ${duration(total(d.plan))} · 每天 ${duration(d.budget)}';
+  static String remaining(StudyDay d) => '待完成 ${duration(total(d.plan))}';
+  static String dailyBudget(int minutes) => '每天 ${duration(minutes)}';
   static String chapter(Chapter c) =>
-      '第 ${c.index + 1} 章  ·  ${chapters[c.index]}';
+      '第 ${c.index + 1} 章 · ${chapters[c.index]}';
   static String changeLine(Allocation a, int? old) =>
       '${old == null
           ? added

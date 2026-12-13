@@ -1,11 +1,12 @@
 import base64
 import json
-import struct
 from datetime import UTC, datetime
+from io import BytesIO
 from typing import cast
 
 import httpx
 import pytest
+from PIL import Image
 
 from duvi_api.application.model_gateway import ModelGateway
 from duvi_api.application.paper_capture_service import PaperCaptureService
@@ -30,7 +31,7 @@ from duvi_api.domain.paper_capture import (
 from duvi_api.infrastructure.model_bailian import BailianModelProvider
 from duvi_api.infrastructure.model_fake import FakeModelProvider
 from duvi_api.infrastructure.model_observability import InMemoryCostTracker, InMemoryTraceSink
-from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector, encode_png
+from duvi_api.infrastructure.paper_image import ImageProcessingBounds, PillowImageAdapter
 from duvi_api.infrastructure.paper_storage import (
     InMemoryPaperCaptureStore,
     InMemoryPrivateAssetStore,
@@ -41,14 +42,16 @@ STUDENT_A = LearnerId("student-a")
 STUDENT_B = LearnerId("student-b")
 
 
+def _synthetic_image(
+    fmt: str = "PNG", *, width: int = 8, height: int = 8, shade: int = 120
+) -> bytes:
+    buf = BytesIO()
+    Image.new("RGB", (width, height), (shade, shade, shade)).save(buf, format=fmt)
+    return buf.getvalue()
+
+
 def _synthetic_png(width: int = 8, height: int = 8, shade: int = 120) -> bytes:
-    row = bytes([shade, shade, shade] * width)
-    return encode_png(width, height, 2, [row for _ in range(height)])
-
-
-def _synthetic_jpeg() -> bytes:
-    sof0 = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 16, 20, 1) + b"\x01\x11\x00"
-    return b"\xff\xd8" + sof0 + b"\xff\xd9"
+    return _synthetic_image("PNG", width=width, height=height, shade=shade)
 
 
 def _nineteen_question_payload() -> dict[str, object]:
@@ -88,8 +91,10 @@ def _build_service(
     *,
     vision_model: str = "qwen-vl-plus",
     bounds: ModelCallBounds | None = None,
+    image_adapter: PillowImageAdapter | None = None,
 ) -> tuple[PaperCaptureService, InMemoryPrivateAssetStore]:
     assets = InMemoryPrivateAssetStore()
+    adapter = image_adapter or PillowImageAdapter()
     service = PaperCaptureService(
         store=InMemoryPaperCaptureStore(),
         object_writer=assets,
@@ -100,8 +105,8 @@ def _build_service(
             vision_model=vision_model,
             bounds=bounds or ModelCallBounds(backoff_base_seconds=0.0, backoff_max_seconds=0.0),
         ),
-        figure_cropper=PngFigureCropper(),
-        image_inspector=StdlibImageInspector(),
+        figure_cropper=adapter,
+        image_inspector=adapter,
         clock=lambda: NOW,
     )
     return service, assets
@@ -177,7 +182,7 @@ def test_two_page_19_question_capture_crops_figures_and_tracks_traces() -> None:
     assert STUDENT_A not in str(fig_ref.asset_key)
     stored_fig = assets.get_object(fig_ref)
     assert stored_fig is not None
-    fig_dims = StdlibImageInspector().inspect(stored_fig[0], stored_fig[1])
+    fig_dims = PillowImageAdapter().inspect(stored_fig[0], stored_fig[1])
     assert (fig_dims.width, fig_dims.height) == (4, 4)
 
     # Cross-student access to paper or assets is denied.
@@ -345,7 +350,7 @@ def test_unconfigured_bailian_and_schema_failures_degrade_without_silent_confirm
     assert bad_traces.traces[-1].failure_kind is ModelFailureKind.SCHEMA_VALIDATION
 
 
-def test_corrupted_figure_and_uncroppable_jpeg_route_to_confirmation() -> None:
+def test_phone_jpeg_and_webp_figures_crop_and_corrupted_or_unbounded_route_to_review() -> None:
     payload = {
         "candidates": [
             {
@@ -368,16 +373,25 @@ def test_corrupted_figure_and_uncroppable_jpeg_route_to_confirmation() -> None:
                     },
                     {
                         "page_number": 1,
-                        "description": "JPEG diagram needing native crop",
+                        "description": "Phone JPEG diagram",
                         "status": "ok",
                         "confidence": 0.92,
-                        "bbox": {"x": 0.1, "y": 0.1, "width": 0.4, "height": 0.4},
+                        "bbox": {"x": 0.1, "y": 0.1, "width": 0.5, "height": 0.5},
+                    },
+                    {
+                        "page_number": 2,
+                        "description": "Phone WebP diagram",
+                        "status": "ok",
+                        "confidence": 0.93,
+                        "bbox": {"x": 0.2, "y": 0.2, "width": 0.5, "height": 0.5},
                     },
                 ],
             }
         ]
     }
-    service, _ = _build_service(ModelGateway(provider=FakeModelProvider(responses=[payload])))
+    jpeg_bytes = _synthetic_image("JPEG", width=20, height=16, shade=140)
+    webp_bytes = _synthetic_image("WEBP", width=20, height=16, shade=160)
+    service, assets = _build_service(ModelGateway(provider=FakeModelProvider(responses=[payload])))
     paper = service.create_paper(
         owner_id=STUDENT_A,
         source=PaperSource.EXAM,
@@ -385,22 +399,69 @@ def test_corrupted_figure_and_uncroppable_jpeg_route_to_confirmation() -> None:
         device="Android",
         captured_at=NOW,
     )
-    paper = service.upload_page(
-        owner_id=STUDENT_A,
-        paper_id=paper.paper_id,
-        page_number=1,
-        origin=CaptureOrigin.GALLERY,
-        content_type="image/jpeg",
-        body=_synthetic_jpeg(),
-    )
-    recognized = service.recognize_paper(owner_id=STUDENT_A, paper_id=paper.paper_id)
-    cand = recognized.candidates[0]
+    for page_num, media_type, img_bytes in (
+        (1, "image/jpeg", jpeg_bytes),
+        (2, "image/webp", webp_bytes),
+    ):
+        paper = service.upload_page(
+            owner_id=STUDENT_A,
+            paper_id=paper.paper_id,
+            page_number=page_num,
+            origin=CaptureOrigin.GALLERY,
+            content_type=media_type,
+            body=img_bytes,
+        )
+    cand = service.recognize_paper(owner_id=STUDENT_A, paper_id=paper.paper_id).candidates[0]
     assert cand.review_state is CandidateReviewState.NEEDS_REVIEW
     assert "corrupted_figure" in cand.review_reasons
-    assert "figure_crop_unavailable" in cand.review_reasons
-    assert cand.figures[0].status is FigureStatus.CORRUPTED
-    assert cand.figures[1].status is FigureStatus.MISSING_CROP
-    assert cand.figure_asset_keys == ()
+    assert "figure_crop_unavailable" not in cand.review_reasons
+    assert [f.status for f in cand.figures] == [
+        FigureStatus.CORRUPTED,
+        FigureStatus.OK,
+        FigureStatus.OK,
+    ]
+    assert [str(r.asset_key).rsplit(".", 1)[-1] for r in cand.figure_asset_keys] == ["jpg", "webp"]
+    for ref in cand.figure_asset_keys:
+        stored = assets.get_object(ref)
+        assert stored is not None
+        dims = PillowImageAdapter().inspect(stored[0], stored[1])
+        assert dims.width > 0 and dims.height > 0
+
+    # When cropping fails (e.g. output exceeds max_output_bytes), candidate still routes to review.
+    tight_service, _ = _build_service(
+        ModelGateway(provider=FakeModelProvider(responses=[payload])),
+        image_adapter=PillowImageAdapter(ImageProcessingBounds(max_output_bytes=16)),
+    )
+    paper2 = tight_service.create_paper(
+        owner_id=STUDENT_A,
+        source=PaperSource.EXAM,
+        marking_status=PaperMarkingStatus.MARKED,
+        device="Android",
+        captured_at=NOW,
+    )
+    for page_num, media_type, img_bytes in (
+        (1, "image/jpeg", jpeg_bytes),
+        (2, "image/webp", webp_bytes),
+    ):
+        paper2 = tight_service.upload_page(
+            owner_id=STUDENT_A,
+            paper_id=paper2.paper_id,
+            page_number=page_num,
+            origin=CaptureOrigin.GALLERY,
+            content_type=media_type,
+            body=img_bytes,
+        )
+    cand2 = tight_service.recognize_paper(owner_id=STUDENT_A, paper_id=paper2.paper_id).candidates[
+        0
+    ]
+    assert cand2.review_state is CandidateReviewState.NEEDS_REVIEW
+    assert {"corrupted_figure", "figure_crop_unavailable"}.issubset(cand2.review_reasons)
+    assert [f.status for f in cand2.figures] == [
+        FigureStatus.CORRUPTED,
+        FigureStatus.MISSING_CROP,
+        FigureStatus.MISSING_CROP,
+    ]
+    assert cand2.figure_asset_keys == ()
 
 
 def test_multimodal_cost_cap_blocks_provider_call() -> None:

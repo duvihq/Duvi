@@ -29,8 +29,11 @@ class PlanScreen extends ConsumerWidget {
                 const SectionHeading(Zh.today, style: title),
                 gap16,
                 if (!split) ...[Budget(day), gap16],
-                PlanCard(day),
-                if (day.previous != null) ...[gap16, Changes(day)],
+                if (day.hasPlanEvidence) ...[
+                  PlanCard(day),
+                  if (day.previous != null) ...[gap16, Changes(day)],
+                ] else
+                  const Text(Zh.noHistory, style: body),
               ],
             ),
             side: Column(
@@ -59,29 +62,30 @@ class _Week extends StatelessWidget {
           const SectionHeading(Zh.future, style: strong),
           gap8,
           const Text(Zh.forecast, style: caption),
-          for (final (i, items) in day.week.indexed) ...[
-            gap16,
-            Wrap(
-              spacing: 16,
-              children: [
-                Text(
-                  Zh.date(DateTime(today.year, today.month, today.day + i)),
-                  style: body,
-                ),
-                Text(
-                  items.isEmpty ? Zh.free : Zh.duration(total(items)),
-                  style: strong,
-                ),
-              ],
-            ),
-            if (items.isNotEmpty)
-              Text(
-                items
-                    .map((a) => '${Zh.name(a)} · ${Zh.duration(a.minutes)}')
-                    .join('\n'),
-                style: caption,
+          if (day.hasPlanEvidence)
+            for (final (i, items) in day.week.indexed) ...[
+              gap16,
+              Wrap(
+                spacing: 16,
+                children: [
+                  Text(
+                    Zh.date(DateTime(today.year, today.month, today.day + i)),
+                    style: body,
+                  ),
+                  Text(
+                    items.isEmpty ? Zh.free : Zh.duration(total(items)),
+                    style: strong,
+                  ),
+                ],
               ),
-          ],
+              if (items.isNotEmpty)
+                Text(
+                  items
+                      .map((a) => '${Zh.name(a)} · ${Zh.duration(a.minutes)}')
+                      .join('\n'),
+                  style: caption,
+                ),
+            ],
         ],
       ),
     );
@@ -201,9 +205,16 @@ class _BudgetChipState extends State<_BudgetChip> {
       final side = state.states.contains(WidgetState.focused)
           ? focusSide
           : BorderSide(color: muted, width: selected ? 2 : 1);
-      return Container(
+      final reduce = MediaQuery.disableAnimationsOf(context);
+      return AnimatedContainer(
+        key: ValueKey(reduce),
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14 - side.width,
+          vertical: 8 - side.width,
+        ),
         decoration: ShapeDecoration(
           color: selected ? mint : Colors.white,
           shape: RoundedRectangleBorder(
@@ -211,7 +222,13 @@ class _BudgetChipState extends State<_BudgetChip> {
             side: side,
           ),
         ),
-        child: Text(Zh.duration(widget.minutes), style: caption),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            Zh.duration(widget.minutes),
+            style: caption.copyWith(color: selected ? ink : muted),
+          ),
+        ),
       );
     },
   );
@@ -229,21 +246,26 @@ class PlanCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            children: [
-              SectionHeading(
-                compact ? Zh.today : Zh.remaining(day),
-                level: compact ? 2 : 3,
-              ),
-              if (compact)
-                TextButton(
-                  onPressed: () => context.push('/plan'),
-                  child: const Text('${Zh.viewPlan}  ›'),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                SectionHeading(
+                  compact ? Zh.today : Zh.remaining(day),
+                  level: compact ? 2 : 3,
                 ),
-            ],
+                if (compact)
+                  TextButton(
+                    onPressed: () => context.push('/plan'),
+                    child: const Text('${Zh.viewPlan}  ›'),
+                  )
+                else
+                  Text(Zh.dailyBudget(day.budget), style: caption),
+              ],
+            ),
           ),
           if (compact)
             Text(Zh.summary(total(tasks), tasks.length), style: caption),
