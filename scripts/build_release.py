@@ -11,6 +11,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "apps" / "client"
@@ -31,6 +32,62 @@ DESKTOP_BUNDLES = {
     "linux": ("release/bundle", "gztar"),
     "windows": ("runner/Release", "zip"),
 }
+_RELEASE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-beta)?")
+
+
+class ReleaseVersion(NamedTuple):
+    candidate: str
+    native: str
+
+
+def parse_release_version(version):
+    """Split a release label into the candidate name and Flutter's build name.
+
+    Candidate file names and checksums keep a `-beta` suffix. Flutter keeps
+    only digits and dots in the Apple build name, so a dotted prerelease such
+    as `beta.1` becomes a fourth segment and App Store validation rejects it.
+    The embedded build name stays MAJOR.MINOR.PATCH, and the build number
+    stays a positive integer for Android versionCode, CFBundleVersion, and
+    the Windows file version.
+    """
+    if not _RELEASE_VERSION.fullmatch(version):
+        raise ValueError("--version must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta")
+    native = version.removesuffix("-beta")
+    return ReleaseVersion(version, native)
+
+
+def flutter_version_args(release, build_number):
+    return ["--build-name", release.native, "--build-number", build_number]
+
+
+def pubspec_version(release, build_number):
+    return f"{release.native}+{build_number}"
+
+
+def flutter_build_command(flutter, target, release, build_number):
+    command = [
+        flutter,
+        "build",
+        "apk" if target == "android" else target,
+        "--release",
+        *flutter_version_args(release, build_number),
+    ]
+    if target == "web":
+        command.append("--no-web-resources-cdn")
+    if target == "ios":
+        command.append("--no-codesign")
+    return command
+
+
+def candidate_filename(version, target, arch=None):
+    if target in DESKTOP_BUNDLES:
+        if arch not in ("x64", "arm64"):
+            raise ValueError(f"Expected x64 or arm64 for {target}, got {arch}")
+        extension = ".tar.gz" if DESKTOP_BUNDLES[target][1] == "gztar" else ".zip"
+        return f"duvi-{version}-{target}-{arch}{extension}"
+    if arch is not None:
+        raise ValueError(f"{target} candidates do not include an architecture")
+    return f"duvi-{version}-{OUTPUT_SUFFIXES[target]}"
 
 
 def replace(path, pattern, replacement):
@@ -226,10 +283,14 @@ def pack(stage, target, output, version):
         if len(bundles) != 1:
             raise ValueError(f"Expected one x64 or arm64 {target} release bundle, got {bundles}")
         arch, contents = next(iter(bundles.items()))
-        base = output / f"duvi-{version}-{target}-{arch}"
-        return Path(shutil.make_archive(str(base), archive_format, contents))
+        filename = candidate_filename(version, target, arch)
+        archive_base = output / filename.removesuffix(".tar.gz").removesuffix(".zip")
+        archived = Path(shutil.make_archive(str(archive_base), archive_format, contents))
+        if archived.name != filename:
+            raise ValueError(f"Archive name {archived.name} did not match {filename}")
+        return archived
 
-    destination = output / f"duvi-{version}-{OUTPUT_SUFFIXES[target]}"
+    destination = output / candidate_filename(version, target)
     if target == "android":
         apk = build / "app/outputs/flutter-apk/app-release.apk"
         require_unsigned_apk(apk)
@@ -248,7 +309,7 @@ def pack(stage, target, output, version):
     return destination
 
 
-def build_release(stage, target, flutter, output, version):
+def build_release(stage, target, flutter, output, release, build_number):
     if not (stage / target).is_dir():
         run(
             [
@@ -267,19 +328,15 @@ def build_release(stage, target, flutter, output, version):
     configure_runner(stage, target)
     apply_icons(stage, target)
 
-    command = [flutter, "build", "apk" if target == "android" else target, "--release"]
+    command = flutter_build_command(flutter, target, release, build_number)
     env = os.environ.copy()
-    if target == "web":
-        command.append("--no-web-resources-cdn")
-    if target == "ios":
-        command.append("--no-codesign")
     if target == "macos":
         # Flutter forwards FLUTTER_XCODE_* as xcodebuild settings.
         env.update(
             FLUTTER_XCODE_CODE_SIGNING_ALLOWED="NO", FLUTTER_XCODE_CODE_SIGNING_REQUIRED="NO"
         )
     run(command, stage, env)
-    return pack(stage, target, output, version)
+    return pack(stage, target, output, release.candidate)
 
 
 def write_candidates(packages, output):
@@ -315,12 +372,18 @@ def main():
         "install Pillow to resize branding assets.",
     )
     parser.add_argument("--target", choices=(*TARGETS, "all"), required=True)
-    parser.add_argument("--version", default="0.1.0")
+    parser.add_argument(
+        "--version",
+        default="0.1.0",
+        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.1.0)",
+    )
     parser.add_argument("--build-number", default="1")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist/releases")
     args = parser.parse_args()
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", args.version):
-        parser.error("--version must use MAJOR.MINOR.PATCH")
+    try:
+        release = parse_release_version(args.version)
+    except ValueError as error:
+        parser.error(str(error))
     if not re.fullmatch(r"[1-9][0-9]*", args.build_number):
         parser.error("--build-number must be a positive integer")
 
@@ -357,8 +420,15 @@ def main():
             ),
         )
         pubspec = stage / "pubspec.yaml"
-        replace(pubspec, r"^version:[^\n]*", f"version: {args.version}+{args.build_number}")
-        packages = [build_release(stage, target, flutter, temp, args.version) for target in targets]
+        replace(
+            pubspec,
+            r"^version:[^\n]*",
+            f"version: {pubspec_version(release, args.build_number)}",
+        )
+        packages = [
+            build_release(stage, target, flutter, temp, release, args.build_number)
+            for target in targets
+        ]
         write_candidates(packages, output)
 
 

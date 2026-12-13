@@ -53,3 +53,20 @@ Every workflow under `.github/workflows/` must satisfy:
   justification, or loosening lint/type rules; fix the root cause.
 - Dependency bumps go through [Dependabot](../.github/dependabot.yml) with a
   7-day release cooldown.
+
+## 4. Unsigned release candidates
+
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) builds
+unsigned candidates through [`scripts/build-release.sh`](../scripts/build-release.sh).
+Top-level permissions stay empty, and the build job has `contents: read` only.
+
+Versions are `MAJOR.MINOR.PATCH` for a stable candidate and
+`MAJOR.MINOR.PATCH-beta` for a beta candidate. Candidate file names and
+`SHA256SUMS.txt` include the beta label. Flutter receives the numeric
+`MAJOR.MINOR.PATCH` as the build name and a positive integer build number,
+so the Apple, Windows, and Android version fields stay valid.
+
+A pull request that changes the workflow or the build script packages
+`0.1.0-beta`. A manual run uses the version and build number inputs
+(default stable `0.1.0` and build `1`). A `v*` tag uses the tag name with
+the leading `v` removed, which accepts both `v0.1.0` and `v0.1.0-beta`.
