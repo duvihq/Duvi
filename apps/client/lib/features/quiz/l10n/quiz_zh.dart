@@ -5,6 +5,9 @@ abstract final class QuizZh {
   static const title = '把会的方法，\n再用一次。';
   static const intro = '从角平分线到平面向量，用五道小题检验关键步骤。不是比快，是看清哪里真正会了。';
   static const scope = '本次复测范围';
+  static const firstPair = '第 1–2 题';
+  static const lastThree = '第 3–5 题';
+  static const supportLabel = '作答提示 · 全部 5 题适用';
   static const bisector = '角平分线';
   static const vectors = '平面向量';
   static const bisectorDetail = '比例关系 · 线段长度';

@@ -242,7 +242,7 @@ class _QuizScreenState extends State<QuizScreen> {
       children: [
         QuizHeading(QuizZh.scope),
         SizedBox(height: 24),
-        Text('01—02', style: TextStyle(color: quizMuted)),
+        Text(QuizZh.firstPair, style: TextStyle(color: quizMuted)),
         SizedBox(height: 8),
         QuizHeading(QuizZh.bisector),
         SizedBox(height: 8),
@@ -250,7 +250,7 @@ class _QuizScreenState extends State<QuizScreen> {
         SizedBox(height: 24),
         Divider(),
         SizedBox(height: 24),
-        Text('03—05', style: TextStyle(color: quizMuted)),
+        Text(QuizZh.lastThree, style: TextStyle(color: quizMuted)),
         SizedBox(height: 8),
         QuizHeading(QuizZh.vectors),
         SizedBox(height: 8),

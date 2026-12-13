@@ -254,7 +254,7 @@ class QuizSupport extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('01—05', style: TextStyle(color: quizMuted, letterSpacing: 2)),
+        Text(QuizZh.supportLabel, style: TextStyle(color: quizMuted)),
         SizedBox(height: 24),
         QuizHeading(QuizZh.supportTitle),
         SizedBox(height: 12),

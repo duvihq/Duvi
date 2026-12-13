@@ -10,6 +10,8 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
   static const bisectorNode = 'math.geometry.angle_bisector';
   static const vectorNode = 'math.vectors.operations';
 
+  String _term(String value) => value.replaceAll(' ', '\u00a0');
+
   @override
   List<QuizQuestion> questions(int sequence) {
     if (sequence < 0) throw ArgumentError.value(sequence, 'sequence');
@@ -23,7 +25,7 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
         topic: '角平分线',
         prompt:
             '在 △ABC 中，AD 平分 ∠BAC，D 在 BC 上。'
-            '已知 AB = $n，AC = ${n + 1}，BD : DC 是多少？',
+            '已知 ${_term('AB = $n')}，${_term('AC = ${n + 1}')}，${_term('BD : DC')} 是多少？',
         criteria: [
           QuizCriterion(
             id: 'ratio',
@@ -44,8 +46,8 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
         nodeId: bisectorNode,
         topic: '角平分线',
         prompt:
-            '在 △ABC 中，AD 为内角平分线，AB = $n，'
-            'AC = ${n + 1}，BC = ${n + .5}。求 BD 的长度。',
+            '在 △ABC 中，AD 为内角平分线，${_term('AB = $n')}，'
+            '${_term('AC = ${n + 1}')}，${_term('BC = ${n + .5}')}。求 BD 的长度。',
         criteria: [
           QuizCriterion(
             id: 'parts',
@@ -67,7 +69,8 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
         id: 'vector-subtraction-$sequence',
         nodeId: vectorNode,
         topic: '平面向量',
-        prompt: '已知向量 a = ($n, 1)，b = (1, 3)。a − b 等于什么？',
+        prompt:
+            '已知向量 ${_term('a = ($n, 1)')}，${_term('b = (1, 3)')}。${_term('a − b')} 等于什么？',
         criteria: [
           QuizCriterion(
             id: 'difference',
@@ -87,7 +90,8 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
         id: 'vector-dot-$sequence',
         nodeId: vectorNode,
         topic: '平面向量',
-        prompt: '已知向量 a = ($n, 1)，b = (1, −$n)。先求数量积，再判断两向量是否垂直。',
+        prompt:
+            '已知向量 ${_term('a = ($n, 1)')}，${_term('b = (1, −$n)')}。先求数量积，再判断两向量是否垂直。',
         criteria: [
           QuizCriterion(
             id: 'dot',
@@ -111,7 +115,7 @@ class DemoQuizQuestionSource implements QuizQuestionSource {
         nodeId: vectorNode,
         topic: '平面向量',
         prompt:
-            '已知 a = ($n, 1)，b = (2, ${n - 2})，令 w = a + b。'
+            '已知 ${_term('a = ($n, 1)')}，${_term('b = (2, ${n - 2})')}，令 ${_term('w = a + b')}。'
             '写出 w 的坐标，并求 |w|²。最后一步按你写出的坐标给方法分。',
         criteria: [
           QuizCriterion(

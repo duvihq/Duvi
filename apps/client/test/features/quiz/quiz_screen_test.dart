@@ -230,6 +230,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await activate(tester, QuizZh.start);
+      expect(find.textContaining('AC\u00a0=\u00a03'), findsOneWidget);
+      expect(find.text(QuizZh.supportLabel), findsOneWidget);
       await activate(tester, '2 : 3');
       await activate(tester, QuizZh.submit);
       await activate(tester, QuizZh.next);
