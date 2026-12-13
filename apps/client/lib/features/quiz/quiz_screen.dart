@@ -227,7 +227,10 @@ class _QuizScreenState extends State<QuizScreen> {
       ),
       const SizedBox(height: 12),
       TextButton(
-        onPressed: () => context.push('/history'),
+        onPressed: () async {
+          await context.push('/history');
+          if (mounted && _state is QuizIntro) await _load();
+        },
         child: const Text(QuizZh.history),
       ),
     ],
