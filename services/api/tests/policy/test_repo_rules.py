@@ -9,6 +9,7 @@ REPO_ROOT = Path(__file__).resolve().parents[4]
 API_SRC = REPO_ROOT / "services" / "api" / "src" / "duvi_api"
 MAX_AGENTS_LINES = 150
 MAX_SOURCE_LINES = 500
+ALLOWED_ENV_EXAMPLE_DEFAULTS = {"APP_ENV": "development"}
 FORBIDDEN_DOMAIN_IMPORTS = {
     "fastapi",
     "pydantic",
@@ -81,6 +82,63 @@ def test_application_layer_imports_no_infrastructure_or_interfaces() -> None:
             if mod.startswith(("duvi_api.infrastructure", "duvi_api.interfaces")):
                 violations.append(f"{path.name} imports outer layer '{mod}'")
     assert not violations, f"Application boundary violations: {violations}"
+
+
+def test_no_empty_or_bare_except_in_backend_src() -> None:
+    violations: list[str] = []
+    for path in API_SRC.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ExceptHandler):
+                continue
+            rel = path.relative_to(REPO_ROOT)
+            if node.type is None:
+                violations.append(f"{rel}:{node.lineno} uses bare except")
+            if len(node.body) == 1 and isinstance(node.body[0], ast.Pass):
+                violations.append(f"{rel}:{node.lineno} swallows exception with pass")
+            if (
+                len(node.body) == 1
+                and isinstance(node.body[0], ast.Expr)
+                and isinstance(node.body[0].value, ast.Constant)
+                and node.body[0].value.value is Ellipsis
+            ):
+                violations.append(f"{rel}:{node.lineno} swallows exception with ellipsis")
+    assert not violations, f"Silent exception handling violations: {violations}"
+
+
+def test_no_shell_injection_or_dynamic_eval_in_backend_src() -> None:
+    violations: list[str] = []
+    for path in API_SRC.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        rel = path.relative_to(REPO_ROOT)
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            if isinstance(node.func, ast.Name) and node.func.id in {"eval", "exec"}:
+                violations.append(f"{rel}:{node.lineno} calls {node.func.id}()")
+            if isinstance(node.func, ast.Attribute) and node.func.attr in {"system", "popen"}:
+                violations.append(f"{rel}:{node.lineno} calls .{node.func.attr}()")
+            for kw in node.keywords:
+                if (
+                    kw.arg == "shell"
+                    and isinstance(kw.value, ast.Constant)
+                    and kw.value.value is True
+                ):
+                    violations.append(f"{rel}:{node.lineno} passes shell=True")
+    assert not violations, f"Unsafe execution violations: {violations}"
+
+
+def test_env_example_contains_placeholders_only() -> None:
+    env_example = REPO_ROOT / ".env.example"
+    violations: list[str] = []
+    for lineno, raw in enumerate(env_example.read_text(encoding="utf-8").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        if value and ALLOWED_ENV_EXAMPLE_DEFAULTS.get(key) != value:
+            violations.append(f".env.example:{lineno} has non-empty value for {key}")
+    assert not violations, f".env.example placeholder violations: {violations}"
 
 
 def test_markdown_relative_links_exist_and_no_cjk_in_docs() -> None:

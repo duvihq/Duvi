@@ -10,7 +10,10 @@ targeted course recommendations, and edge-cached media delivery.
 ```text
 .
 ├── AGENTS.md                   # Universal rules for humans and coding agents
+├── CLAUDE.md                   # Delegates to AGENTS.md + lean agent run habits
 ├── CONTRIBUTING.md             # Contributor workflow and review standards
+├── GLOSSARY.md                 # Canonical domain vocabulary
+├── SECURITY.md                 # Security boundaries and disclosure policy
 ├── apps/
 │   └── client/                 # Flutter (Dart 3) client: sealed state machines, Riverpod, go_router
 ├── services/
@@ -19,10 +22,13 @@ targeted course recommendations, and edge-cached media delivery.
 │   └── contracts/              # Canonical OpenAPI contract exported from services/api
 ├── knowledge/
 │   └── wiki/                   # Versioned LM Wiki concept cards linked by Knowledge Node IDs
+├── evals/                      # Golden evaluation set standards for prompts, rubrics, and RAG
 ├── infra/
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
 ├── scripts/
+│   ├── check_commits.py        # Conventional Commits validator for CI and local checks
 │   ├── export_openapi.py       # Regenerates packages/contracts/openapi.json
+│   ├── fails-without.sh        # Proves a regression test fails against base before the fix
 │   └── verify.sh               # Unified verification entrypoint
 └── docs/
     ├── architecture.md         # System boundaries and dependency rules
@@ -77,8 +83,11 @@ flutter test
 ## Documentation
 
 - [AGENTS.md](AGENTS.md) — Core repository rules and commit conventions
+- [GLOSSARY.md](GLOSSARY.md) — Canonical domain terms and anti-synonyms
 - [CONTRIBUTING.md](CONTRIBUTING.md) — Pull request, review, and commit guide
+- [SECURITY.md](SECURITY.md) — Security invariants and disclosure policy
 - [docs/architecture.md](docs/architecture.md) — Architecture blueprint and module boundaries
 - [docs/engineering.md](docs/engineering.md) — Detailed engineering standards
+- [evals/README.md](evals/README.md) — Golden evaluation suite principles
 - [docs/adr/README.md](docs/adr/README.md) — Architecture Decision Records
 - [docs/agents/pitfalls.md](docs/agents/pitfalls.md) — Recorded project pitfalls
