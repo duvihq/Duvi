@@ -22,6 +22,7 @@ FORBIDDEN_DOMAIN_IMPORTS = {
     "openai",
     "anthropic",
     "uvicorn",
+    "PIL",
 }
 
 

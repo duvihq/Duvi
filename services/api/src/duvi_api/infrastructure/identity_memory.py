@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime
 from threading import Lock
 
-from duvi_api.application.identity_ports import IdentityRecords
+from duvi_api.application.identity_ports import IdentityRecords, RemovedStudent
 from duvi_api.domain.student_identity import StudentIdentity
 
 
@@ -40,9 +40,12 @@ class InMemoryIdentityStore:
     def delete(self, subject: str) -> None:
         del self._records[subject]
 
-    def expire(self, inactive_since: datetime, now: datetime) -> None:
+    def expire(self, inactive_since: datetime, now: datetime) -> tuple[RemovedStudent, ...]:
+        removed: list[RemovedStudent] = []
         for subject, record in tuple(self._records.items()):
             if record.updated_at <= inactive_since:
                 self.delete(subject)
+                removed.append(RemovedStudent(subject, record.enrollment_id))
             elif record.invitation and record.invitation.expires_at <= now:
                 self.save(replace(record, invitation=None))
+        return tuple(removed)

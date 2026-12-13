@@ -7,7 +7,12 @@ from hashlib import sha256
 from secrets import token_urlsafe
 from uuid import uuid4
 
-from duvi_api.application.identity_ports import IdentityRecords, IdentityStore
+from duvi_api.application.identity_ports import (
+    IdentityRecords,
+    IdentityStore,
+    RemovedStudent,
+    StudentRemovalListener,
+)
 from duvi_api.domain.student_identity import (
     ConsentDecision,
     ConsentRecord,
@@ -81,18 +86,27 @@ def _matching_binding(
 
 class StudentIdentityService:
     def __init__(
-        self, store: IdentityStore, policy: IdentityPolicy, now: Callable[[], datetime] = _utc_now
+        self,
+        store: IdentityStore,
+        policy: IdentityPolicy,
+        now: Callable[[], datetime] = _utc_now,
+        *,
+        removal_listener: StudentRemovalListener | None = None,
     ) -> None:
         self._store = store
         self.policy = policy
         self.now = now
+        self._removal_listener = removal_listener
 
     @contextmanager
     def _transaction(self) -> Generator[tuple[IdentityRecords, datetime]]:
+        expired: tuple[RemovedStudent, ...] = ()
         with self._store.transaction() as records:
             now = self.now()
-            records.expire(now - timedelta(days=self.policy.inactive_identity_days), now)
+            expired = records.expire(now - timedelta(days=self.policy.inactive_identity_days), now)
             yield records, now
+        if expired and self._removal_listener is not None:
+            self._removal_listener.on_students_removed(expired)
 
     def expire(self) -> None:
         with self._transaction():
@@ -110,7 +124,13 @@ class StudentIdentityService:
                 raise IdentityError(IdentityFailure.BIRTHDATE_REQUIRED)
             existing = records.get(principal.subject)
             if existing is None:
-                student = StudentIdentity(principal.subject, display_name, principal.birthdate, now)
+                student = StudentIdentity(
+                    principal.subject,
+                    display_name,
+                    principal.birthdate,
+                    now,
+                    enrollment_id=str(uuid4()),
+                )
             else:
                 student = replace(
                     existing,
@@ -239,7 +259,12 @@ class StudentIdentityService:
 
     def delete_profile(self, principal: Principal) -> datetime:
         require_role(principal, IdentityRole.STUDENT)
+        removed: tuple[RemovedStudent, ...] = ()
         with self._transaction() as (records, now):
-            if records.get(principal.subject) is not None:
+            existing = records.get(principal.subject)
+            if existing is not None:
                 records.delete(principal.subject)
-            return now
+                removed = (RemovedStudent(principal.subject, existing.enrollment_id),)
+        if removed and self._removal_listener is not None:
+            self._removal_listener.on_students_removed(removed)
+        return now

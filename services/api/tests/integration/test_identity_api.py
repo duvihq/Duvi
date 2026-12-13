@@ -15,6 +15,10 @@ from jwt.algorithms import RSAAlgorithm
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.identity_memory import InMemoryIdentityStore
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
+from duvi_api.infrastructure.paper_storage import (
+    InMemoryPaperCaptureStore,
+    InMemoryPrivateAssetStore,
+)
 from duvi_api.interfaces.http.app import create_app
 
 ISSUER = "https://auth.example.org/realms/duvi"
@@ -65,6 +69,8 @@ def identity_api(
         Settings(duvi_content_db=tmp_path / "console.sqlite3"),
         identity_store=InMemoryIdentityStore(),
         identity_verifier=KeycloakTokenVerifier(ISSUER, AUDIENCE, jwks=jwks),
+        paper_store=InMemoryPaperCaptureStore(),
+        paper_assets=InMemoryPrivateAssetStore(),
     )
     with TestClient(app) as client:
         yield client, Tokens(key)
