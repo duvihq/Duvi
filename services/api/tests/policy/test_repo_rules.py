@@ -171,3 +171,42 @@ def test_openapi_contract_matches_live_app() -> None:
     committed = json.loads(contract_path.read_text(encoding="utf-8"))
     live = create_app().openapi()
     assert committed == live, "packages/contracts/openapi.json is out of date; re-run export script"
+
+
+def test_github_workflows_enforce_security_and_timeout_invariants() -> None:
+    workflows_dir = REPO_ROOT / ".github" / "workflows"
+    workflow_files = sorted(workflows_dir.glob("*.yml"))
+    assert workflow_files, "Expected at least one workflow under .github/workflows/"
+
+    violations: list[str] = []
+    for wf in workflow_files:
+        text = wf.read_text(encoding="utf-8")
+        rel = wf.relative_to(REPO_ROOT)
+        if not re.search(r"^permissions:\s*\{\}\s*$", text, re.MULTILINE):
+            violations.append(f"{rel} must set top-level 'permissions: {{}}'")
+        if not re.search(r"^concurrency:\s*$", text, re.MULTILINE):
+            violations.append(f"{rel} must configure top-level 'concurrency:'")
+
+        checkout_count = len(re.findall(r"uses:\s*actions/checkout@", text))
+        no_persist_count = len(re.findall(r"persist-credentials:\s*false", text))
+        if no_persist_count < checkout_count:
+            violations.append(
+                f"{rel} has {checkout_count} checkout steps but only "
+                f"{no_persist_count} with 'persist-credentials: false'"
+            )
+
+        jobs_match = re.search(r"^jobs:\s*\n", text, re.MULTILINE)
+        if jobs_match is None:
+            violations.append(f"{rel} is missing a top-level 'jobs:' section")
+            continue
+        jobs_section = text[jobs_match.end() :]
+        job_headers = re.findall(r"^  [a-zA-Z0-9_-]+:\s*$", jobs_section, re.MULTILINE)
+        timeout_count = len(
+            re.findall(r"^    timeout-minutes:\s*\d+\s*$", jobs_section, re.MULTILINE)
+        )
+        if timeout_count < len(job_headers):
+            violations.append(
+                f"{rel} defines {len(job_headers)} jobs but only "
+                f"{timeout_count} specify 'timeout-minutes'"
+            )
+    assert not violations, f"Workflow policy violations: {violations}"

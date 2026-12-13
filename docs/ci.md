@@ -1,0 +1,48 @@
+# CI & Branch Protection Rules
+
+Continuous Integration rules for **Duvi**. Automated checks are the primary
+enforcement layer for repository hygiene, code quality, architectural
+boundaries, and security invariants.
+
+## 1. Required Checks on `main`
+
+Configure GitHub branch protection / rulesets on `main` to require pull
+requests and all of the following status checks before merge:
+
+| Check name | Scope | What it enforces |
+| --- | --- | --- |
+| `Backend & Policy Checks` | `services/api`, `scripts/`, `docs/`, `packages/contracts/` | `ruff format --check`, `ruff check`, `pyright` (strict), `pytest` (unit + integration + AST/doc/OpenAPI/workflow policy tests), `shellcheck scripts/*.sh` |
+| `Flutter Client Checks` | `apps/client` | `flutter pub get`, `flutter analyze --fatal-infos --fatal-warnings`, `flutter test` |
+| `Conventional Commits` | Pull requests | Every PR commit subject and the PR title conform to Conventional Commits (`scripts/check_commits.py`) |
+
+## 2. Workflow Invariants (Enforced by Policy Tests)
+
+Every workflow under `.github/workflows/` must satisfy:
+
+1. **Least-privilege permissions.** Set `permissions: {}` at workflow top
+   level and grant only the minimum required scopes per job (typically
+   `contents: read`).
+2. **No persisted checkout tokens.** Every `actions/checkout` step sets
+   `persist-credentials: false`.
+3. **Bounded execution.** Every job sets an explicit `timeout-minutes` ceiling
+   (10 minutes for backend/commits, 15 minutes for Flutter).
+4. **Smart concurrency.** Workflow runs share group
+   `${{ github.workflow }}-${{ github.ref }}` with
+   `cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}` so superseded
+   PR pushes cancel immediately while every commit on `main` completes.
+5. **Frozen installs.** Lockfiles (`services/api/uv.lock`) are installed with
+   `--frozen` in CI to guarantee reproducible builds.
+6. **Hermetic PR checks.** PR CI never calls live LLMs, external cloud
+   storage, or production databases. Live model evaluations belong in manual
+   or scheduled workflows with explicit spend caps ([evals/README.md](../evals/README.md)).
+
+## 3. Merge & Branch Hygiene
+
+- Branch from an up-to-date `main` using `<type>/<short-kebab-description>`.
+- Prefer **rebase merge** or **squash merge** so `main` history stays linear
+  and every commit follows Conventional Commits.
+- Enable **automatically delete head branches** after merge.
+- Never silence a failing check by skipping tests, raising timeouts without
+  justification, or loosening lint/type rules; fix the root cause.
+- Dependency bumps go through [Dependabot](../.github/dependabot.yml) with a
+  7-day release cooldown.

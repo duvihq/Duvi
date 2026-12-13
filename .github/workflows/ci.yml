@@ -7,11 +7,16 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   commits:
     name: Conventional Commits
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -30,6 +35,7 @@ jobs:
   backend-and-policy:
     name: Backend & Policy Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -53,10 +59,13 @@ jobs:
       - name: Pytest (unit, integration, policy)
         working-directory: services/api
         run: uv run pytest
+      - name: ShellCheck repository scripts
+        run: shellcheck scripts/*.sh
 
   flutter-client:
     name: Flutter Client Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:

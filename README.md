@@ -88,6 +88,7 @@ flutter test
 - [SECURITY.md](SECURITY.md) — Security invariants and disclosure policy
 - [docs/architecture.md](docs/architecture.md) — Architecture blueprint and module boundaries
 - [docs/engineering.md](docs/engineering.md) — Detailed engineering standards
+- [docs/ci.md](docs/ci.md) — CI checks, workflow invariants, and branch protection rules
 - [evals/README.md](evals/README.md) — Golden evaluation suite principles
 - [docs/adr/README.md](docs/adr/README.md) — Architecture Decision Records
 - [docs/agents/pitfalls.md](docs/agents/pitfalls.md) — Recorded project pitfalls

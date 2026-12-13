@@ -37,6 +37,7 @@ The only exceptions are inherently non-English user-facing content:
 | system boundaries, modules, data flow, storage, or retrieval | [docs/architecture.md](docs/architecture.md) |
 | interfaces, state machines, error handling, AI boundaries, or testing | [docs/engineering.md](docs/engineering.md) |
 | prompts, rubrics, or retrieval quality | [evals/README.md](evals/README.md) |
+| CI workflows, required checks, or branch protection | [docs/ci.md](docs/ci.md) |
 | security boundaries or vulnerability handling | [SECURITY.md](SECURITY.md) |
 | why an architectural choice exists before proposing to change it | [docs/adr/README.md](docs/adr/README.md) |
 | anything at all | [docs/agents/pitfalls.md](docs/agents/pitfalls.md) (mistakes already made once) |
