@@ -11,6 +11,7 @@ from duvi_api.application.student_identity import (
     IdentityFailure,
     StudentIdentityService,
 )
+from duvi_api.domain.models import LearnerId
 from duvi_api.domain.student_identity import Principal, StudentIdentity
 from duvi_api.interfaces.http.identity_schemas import (
     ConsentInput,
@@ -43,17 +44,7 @@ def _perform[T](operation: Callable[[], T]) -> T:
         raise HTTPException(status_code=status_code, detail=exc.failure.value) from exc
 
 
-def build_identity_router(
-    service: StudentIdentityService, verifier: IdentityTokenVerifier | None
-) -> APIRouter:
-    router = APIRouter(
-        prefix="/v1/identity",
-        tags=["identity"],
-        responses={
-            401: {"description": "Valid Keycloak access token required"},
-            403: {"description": "The account is not authorized for this action"},
-        },
-    )
+def build_authenticator(verifier: IdentityTokenVerifier | None) -> Callable[..., Principal]:
     bearer = HTTPBearer(auto_error=False, bearerFormat="JWT")
 
     def authenticate(
@@ -69,6 +60,36 @@ def build_identity_router(
             )
         response.headers["Cache-Control"] = "no-store"
         return principal
+
+    return authenticate
+
+
+def build_paper_access(
+    service: StudentIdentityService, verifier: IdentityTokenVerifier | None
+) -> Callable[..., LearnerId]:
+    authenticate = build_authenticator(verifier)
+
+    def require_consent(principal: Annotated[Principal, Depends(authenticate)]) -> LearnerId:
+        student = _perform(lambda: service.profile(principal))
+        if not student.has_current_consent(service.policy, service.now().date()):
+            raise HTTPException(status_code=403, detail="paper_consent_required")
+        return LearnerId(student.subject)
+
+    return require_consent
+
+
+def build_identity_router(
+    service: StudentIdentityService, verifier: IdentityTokenVerifier | None
+) -> APIRouter:
+    router = APIRouter(
+        prefix="/v1/identity",
+        tags=["identity"],
+        responses={
+            401: {"description": "Valid Keycloak access token required"},
+            403: {"description": "The account is not authorized for this action"},
+        },
+    )
+    authenticate = build_authenticator(verifier)
 
     def profile_dto(student: StudentIdentity) -> StudentProfileDto:
         return StudentProfileDto.from_domain(student, service.policy, service.now().date())

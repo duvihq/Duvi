@@ -186,3 +186,34 @@ def test_student_age_threshold_and_own_consent(identity_api: tuple[httpx.Client,
     assert not client.put(
         endpoint, headers=student, json={**payload, "decision": "withdrawn"}
     ).json()["consent_current"]
+
+
+def test_diagnosis_requires_current_student_consent(
+    identity_api: tuple[httpx.Client, Tokens],
+) -> None:
+    client, tokens = identity_api
+    student = tokens.auth(birthdate="2005-01-01")
+    endpoint = "/v1/diagnosis/attempts"
+    body = {
+        "item_id": "item",
+        "question_latex": "x+1=2",
+        "student_step_latex": "x=3",
+        "node_ids": ["algebra"],
+    }
+    assert client.post(endpoint, json=body).status_code == 401
+    guardian = tokens.auth("parent", "guardian")
+    assert client.post(endpoint, headers=guardian, json=body).status_code == 403
+    assert client.post(endpoint, headers=student, json=body).status_code == 404
+    profile = f"{PREFIX}/me"
+    assert client.put(profile, headers=student, json={"display_name": "Mina"}).status_code == 200
+    assert client.post(endpoint, headers=student, json=body).status_code == 403
+    consent = {"version": "1", "decision": "granted"}
+    assert client.put(f"{profile}/consent", headers=student, json=consent).status_code == 200
+    spoof = {**body, "learner_id": "another-student"}
+    assert client.post(endpoint, headers=student, json=spoof).status_code == 422
+    response = client.post(endpoint, headers=student, json=body)
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    consent["decision"] = "withdrawn"
+    assert client.put(f"{profile}/consent", headers=student, json=consent).status_code == 200
+    assert client.post(endpoint, headers=student, json=body).status_code == 403
