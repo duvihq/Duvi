@@ -1,14 +1,11 @@
 import re
+from collections.abc import Iterator
 from html import unescape
 from typing import Literal, NamedTuple
 from xml.etree.ElementTree import tostring
 
 from latex2mathml.converter import Converter
 
-_DELIMITED = re.compile(
-    r"(?<!\\)(?:\$\$([\s\S]+?)(?<!\\)\$\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)"
-    r"|(?<!\$)\$(?!\$)((?:\\[^\n]|[^\\$\n])+)\$(?!\$))"
-)
 _COMMAND = re.compile(r"\\[a-zA-Z]+")
 _MACRO = re.compile(r"\\(?:def|newcommand|newenvironment|DeclareMathOperator)(?![a-zA-Z])")
 _MATH_TAGS = frozenset(
@@ -138,13 +135,51 @@ def _undelimited(source: str, start: int, end: int) -> list[MathPart]:
     return parts
 
 
+def _delimited(source: str) -> Iterator[tuple[int, int, str, str]]:
+    index = 0
+    start = 0
+    body_start = 0
+    closer = ""
+    display = "inline"
+    while index < len(source):
+        if closer:
+            if source.startswith(closer, index):
+                end = index + len(closer)
+                if index > body_start:
+                    yield start, end, source[body_start:index], display
+                closer = ""
+                index = end
+                continue
+            if display == "inline" and source[index] in "\r\n":
+                closer = ""
+        else:
+            opener = source[index : index + 2]
+            if opener == "$$":
+                closer, display = "$$", "block"
+            elif opener == r"\[":
+                closer, display = r"\]", "block"
+            elif opener == r"\(":
+                closer, display = r"\)", "inline"
+            elif source[index] == "$":
+                opener = closer = "$"
+                display = "inline"
+            if closer:
+                start = index
+                body_start = index + len(opener)
+                index = body_start
+                continue
+        if source[index] == "\\" and source[index + 1 : index + 2] in {"\\", "$", "(", "["}:
+            index += 2
+        else:
+            index += 1
+
+
 def render_math(source: str) -> list[MathPart]:
     parts: list[MathPart] = []
     offset = 0
-    for match in _DELIMITED.finditer(source):
-        parts.extend(_undelimited(source, offset, match.start()))
-        formula = next(group for group in match.groups() if group is not None)
-        parts.append(_formula(formula, "block" if match[1] or match[2] else "inline"))
-        offset = match.end()
+    for start, end, formula, display in _delimited(source):
+        parts.extend(_undelimited(source, offset, start))
+        parts.append(_formula(formula, display))
+        offset = end
     parts.extend(_undelimited(source, offset, len(source)))
     return parts

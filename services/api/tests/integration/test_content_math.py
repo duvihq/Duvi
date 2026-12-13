@@ -1,6 +1,7 @@
 from pathlib import Path
 from xml.etree import ElementTree
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Client
@@ -11,6 +12,33 @@ from duvi_api.interfaces.http.content_math import render_math
 
 def _client(app: FastAPI) -> Client:
     return TestClient(app)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected_math", "expected_text"),
+    [
+        (r"$x$$y$", [("inline", "x"), ("inline", "y")], ""),
+        (r"$$x\\$$ then $$y$$", [("block", "x"), ("block", "y")], " then "),
+        (r"\[x\\\] then \(y\)", [("block", "x"), ("inline", "y")], " then "),
+        (r"Price $\$5$ and $x$.", [("inline", "$5"), ("inline", "x")], "Price  and ."),
+        (r"Pay \$5, solve $x$.", [("inline", "x")], r"Pay \$5, solve ."),
+        (r"$$\$5\\$$$x$", [("block", "$5"), ("inline", "x")], ""),
+        ("$$x\ny$$", [("block", "xy")], ""),
+        (r"$x$ \(y\) \[z\]", [("inline", "x"), ("inline", "y"), ("block", "z")], "  "),
+        ("$unfinished\n$x$", [("inline", "x")], "$unfinished\n"),
+    ],
+)
+def test_math_delimiters_are_scanned_in_order(
+    source: str, expected_math: list[tuple[str, str]], expected_text: str
+) -> None:
+    parts = render_math(source)
+    math: list[tuple[str, str]] = []
+    for part in parts:
+        if part.kind == "math":
+            root = ElementTree.fromstring(part.value)
+            math.append((root.attrib["display"], "".join(root.itertext())))
+    assert math == expected_math
+    assert "".join(part.value for part in parts if part.kind == "text") == expected_text
 
 
 def test_escaped_dollars_do_not_shift_inline_math_delimiters() -> None:
