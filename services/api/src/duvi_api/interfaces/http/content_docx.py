@@ -9,13 +9,13 @@ from duvi_api.domain.content_review import ContentError
 from duvi_api.infrastructure.content_docx import MAX_DOCX_BYTES
 from duvi_api.interfaces.http.content_package import Criterion, Package, Question
 
+DOCX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
 
 async def preview_docx(
     request: Request, importer: DocumentImporter, package: str, version: int
 ) -> Package:
-    if request.headers.get("content-type") != (
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    ):
+    if request.headers.get("content-type") != DOCX_MEDIA_TYPE:
         raise ContentError("Choose a DOCX file.")
     source = bytearray()
     async for chunk in request.stream():

@@ -32,7 +32,7 @@ from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.content_docx import WordPaperAdapter
 from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
 from duvi_api.infrastructure.content_store import ContentStore
-from duvi_api.interfaces.http.content_docx import preview_docx
+from duvi_api.interfaces.http.content_docx import DOCX_MEDIA_TYPE, preview_docx
 from duvi_api.interfaces.http.content_identity import ContentIdentity
 from duvi_api.interfaces.http.content_overview import OversightReport, record, triage, weekly
 from duvi_api.interfaces.http.content_package import Line, Package, Prose, Question, Slug, Version
@@ -127,7 +127,15 @@ def create_content_router(
             package.entries(),
         )
 
-    @router.post("/documents/{package}/{version}/preview")
+    @router.post(
+        "/documents/{package}/{version}/preview",
+        openapi_extra={
+            "requestBody": {
+                "required": True,
+                "content": {DOCX_MEDIA_TYPE: {"schema": {"type": "string", "format": "binary"}}},
+            }
+        },
+    )
     async def document_preview(
         request: Request,
         package: Slug,

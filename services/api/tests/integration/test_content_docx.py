@@ -149,6 +149,16 @@ def _client(app: FastAPI) -> Client:
     return TestClient(app)
 
 
+def test_docx_preview_declares_required_binary_body(tmp_path: Path) -> None:
+    schema = create_console_app(tmp_path / "docx.sqlite").openapi()
+    preview = schema["paths"]["/content/documents/{package}/{version}/preview"]["post"]
+    media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    assert preview["requestBody"] == {
+        "required": True,
+        "content": {media_type: {"schema": {"type": "string", "format": "binary"}}},
+    }
+
+
 def test_docx_transcription_follows_json_review_path(
     tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
 ) -> None:
