@@ -1,0 +1,88 @@
+import 'package:duvi_client/core/domain/study_plan.dart';
+import 'package:duvi_client/features/desk/study_controller.dart';
+import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  late ProviderContainer container;
+  late StudyController actions;
+  StudyDay day() => container.read(studyProvider);
+
+  setUp(() {
+    container = ProviderContainer();
+    addTearDown(container.dispose);
+    actions = container.read(studyProvider.notifier);
+  });
+
+  test('complex numbers precede solids in the compulsory sequence', () {
+    expect(Chapter.solids.index + 1, 8);
+    expect(Chapter.statistics.index + 1, 9);
+    expect(Chapter.probability.index + 1, 10);
+  });
+
+  test('a new misconception supersedes a previous perfect retest', () {
+    actions.grade(20, 20);
+    actions.record(Paper(PaperSource.homework, examples()));
+    expect(day().plan.first.minutes, 12);
+    expect(day().completed, isNot(contains(StudyTask.practice)));
+  });
+
+  test('retest gets the next slot before unrelated review or preview', () {
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.adjust(30);
+    expect(day().plan.map((a) => a.task), [
+      StudyTask.repair,
+      StudyTask.practice,
+    ]);
+  });
+
+  test(
+    'the 15 minute forecast queues the retest once and respects time spent',
+    () {
+      actions.record(Paper(PaperSource.homework, examples()));
+      actions.adjust(15);
+      final week = day().week;
+      expect(week.length, 7);
+      expect(week[0].single.minutes, 12);
+      expect(week[1].single.task, StudyTask.practice);
+      expect(week[2].single.task, StudyTask.review);
+      expect(week[3].single.task, StudyTask.preview);
+      actions.complete(StudyTask.repair);
+      expect(day().plan, isEmpty);
+      expect(day().week[1].single.task, StudyTask.practice);
+      actions.complete(StudyTask.review);
+      actions.grade(20, 20);
+      expect(day().week.expand((p) => p).single.task, StudyTask.preview);
+    },
+  );
+
+  test('skipping a prerequisite blocks its retest without completing it', () {
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.skip(StudyTask.repair);
+    expect(day().completed, isEmpty);
+    expect(day().plan.map((a) => a.task), [
+      StudyTask.review,
+      StudyTask.preview,
+    ]);
+    expect(day().week[1].map((a) => a.task), [
+      StudyTask.repair,
+      StudyTask.practice,
+    ]);
+    actions.restore(StudyTask.repair);
+    expect(day().plan.first.task, StudyTask.repair);
+    expect(day().skipped, isEmpty);
+  });
+
+  test('changing progress replaces only the school lesson and its node', () {
+    expect(day().plan.last.lesson, Chapter.complex);
+    actions.complete(StudyTask.review);
+    actions.complete(StudyTask.preview);
+    actions.confirm(Chapter.complex);
+    expect(day().completed, {StudyTask.review});
+    expect(day().plan.last.lesson, Chapter.solids);
+    expect(day().plan.last.nodeId, Chapter.solids.firstNode);
+    actions.confirm(Chapter.probability);
+    expect(day().plan.last.lesson, Chapter.probability);
+  });
+}

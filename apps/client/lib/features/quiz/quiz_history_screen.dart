@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/study_navigation.dart';
 import 'l10n/quiz_zh.dart';
 import 'quiz_history_store.dart';
 import 'quiz_models.dart';
@@ -72,6 +73,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   @override
   Widget build(BuildContext context) => QuizScaffold(
     title: QuizZh.history,
+    bottom: usesBottomBar(context) ? const StudyNavigation(2) : null,
     actions: [TextButton(onPressed: _clear, child: const Text(QuizZh.clear))],
     child: FutureBuilder<List<ScoreRecord>>(
       future: _history,

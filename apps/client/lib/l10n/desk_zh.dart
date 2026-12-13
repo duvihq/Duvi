@@ -24,16 +24,24 @@ abstract final class Zh {
       matched = '已诊断',
       result = '查看诊断',
       school = '课堂同步',
-      sync = '复习本章，预习下一节',
+      sync = '复习本章，预习下一章',
+      finalChapter = '复习必修最后一章',
       sampleTip = '预览模式 · 本机学习',
       change = '调整时间',
       done = '完成',
       empty = '今天的任务已完成',
+      clear = '今天没有待办，看看接下来的安排吧。',
+      skip = '今天跳过',
+      restore = '撤销跳过',
+      free = '暂无任务',
+      forecast = '假设每天按计划完成，只列出已知任务。新的诊断会更新安排。',
+      budgetLimit = '今天剩余时间不够',
+      afterRepair = '先完成专项修复，再复测',
+      priority = '先修复错题，再做五题复测，最后预习。',
       restart = '新同学？从诊断测验开始',
       reset = '清除本次纸面记录',
       before = '计划调整',
       noChange = '计划不变，现有任务已覆盖本次内容。',
-      removed = '移出',
       added = '新增',
       less = '缩短',
       longer = '延长',
@@ -55,12 +63,25 @@ abstract final class Zh {
       settings = '学习设置',
       minutes = '分钟';
   static const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
-  static const tasks = ['平面向量基础', '角平分线专项修复', '五题巩固测验', '空间几何体初探'];
+  static const tasks = ['平面向量基础', '角平分线专项修复', '五题复测'];
+  static String task(StudyTask task, Chapter school) {
+    if (task != StudyTask.preview) return tasks[task.index];
+    return school.next == null
+        ? '复习 · ${chapters[school.index]}'
+        : '预习 · ${chapters[school.next!.index]}';
+  }
+
+  static String name(Allocation a) => task(a.task, a.school ?? Chapter.vectors);
+  static String reason(Allocation a) =>
+      a.school == null ? reasons[a.task.index] : '课堂同步 · ${chapter(a.lesson!)}';
+  static String used(int n) => '已完成约 ${duration(n)}';
+  static String skipTask(String task) => '今天跳过：$task';
+  static String deferred(String name, int days, String reason) =>
+      '$name · $reason，预计${days == 1 ? '明天' : '$days 天后'}安排';
   static const reasons = [
     '先回顾单位向量，为角平分线作准备',
     '辨别中线与角平分线，重新画出辅助线',
     '检验向量运算和辅助线的选择',
-    '跟上人教 A 版进度，认识棱柱与棱锥',
   ];
   static const chapters = [
     '集合与常用逻辑用语',
@@ -69,6 +90,7 @@ abstract final class Zh {
     '指数函数与对数函数',
     '三角函数',
     '平面向量及其应用',
+    '复数',
     '立体几何初步',
     '统计',
     '概率',
@@ -78,7 +100,7 @@ abstract final class Zh {
   static String duration(int n) => '$n 分钟';
   static String summary(int n, int count) => '$count 项任务 · 预计 $n 分钟';
   static String remaining(StudyDay d) =>
-      '已安排 ${total(d.plan)} / ${d.budget} 分钟';
+      '待完成 ${duration(total(d.plan))} · 每天 ${duration(d.budget)}';
   static String chapter(Chapter c) =>
       '第 ${c.index + 1} 章  ·  ${chapters[c.index]}';
   static String changeLine(Allocation a, int? old) =>
@@ -86,5 +108,5 @@ abstract final class Zh {
           ? added
           : old > a.minutes
           ? less
-          : longer}  ·  ${tasks[a.task.index]}  ${old == null ? '' : '$old → '}${duration(a.minutes)}';
+          : longer}  ·  ${name(a)}  ${old == null ? '' : '$old → '}${duration(a.minutes)}';
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
@@ -200,7 +201,7 @@ class _CaptureState extends ConsumerState<Capture> {
                     ),
                     gap8,
                     Text(PaperZh.transcribed(entries.length), style: caption),
-                    if (entries.length > 1)
+                    if (!sample && entries.length > 1)
                       const Text(PaperZh.blank, style: caption),
                   ],
                 ),
@@ -287,6 +288,7 @@ class _Editor extends StatefulWidget {
 
 class _EditorState extends State<_Editor> {
   late Entry entry = widget.entry;
+  late bool editing = entry.prompt.isEmpty;
   void save({String? prompt, String? step, Mark? mark}) {
     setState(
       () => entry = Entry(
@@ -315,13 +317,20 @@ class _EditorState extends State<_Editor> {
       subtitle: Text(PaperZh.markLabel(entry.mark), style: caption),
       children: [
         gap8,
-        TextFormField(
-          autofillHints: null,
-          initialValue: entry.prompt,
-          maxLines: null,
-          maxLength: 1500,
-          decoration: const InputDecoration(labelText: PaperZh.prompt),
-          onChanged: (s) => save(prompt: s),
+        if (editing)
+          TextFormField(
+            autofillHints: null,
+            initialValue: entry.prompt,
+            maxLines: null,
+            maxLength: 1500,
+            decoration: const InputDecoration(labelText: PaperZh.prompt),
+            onChanged: (s) => save(prompt: s),
+          )
+        else
+          StudyText(entry.prompt, style: body),
+        TextButton(
+          onPressed: () => setState(() => editing = !editing),
+          child: Text(editing ? PaperZh.preview : PaperZh.edit),
         ),
         gap8,
         TextFormField(

@@ -65,6 +65,7 @@ class Results extends ConsumerWidget {
                   style: heading,
                 ),
                 gap16,
+                if (!split) ...[plan, gap16],
                 for (final (i, e) in paper.indexed) ...[
                   Panel(
                     padding: 16,
@@ -76,15 +77,13 @@ class Results extends ConsumerWidget {
                       collapsedShape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
-                      children: [_Finding(e, i)],
+                      children: [
+                        _Finding(e, i),
+                        if (!split && i == firstError) const Diagram(),
+                      ],
                     ),
                   ),
                   gap8,
-                  if (!split && i == paper.indexed.first.$1) ...[
-                    if (firstError != null) ...[const Diagram(), gap16],
-                    plan,
-                    gap16,
-                  ],
                 ],
               ],
             ),
