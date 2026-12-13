@@ -177,6 +177,12 @@ def test_docx_transcription_follows_json_review_path(
         path = "/content/documents/original-practice/1/preview"
         headers = {**operator, "content-type": media_type}
         assert client.post(path, content=b"not a document", headers=headers).status_code == 422
+        missing = client.post(path, content=_docx(_ORIGINAL[:17]), headers=headers)
+        assert missing.status_code == 422
+        assert missing.json() == {
+            "code": "docx_required_sections",
+            "detail": "DOCX requires question, reference-answer and scoring sections.",
+        }
         assert (
             client.post(
                 path, content=_docx((*_ORIGINAL[:-1], "约 9 分")), headers=headers

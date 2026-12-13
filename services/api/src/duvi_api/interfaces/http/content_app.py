@@ -29,7 +29,7 @@ from duvi_api.domain.content_review import (
     require_role,
 )
 from duvi_api.infrastructure.config import Settings
-from duvi_api.infrastructure.content_docx import WordPaperAdapter
+from duvi_api.infrastructure.content_docx import MissingDocxSections, WordPaperAdapter
 from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
 from duvi_api.infrastructure.content_store import ContentStore
 from duvi_api.interfaces.http.content_docx import DOCX_MEDIA_TYPE, preview_docx
@@ -79,9 +79,10 @@ def _error_response(_: Request, error: Exception) -> JSONResponse:
         code = 404
     elif isinstance(error, Conflict):
         code = 409
-    return JSONResponse(
-        {"detail": str(error)}, status_code=code, headers={"Cache-Control": "no-store"}
-    )
+    body = {"detail": str(error)}
+    if isinstance(error, MissingDocxSections):
+        body["code"] = "docx_required_sections"
+    return JSONResponse(body, status_code=code, headers={"Cache-Control": "no-store"})
 
 
 def install_content_errors(app: FastAPI) -> None:

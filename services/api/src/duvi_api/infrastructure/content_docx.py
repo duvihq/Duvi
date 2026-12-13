@@ -21,6 +21,10 @@ type Table = tuple[tuple[str, ...], ...]
 type Block = str | Table
 
 
+class MissingDocxSections(ContentError):
+    pass
+
+
 def _paragraph_text(paragraph: ElementTree.Element) -> str:
     separators = {f"{_W}br", f"{_W}cr"}
     return "".join(
@@ -113,7 +117,7 @@ def _index(lines: list[Block], marker: re.Pattern[str]) -> int:
     for index, line in enumerate(lines):
         if isinstance(line, str) and marker.search(line):
             return index
-    raise ContentError("DOCX requires question, reference-answer and scoring sections.")
+    raise MissingDocxSections("DOCX requires question, reference-answer and scoring sections.")
 
 
 def _group(

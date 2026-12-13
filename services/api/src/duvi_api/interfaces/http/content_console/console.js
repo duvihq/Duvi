@@ -83,6 +83,11 @@ async function api(path, method = "GET", body) {
   }
   if (!response.ok) {
     const key = ({401: "authRequired", 403: "forbidden", 404: "notFound", 409: "conflict", 422: "invalid"})[response.status] || "requestFailed";
+    if (response.status === 422 && typeof value.detail === "string" && value.detail) {
+      const localized = Object.hasOwn(messages.validationErrors ?? {}, value.code)
+        ? messages.validationErrors[value.code] : value.detail;
+      throw new Error(t(key) + " " + localized);
+    }
     const fields = response.status === 422 && Array.isArray(value.detail)
       ? value.detail.map(item => item.loc.slice(1).join(".")).filter(Boolean)
       : [];

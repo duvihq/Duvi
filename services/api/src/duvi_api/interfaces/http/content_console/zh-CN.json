@@ -130,6 +130,9 @@
   "conflict": "此操作与当前版本或状态冲突。",
   "invalid": "输入未通过校验。",
   "invalidFields": " 请检查字段：{fields}。",
+  "validationErrors": {
+    "docx_required_sections": "DOCX 必须包含试题、参考答案和评分标准三个部分。"
+  },
   "requestFailed": "请求失败，请稍后重试。",
   "invalidJson": "JSON 格式无效，请检查后重试。",
   "learnerOnlyProbe": "请使用经授权的学生令牌运行复用检查。",

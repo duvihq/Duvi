@@ -15,6 +15,10 @@ def test_math_fallback_keeps_following_punctuation_with_warning() -> None:
     _check_preview("punctuation")
 
 
+def test_docx_validation_reports_localized_or_original_detail() -> None:
+    _check_preview("validation")
+
+
 def _check_preview(case: str) -> None:
     node = shutil.which("node")
     if not node:
