@@ -68,7 +68,8 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(Math, skipOffstage: false), findsNWidgets(9));
+    expect(find.byType(Math, skipOffstage: false), findsNWidgets(6));
+    expect(find.text('求 ∠BAC'), findsOneWidget);
     expect(find.text(PaperZh.formulaError, skipOffstage: false), findsNothing);
     expect(tester.takeException(), isNull);
   });

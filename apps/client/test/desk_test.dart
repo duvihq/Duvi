@@ -7,7 +7,6 @@ import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
 import 'package:duvi_client/ui/studio.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -147,7 +146,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining(PaperZh.sampleStep), findsOneWidget);
       expect(find.text(PaperZh.samplePrompt), findsNothing);
-      expect(find.byType(Math), findsNWidgets(2));
+      final question = find.text(
+        '在 △ABC 中，AB=3，AC=5，BC=6，AD 平分 ∠BAC，D 在 BC 上。求 BD:DC。',
+      );
+      expect(tester.widget<Text>(question).style, body);
       expect(find.text(PaperZh.formulaError), findsNothing);
       await tester.tap(find.text(LessonZh.explain));
       await tester.pumpAndSettle();

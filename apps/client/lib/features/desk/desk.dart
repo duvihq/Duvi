@@ -6,6 +6,7 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import '../lesson/geometry.dart';
 import 'plan.dart';
 import 'study_controller.dart';
@@ -340,11 +341,7 @@ class _Review extends StatelessWidget {
             gap8,
             const Text(Zh.clue, style: caption),
           ] else
-            Text(
-              day.paper!.entries.first.prompt,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-            ),
+            StudyText(day.paper!.entries.first.prompt, maxLines: 4),
           gap16,
           SizedBox(
             width: double.infinity,
