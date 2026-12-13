@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "package": "phase1-sequences",
+  "version": 1,
+  "title": "高中数学第一阶段：等差数列、等比数列与数列求和",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "arithmetic-sequences-core",
+      "title": "等差数列的通项公式、性质与前 n 项和",
+      "text": "等差数列满足相邻两项之差为常数公差 $d$，通项公式为 $a_n = a_1 + (n - 1)d = a_m + (n - m)d$。若 $m + n = p + q$，则 $a_m + a_n = a_p + a_q$。前 $n$ 项和公式为 $S_n = \\frac{n(a_1 + a_n)}{2} = n a_1 + \\frac{n(n - 1)}{2} d$，是关于 $n$ 且无常数项的二次函数（$d \\ne 0$ 时）。",
+      "prerequisites": [
+        "function-domain-and-monotonicity"
+      ],
+      "error_causes": [
+        {
+          "tag": "index-offset-off-by-one",
+          "label": "项数差或下标错位差一",
+          "cause": "将 $a_n - a_m$ 错写成 $(n-m+1)d$，或将前 $n$ 项和项数数错。"
+        },
+        {
+          "tag": "sum-extremum-non-integer-n",
+          "label": "前 n 项和最值忽略 n 为正整数",
+          "cause": "直接取二次函数对称轴非整数点，或忘记检查 $a_k = 0$ 时有两个相邻 $n$ 同时取最值。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/arithmetic-sequence-points.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "arithmetic-two-term-difference",
+      "node": "arithmetic-sequences-core",
+      "title": "两项作差求公差与通项模型",
+      "common_features": "已知等差数列中任意两项（或若干项之和）的数值，求公差 $d$、通项 $a_n$ 及指定项。",
+      "general_procedure": [
+        "利用 $a_n - a_m = (n - m)d$ 直接求出公差 $d$（若给和式则先用下标和性质化为单一项）。",
+        "代入已知项求出首项 $a_1$。",
+        "整理出 $a_n = d n + (a_1 - d)$ 并标注 $n \\in \\mathbb{N}^*$，再代回原已知项验算。"
+      ],
+      "applicability_conditions": "明确已知数列为等差数列，且给出至少两个独立线性条件。",
+      "boundary_cases": "若题目仅给 $S_n = A n^2 + B n + C$ 且 $C \\ne 0$，则该数列从第 $2$ 项起才成等差数列，$a_1 = S_1$ 必须单独验证，不能直接套等差通项。",
+      "linked_question_ids": [
+        "seq-arith-q1-general-term",
+        "seq-arith-q3-sn-to-an"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "arithmetic-sum-quadratic-extremum",
+      "node": "arithmetic-sequences-core",
+      "title": "等差数列前 n 项和最值判定模型",
+      "common_features": "已知首项与公差异号（如 $a_1 > 0, d < 0$），求使 $S_n$ 取得最大值（或最小值）的 $n$ 及最值。",
+      "general_procedure": [
+        "写出通项 $a_n$，解不等式组 $a_n \\ge 0$ 且 $a_{n+1} \\le 0$（求最小值则反向）。",
+        "确定最后一个非负项的下标 $n$；若恰有 $a_k = 0$，则 $S_{k-1} = S_k$ 同时取到最大值。",
+        "将 $n$ 代入 $S_n$ 公式计算最大（或最小）和。"
+      ],
+      "applicability_conditions": "等差数列首项与公差异号，存在变号位置。",
+      "boundary_cases": "当 $a_1 > 0, d > 0$ 时 $S_n$ 严格递增无最大值，最小值为 $S_1$；不可机械套用变号不等式。",
+      "linked_question_ids": [
+        "seq-arith-q2-max-sum",
+        "seq-arith-q3-sn-to-an"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-arith-q1-general-term",
+      "nodes": [
+        "arithmetic-sequences-core"
+      ],
+      "prompt_latex": "已知等差数列 $\\{a_n\\}$ 满足 $a_4 = 11$，$a_9 = 26$。求公差 $d$、通项公式 $a_n$ 以及前 $10$ 项和 $S_{10}$。",
+      "worked_solution_latex": "由 $a_9 - a_4 = 5d$，得 $d = \\frac{26 - 11}{5} = 3$。\n由 $a_4 = a_1 + 3d$，得 $a_1 = 11 - 9 = 2$，所以 $a_n = 3n - 1$。\n前 $10$ 项和 $S_{10} = \\frac{10(a_1 + a_{10})}{2} = 5 \\times (2 + 29) = 155$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "index-offset-off-by-one"
+      ],
+      "rubric": [
+        {
+          "id": "find-d",
+          "description": "两项作差求得公差 $d = 3$。",
+          "evidence": "写出 $a_9 - a_4 = 5d$，得 $d = 3$。",
+          "points": 2
+        },
+        {
+          "id": "find-an-s10",
+          "description": "写出通项 $a_n = 3n - 1$ 并求得 $S_{10} = 155$。",
+          "evidence": "得出 $a_n = 3n - 1$，$S_{10} = 155$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/arithmetic-sequence-points.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-arith-q2-max-sum",
+      "nodes": [
+        "arithmetic-sequences-core"
+      ],
+      "prompt_latex": "已知等差数列 $\\{a_n\\}$ 中，$a_1 = 16$，公差 $d = -3$。求前 $n$ 项和 $S_n$ 的最大值以及取得最大值时 $n$ 的值。",
+      "worked_solution_latex": "通项公式为 $a_n = 16 - 3(n - 1) = 19 - 3n$。\n令 $a_n \\ge 0$，得 $19 - 3n \\ge 0$，即 $n \\le \\frac{19}{3} = 6\\frac{1}{3}$。\n因此前 $6$ 项均大于 $0$，从第 $7$ 项起小于 $0$，故当 $n = 6$ 时 $S_n$ 最大。\n最大值 $S_6 = \\frac{6(16 + 1)}{2} = 51$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "sum-extremum-non-integer-n"
+      ],
+      "rubric": [
+        {
+          "id": "sign-change",
+          "description": "写出通项并求出变号临界下标 $n = 6$。",
+          "evidence": "由 $19 - 3n \\ge 0$ 得 $n = 6$。",
+          "points": 2
+        },
+        {
+          "id": "max-s6",
+          "description": "计算得最大和 $S_6 = 51$。",
+          "evidence": "求得 $S_6 = 51$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/arithmetic-sequence-points.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-arith-q3-sn-to-an",
+      "nodes": [
+        "arithmetic-sequences-core",
+        "function-domain-and-monotonicity"
+      ],
+      "prompt_latex": "已知数列 $\\{a_n\\}$ 的前 $n$ 项和为 $S_n = n^2 + 2n$，求通项公式 $a_n$，并判断 $\\{a_n\\}$ 是否为等差数列。",
+      "worked_solution_latex": "当 $n = 1$ 时，$a_1 = S_1 = 1 + 2 = 3$。\n当 $n \\ge 2$ 时，$a_n = S_n - S_{n-1} = (n^2 + 2n) - ((n-1)^2 + 2(n-1)) = 2n + 1$。\n检验 $n = 1$ 时 $2(1) + 1 = 3 = a_1$，符合通项，故 $a_n = 2n + 1$，且 $a_{n+1} - a_n = 2$，是公差为 $2$ 的等差数列。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "index-offset-off-by-one"
+      ],
+      "rubric": [
+        {
+          "id": "n1-and-diff",
+          "description": "分别求 $a_1$ 与 $n \\ge 2$ 时的 $S_n - S_{n-1}$。",
+          "evidence": "得出 $a_1 = 3$ 及 $a_n = 2n + 1$（$n \\ge 2$）。",
+          "points": 2
+        },
+        {
+          "id": "verify-n1",
+          "description": "验证 $n=1$ 满足通项并给出等差判定。",
+          "evidence": "验证 $2(1)+1=3=a_1$，说明公差为 $2$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/arithmetic-sequence-points.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "geometric-sequences-core",
+      "title": "等比数列的通项公式、分类求和与递推构造",
+      "text": "等比数列满足 $\\frac{a_{n+1}}{a_n} = q$（$q \\ne 0$ 且各项非零），通项公式为 $a_n = a_1 q^{n-1}$。求前 $n$ 项和时必须先分类讨论公比 $q$ 是否等于 $1$：当 $q = 1$ 时 $S_n = n a_1$；当 $q \\ne 1$ 时 $S_n = \\frac{a_1(1 - q^n)}{1 - q}$。形如 $a_{n+1} = p a_n + r$（$p \\ne 1, r \\ne 0$）的递推式可通过待定系数构造等比数列 $\\{a_n + c\\}$。",
+      "prerequisites": [
+        "arithmetic-sequences-core"
+      ],
+      "error_causes": [
+        {
+          "tag": "geometric-q-equals-one-missed",
+          "label": "等比求和忘记讨论 q=1",
+          "cause": "在公比 $q$ 含参数或未限定 $q \\ne 1$ 时直接套用 $\\frac{a_1(1-q^n)}{1-q}$，导致分母可能为零。"
+        },
+        {
+          "tag": "geometric-sign-root-lost",
+          "label": "偶次幂求公比漏负根或误留负根",
+          "cause": "由 $q^2 = 4$ 直接写 $q = 2$ 而漏掉 $q = -2$，或未结合各项同正条件舍去负根。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/geometric-sequence-curve.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "geometric-ratio-q-equals-one-check",
+      "node": "geometric-sequences-core",
+      "title": "等比数列分类讨论 q=1 与求和模型",
+      "common_features": "已知等比数列首项与含参公比，或已知部分和之比（如 $S_3, S_6$），求公比 $q$ 与 $S_n$。",
+      "general_procedure": [
+        "先检验 $q = 1$ 是否满足题目条件；若满足则单独列出该解。",
+        "当 $q \\ne 1$ 时，应用 $S_n = \\frac{a_1(1 - q^n)}{1 - q}$ 列方程，利用因式分解（如 $1 - q^6 = (1 - q^3)(1 + q^3)$）消元。",
+        "结合题目中“各项为正”等符号约束筛选有效公比。"
+      ],
+      "applicability_conditions": "等比数列求和或由前 $n$ 项和反求公比的问题。",
+      "boundary_cases": "等比中项 $G^2 = ab$ 仅在 $a, b$ 同号时存在实数解，且有正负两个；当 $q = -1$ 且 $n$ 为偶数时，$S_n = 0$，连续片段和性质 $S_k, S_{2k}-S_k, S_{3k}-S_{2k}$ 成等比不成立。",
+      "linked_question_ids": [
+        "seq-geom-q1-ratio-and-sum",
+        "seq-geom-q2-param-q-check"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "geometric-adjacent-ratio-construction",
+      "node": "geometric-sequences-core",
+      "title": "待定系数构造等比数列求递推通项模型",
+      "common_features": "给出首项 $a_1$ 及线性递推 $a_{n+1} = p a_n + r$（$p \\ne 0, 1$，$r \\ne 0$），求通项 $a_n$。",
+      "general_procedure": [
+        "设 $a_{n+1} + c = p(a_n + c)$，展开对比常数项解出 $c = \\frac{r}{p - 1}$。",
+        "验证新数列首项 $a_1 + c \\ne 0$，声明 $\\{a_n + c\\}$ 是公比为 $p$ 的等比数列。",
+        "写出 $a_n + c = (a_1 + c) p^{n-1}$，移项得到 $a_n$。"
+      ],
+      "applicability_conditions": "线性一阶常系数递推 $a_{n+1} = p a_n + r$，且 $p \\ne 1$。",
+      "boundary_cases": "若 $a_1 + c = 0$，则 $a_n$ 恒为常数 $-c$，新数列各项均为 $0$，不是等比数列；若 $p = 1$，则是等差数列而非构造等比。",
+      "linked_question_ids": [
+        "seq-geom-q1-ratio-and-sum",
+        "seq-geom-q3-recurrence-construct"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-geom-q1-ratio-and-sum",
+      "nodes": [
+        "geometric-sequences-core"
+      ],
+      "prompt_latex": "已知各项均为正数的等比数列 $\\{a_n\\}$ 满足 $a_2 = 6$，$a_4 = 24$。求公比 $q$、通项公式 $a_n$ 以及前 $5$ 项和 $S_5$。",
+      "worked_solution_latex": "由 $\\frac{a_4}{a_2} = q^2 = \\frac{24}{6} = 4$，又各项为正，故 $q = 2$。\n由此 $a_1 = \\frac{a_2}{q} = 3$，通项公式为 $a_n = 3 \\cdot 2^{n-1}$。\n前 $5$ 项和 $S_5 = \\frac{3(1 - 2^5)}{1 - 2} = 3(32 - 1) = 93$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "geometric-sign-root-lost"
+      ],
+      "rubric": [
+        {
+          "id": "find-q",
+          "description": "由 $q^2 = 4$ 结合正项条件得 $q = 2$。",
+          "evidence": "得出 $q = 2$，$a_1 = 3$。",
+          "points": 2
+        },
+        {
+          "id": "an-and-s5",
+          "description": "写出通项 $a_n = 3 \\cdot 2^{n-1}$ 并求出 $S_5 = 93$。",
+          "evidence": "得出 $a_n = 3 \\cdot 2^{n-1}$，$S_5 = 93$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/geometric-sequence-curve.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-geom-q2-param-q-check",
+      "nodes": [
+        "geometric-sequences-core"
+      ],
+      "prompt_latex": "已知等比数列 $\\{a_n\\}$ 的首项 $a_1 = 1$，公比为 $q$（$q \\ne 0$），且 $S_3 = 3 a_1$。求 $q$ 的全部可能值。",
+      "worked_solution_latex": "当 $q = 1$ 时，$S_3 = 3 a_1 = 3$，符合题意。\n当 $q \\ne 1$ 时，$S_3 = 1 + q + q^2 = 3$，即 $q^2 + q - 2 = 0$，因式分解得 $(q + 2)(q - 1) = 0$。\n因为 $q \\ne 1$，所以 $q = -2$。\n综上，$q = 1$ 或 $q = -2$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "geometric-q-equals-one-missed"
+      ],
+      "rubric": [
+        {
+          "id": "check-q1",
+          "description": "检验 $q = 1$ 并保留该解。",
+          "evidence": "说明 $q = 1$ 时 $S_3 = 3a_1$ 成立。",
+          "points": 2
+        },
+        {
+          "id": "solve-q-ne-1",
+          "description": "求解 $q \\ne 1$ 的方程得到 $q = -2$。",
+          "evidence": "得出 $q = 1$ 或 $q = -2$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/geometric-sequence-curve.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-geom-q3-recurrence-construct",
+      "nodes": [
+        "geometric-sequences-core"
+      ],
+      "prompt_latex": "已知数列 $\\{a_n\\}$ 满足 $a_1 = 2$，$a_{n+1} = 3a_n + 2$。通过构造等比数列求通项公式 $a_n$。",
+      "worked_solution_latex": "在递推式两边同时加 $1$，得 $a_{n+1} + 1 = 3(a_n + 1)$。\n因为 $a_1 + 1 = 3 \\ne 0$，所以 $\\{a_n + 1\\}$ 是首项为 $3$、公比为 $3$ 的等比数列。\n因此 $a_n + 1 = 3 \\cdot 3^{n-1} = 3^n$，故 $a_n = 3^n - 1$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "geometric-sign-root-lost"
+      ],
+      "rubric": [
+        {
+          "id": "construct-seq",
+          "description": "正确配凑 $a_{n+1}+1 = 3(a_n+1)$ 并验证首项非零。",
+          "evidence": "说明 $\\{a_n+1\\}$ 首项为 $3$、公比为 $3$。",
+          "points": 2
+        },
+        {
+          "id": "solve-an",
+          "description": "写出通项 $a_n = 3^n - 1$。",
+          "evidence": "得出 $a_n = 3^n - 1$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/geometric-sequence-curve.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "sequence-summation-methods",
+      "title": "数列求和：裂项相消与错位相减",
+      "text": "非基本数列的求核心在于把通项改写为可抵消或可套公式的结构。裂项相消常用于分母为等差数列相邻两项之积的分式：$\\frac{1}{a_n a_{n+1}} = \\frac{1}{d}\\left(\\frac{1}{a_n} - \\frac{1}{a_{n+1}}\\right)$，注意提公因子 $\\frac{1}{d}$。错位相减适用于“等差 $\\times$ 等比”型通项 $c_n = a_n b_n$：两边同乘公比 $q$ 后错一位相减，中间化为等比数列求和，末项符号务必细心检查。",
+      "prerequisites": [
+        "arithmetic-sequences-core",
+        "geometric-sequences-core"
+      ],
+      "error_causes": [
+        {
+          "tag": "telescoping-factor-missing",
+          "label": "裂项时漏掉公差倒数系数",
+          "cause": "把 $\\frac{1}{(2n-1)(2n+1)}$ 错拆成 $\\frac{1}{2n-1} - \\frac{1}{2n+1}$，漏乘 $\\frac{1}{2}$。"
+        },
+        {
+          "tag": "shifted-last-term-sign",
+          "label": "错位相减末项符号或项数错误",
+          "cause": "计算 $(1-q)T_n$ 时把最后一项 $-a_n q^{n+1}$ 错写成加号，或数错中间等比数列的项数。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/sequence-summation-diagram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "telescoping-fraction-summation",
+      "node": "sequence-summation-methods",
+      "title": "裂项相消法求和模型",
+      "common_features": "通项为分式 $\\frac{1}{(kn+b)(kn+b+d)}$ 或根式差 $\\frac{1}{\\sqrt{n+1}+\\sqrt{n}}$，求前 $n$ 项和 $T_n$。",
+      "general_procedure": [
+        "将通项拆成 $c\\left(f(n) - f(n+m)\\right)$ 并通分验算系数 $c$。",
+        "写出前两项与后两项，按对称原则消去中间正负成对项。",
+        "合并剩余首尾项，并用 $n = 1, 2$ 代入检验结果。"
+      ],
+      "applicability_conditions": "通项可拆分为同一函数相邻项（或固定步长项）的常数倍之差。",
+      "boundary_cases": "若步长为 $2$（如 $\\frac{1}{n} - \\frac{1}{n+2}$），相消后首尾各剩两项而非一项；忘记系数 $\\frac{1}{d}$ 是最高频失分点。",
+      "linked_question_ids": [
+        "seq-sum-q1-telescoping",
+        "seq-sum-q3-radical-telescoping"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "shifted-subtraction-summation",
+      "node": "sequence-summation-methods",
+      "title": "错位相减法求差比数列前 n 项和模型",
+      "common_features": "通项为等差数列与等比数列对应项乘积 $c_n = (kn + b) q^n$（$q \\ne 1$），求前 $n$ 项和 $T_n$。",
+      "general_procedure": [
+        "写出 $T_n$ 与 $q T_n$，让同次幂 $q^k$ 上下对齐。",
+        "两式相减得 $(1 - q) T_n$，将中间等比部分套用前 $n$ 项和公式，保留末尾负项。",
+        "两边除以 $1 - q$ 整理结果，并用 $n = 1$ 与 $n = 2$ 数值验算。"
+      ],
+      "applicability_conditions": "等差因子与公比 $q \\ne 1$ 的等比因子相乘。",
+      "boundary_cases": "当 $q = 1$ 时退化为等差数列求和，不能除以 $1 - q$；相减后末尾项前必为减号，中间等比项数须按实际首末次幂核对。",
+      "linked_question_ids": [
+        "seq-sum-q2-shifted-sub",
+        "seq-sum-q3-radical-telescoping"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-sum-q1-telescoping",
+      "nodes": [
+        "sequence-summation-methods",
+        "arithmetic-sequences-core"
+      ],
+      "prompt_latex": "已知数列 $\\{b_n\\}$ 的通项公式为 $b_n = \\frac{1}{(2n - 1)(2n + 1)}$，求前 $n$ 项和 $T_n$。",
+      "worked_solution_latex": "裂项得 $b_n = \\frac{1}{2}\\left(\\frac{1}{2n - 1} - \\frac{1}{2n + 1}\\right)$。\n累加相消：$T_n = \\frac{1}{2}\\left[\\left(1 - \\frac{1}{3}\\right) + \\left(\\frac{1}{3} - \\frac{1}{5}\\right) + \\cdots + \\left(\\frac{1}{2n - 1} - \\frac{1}{2n + 1}\\right)\\right]$。\n化简得 $T_n = \\frac{1}{2}\\left(1 - \\frac{1}{2n + 1}\\right) = \\frac{n}{2n + 1}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "telescoping-factor-missing"
+      ],
+      "rubric": [
+        {
+          "id": "split-frac",
+          "description": "正确裂项并提取系数 $\\frac{1}{2}$。",
+          "evidence": "写出 $b_n = \\frac{1}{2}\\left(\\frac{1}{2n-1} - \\frac{1}{2n+1}\\right)$。",
+          "points": 2
+        },
+        {
+          "id": "cancel-sum",
+          "description": "相消并化简得到最终结果。",
+          "evidence": "得出 $T_n = \\frac{n}{2n + 1}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sequence-summation-diagram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-sum-q2-shifted-sub",
+      "nodes": [
+        "sequence-summation-methods",
+        "geometric-sequences-core"
+      ],
+      "prompt_latex": "已知数列 $\\{c_n\\}$ 满足 $c_n = n \\cdot 2^n$，用错位相减法求前 $n$ 项和 $T_n$。",
+      "worked_solution_latex": "写出 $T_n = 1\\cdot 2^1 + 2\\cdot 2^2 + \\cdots + n\\cdot 2^n$。\n两边同乘 $2$：$2T_n = 1\\cdot 2^2 + 2\\cdot 2^3 + \\cdots + n\\cdot 2^{n+1}$。\n两式相减得 $-T_n = (2 + 2^2 + \\cdots + 2^n) - n\\cdot 2^{n+1} = \\frac{2(1 - 2^n)}{1 - 2} - n\\cdot 2^{n+1} = (1 - n)2^{n+1} - 2$。\n因此 $T_n = (n - 1)2^{n+1} + 2$。检验 $n=1$ 时 $T_1 = 2$，正确。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "shifted-last-term-sign"
+      ],
+      "rubric": [
+        {
+          "id": "shift-subtract",
+          "description": "列出 $T_n$ 与 $2T_n$ 并正确错位相减。",
+          "evidence": "写出 $-T_n = (2 + 2^2 + \\cdots + 2^n) - n\\cdot 2^{n+1}$。",
+          "points": 2
+        },
+        {
+          "id": "simplify-tn",
+          "description": "用等比求和公式化简并得到 $T_n = (n-1)2^{n+1} + 2$。",
+          "evidence": "得出 $T_n = (n - 1)2^{n+1} + 2$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sequence-summation-diagram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "seq-sum-q3-radical-telescoping",
+      "nodes": [
+        "sequence-summation-methods"
+      ],
+      "prompt_latex": "已知数列 $\\{d_n\\}$ 的通项为 $d_n = \\frac{1}{\\sqrt{n + 1} + \\sqrt{n}}$，求前 $n$ 项和 $S_n$，并求 $S_{15}$ 的值。",
+      "worked_solution_latex": "分母有理化：$d_n = \\frac{\\sqrt{n + 1} - \\sqrt{n}}{(n + 1) - n} = \\sqrt{n + 1} - \\sqrt{n}$。\n逐项相加消去中间项：$S_n = (\\sqrt{2} - 1) + (\\sqrt{3} - \\sqrt{2}) + \\cdots + (\\sqrt{n + 1} - \\sqrt{n}) = \\sqrt{n + 1} - 1$。\n当 $n = 15$ 时，$S_{15} = \\sqrt{16} - 1 = 3$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "telescoping-factor-missing"
+      ],
+      "rubric": [
+        {
+          "id": "rationalize",
+          "description": "分母有理化拆为 $\\sqrt{n+1} - \\sqrt{n}$。",
+          "evidence": "写出 $d_n = \\sqrt{n+1} - \\sqrt{n}$。",
+          "points": 2
+        },
+        {
+          "id": "eval-s15",
+          "description": "求得 $S_n = \\sqrt{n+1} - 1$ 及 $S_{15} = 3$。",
+          "evidence": "得出 $S_n = \\sqrt{n+1} - 1$，$S_{15} = 3$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sequence-summation-diagram.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

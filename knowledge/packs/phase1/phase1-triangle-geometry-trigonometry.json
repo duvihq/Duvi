@@ -1,0 +1,550 @@
+{
+  "schema_version": 1,
+  "package": "phase1-triangle-geometry-trigonometry",
+  "version": 1,
+  "title": "高中数学第一阶段：三角形面积比、内角平分线与解三角形",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "triangle-similarity-and-area-ratio",
+      "title": "三角形相似、平行分线段与等高面积比",
+      "text": "共顶点且底边在同一直线上的两个三角形高相等，因此面积比等于底边长之比：$S_{\\triangle ABD} : S_{\\triangle ACD} = BD : DC$。相似三角形的对应边成比例，面积比等于相似比的平方。在几何推理中，常通过“等高转底边比”或“作平行线构相似”来建立未知线段之间的比例方程。",
+      "prerequisites": [],
+      "error_causes": [
+        {
+          "tag": "area-vs-length-ratio",
+          "label": "混淆面积比与相似比",
+          "cause": "把相似三角形的面积比误当成相似比 $k$，忘记平方成 $k^2$。"
+        },
+        {
+          "tag": "vertex-correspondence-error",
+          "label": "相似顶点对应错位",
+          "cause": "列出对应边比例时未按相等角对边匹配，导致分子分母倒置。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/triangle-area-ratio.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "equal-altitude-area-ratio",
+      "node": "triangle-similarity-and-area-ratio",
+      "title": "等高三角形面积比转底边比模型",
+      "common_features": "点 $D$ 在 $\\triangle ABC$ 的边 $BC$ 上，已知底边分比或面积比，求另一部分面积或线段长度。",
+      "general_procedure": [
+        "确认两个子三角形共顶点且底边共线，从而对底边的高 $h$ 相等。",
+        "直接写出 $S_{\\triangle ABD} : S_{\\triangle ACD} = BD : DC$。",
+        "结合总面积或两边夹角面积公式 $S = \\frac{1}{2}ab\\sin C$ 建立方程求解。"
+      ],
+      "applicability_conditions": "两个三角形共享同一高（通常为共顶点且底边在同一直线上）。",
+      "boundary_cases": "若两个三角形仅有一边相等但高不同，面积比等于高之比而非底边比；若两三角形相似而非等高，面积比为相似比的平方。",
+      "linked_question_ids": [
+        "tri-q1-area-ratio",
+        "tri-q3-combined-area-sim"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "similarity-ratio-transfer",
+      "node": "triangle-similarity-and-area-ratio",
+      "title": "平行线截线段与相似三角形比例转化模型",
+      "common_features": "图形中存在平行线（如 $DE \\parallel BC$）或通过过分点作平行线构造“A”字型、“X”字型相似。",
+      "general_procedure": [
+        "由平行关系确定两对相等内错角或同位角，判定三角形相似。",
+        "按对应顶点顺序写出相似比 $k$，确定对应线段比。",
+        "若涉及面积，使用 $S_1 : S_2 = k^2$ 计算目标区域面积。"
+      ],
+      "applicability_conditions": "存在平行线或两角对应相等，能够严格判定相似。",
+      "boundary_cases": "求梯形 $DBCE$ 与 $\\triangle ADE$ 的面积比时，需用 $S_{\\triangle ABC} - S_{\\triangle ADE}$ 相减，不能直接把 $AD : DB$ 平方。",
+      "linked_question_ids": [
+        "tri-q2-parallel-similarity",
+        "tri-q3-combined-area-sim"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "tri-q1-area-ratio",
+      "nodes": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，点 $D$ 在边 $BC$ 上，且 $BD : DC = 2 : 3$。若 $S_{\\triangle ABC} = 25$，求 $S_{\\triangle ABD}$ 与 $S_{\\triangle ACD}$。",
+      "worked_solution_latex": "$\\triangle ABD$ 与 $\\triangle ACD$ 共顶点 $A$ 且底边 $BD, DC$ 共线，故高相等。\n因此 $S_{\\triangle ABD} : S_{\\triangle ACD} = BD : DC = 2 : 3$。\n总份数为 $2 + 3 = 5$，故 $S_{\\triangle ABD} = 25 \\times \\frac{2}{5} = 10$，$S_{\\triangle ACD} = 25 \\times \\frac{3}{5} = 15$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "area-vs-length-ratio"
+      ],
+      "rubric": [
+        {
+          "id": "state-equal-height",
+          "description": "说明两三角形等高，面积比等于底边比。",
+          "evidence": "写出 $S_{\\triangle ABD} : S_{\\triangle ACD} = BD : DC = 2 : 3$。",
+          "points": 2
+        },
+        {
+          "id": "compute-areas",
+          "description": "按比例求出两个三角形面积。",
+          "evidence": "求得 $S_{\\triangle ABD} = 10$，$S_{\\triangle ACD} = 15$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/triangle-area-ratio.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "tri-q2-parallel-similarity",
+      "nodes": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，点 $D, E$ 分别在 $AB, AC$ 上，且 $DE \\parallel BC$。已知 $AD = 2$，$DB = 4$，$S_{\\triangle ADE} = 3$，求四边形 $DBCE$ 的面积。",
+      "worked_solution_latex": "由 $DE \\parallel BC$ 得 $\\triangle ADE \\sim \\triangle ABC$，相似比 $k = \\frac{AD}{AB} = \\frac{2}{2 + 4} = \\frac{1}{3}$。\n面积比为 $k^2 = \\frac{1}{9}$，故 $S_{\\triangle ABC} = 9 S_{\\triangle ADE} = 27$。\n因此 $S_{DBCE} = S_{\\triangle ABC} - S_{\\triangle ADE} = 27 - 3 = 24$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "area-vs-length-ratio",
+        "vertex-correspondence-error"
+      ],
+      "rubric": [
+        {
+          "id": "sim-ratio",
+          "description": "判定相似并求得相似比 $\\frac{1}{3}$。",
+          "evidence": "写出 $\\triangle ADE \\sim \\triangle ABC$，$k = \\frac{2}{6} = \\frac{1}{3}$。",
+          "points": 2
+        },
+        {
+          "id": "quad-area",
+          "description": "用面积比 $k^2$ 求出总面积并相减。",
+          "evidence": "得 $S_{\\triangle ABC} = 27$，$S_{DBCE} = 24$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/triangle-area-ratio.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "tri-q3-combined-area-sim",
+      "nodes": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，$D$ 为边 $BC$ 上一点，满足 $BD : DC = 1 : 2$，$E$ 为 $AD$ 的中点。若 $S_{\\triangle ABC} = 18$，求 $S_{\\triangle ABE}$。",
+      "worked_solution_latex": "因为 $\\triangle ABD$ 与 $\\triangle ABC$ 等高，且 $BD : BC = 1 : 3$，所以 $S_{\\triangle ABD} = \\frac{1}{3} S_{\\triangle ABC} = 6$。\n又 $E$ 为 $AD$ 中点，$\\triangle ABE$ 与 $\\triangle DBE$ 等高且底边 $AE = ED$，故 $S_{\\triangle ABE} = \\frac{1}{2} S_{\\triangle ABD} = 3$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "area-vs-length-ratio"
+      ],
+      "rubric": [
+        {
+          "id": "abd-area",
+          "description": "先求 $S_{\\triangle ABD}$。",
+          "evidence": "由 $BD : BC = 1 : 3$ 得 $S_{\\triangle ABD} = 6$。",
+          "points": 2
+        },
+        {
+          "id": "abe-area",
+          "description": "再利用中点等高求 $S_{\\triangle ABE}$。",
+          "evidence": "由 $AE = ED$ 得 $S_{\\triangle ABE} = 3$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/triangle-area-ratio.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "angle-bisector-theorem",
+      "title": "内角平分线定理与中线的辨析",
+      "text": "在 $\\triangle ABC$ 中，若 $AD$ 平分内角 $\\angle BAC$ 且交边 $BC$ 于点 $D$，则内角平分线分对边所得两段之比等于对应邻边之比：$BD : DC = AB : AC$。证明可直接结合等高面积比与两边夹角面积公式：$\\frac{BD}{DC} = \\frac{S_{\\triangle ABD}}{S_{\\triangle ACD}} = \\frac{\\frac{1}{2} AB \\cdot AD \\sin \\angle BAD}{\\frac{1}{2} AC \\cdot AD \\sin \\angle DAC} = \\frac{AB}{AC}$。注意：只有当 $AB = AC$ 时，内角平分线 $AD$ 才与中线 $AM$ 重合；当 $AB \\ne AC$ 时，分点 $D$ 必偏向较短邻边一侧。",
+      "prerequisites": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "error_causes": [
+        {
+          "tag": "bisector-confused-with-median",
+          "label": "误把中线当作角平分线",
+          "cause": "看到角平分线 $AD$ 就直接取 $BC$ 中点，误以为 $BD : DC = 1 : 1$，忽略了 $AB \\ne AC$。"
+        },
+        {
+          "tag": "bisector-ratio-inverted",
+          "label": "邻边与分段比例对应颠倒",
+          "cause": "写成 $BD : DC = AC : AB$，未让靠近 $B$ 的分段 $BD$ 对应邻边 $AB$。"
+        },
+        {
+          "tag": "exterior-bisector-misapplied",
+          "label": "外角平分线误按内分处理",
+          "cause": "外角平分线与 $BC$ 延长线相交于边外，不可套用 $BD + DC = BC$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/angle-bisector-vs-median.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "angle-bisector-segment-ratio",
+      "node": "angle-bisector-theorem",
+      "title": "内角平分线分对边比例模型",
+      "common_features": "三角形中已知两条邻边长度（或比值）以及内角平分线落点 $D$ 在对边 $BC$ 上，求 $BD : DC$ 或 $BD, DC$ 长度。",
+      "general_procedure": [
+        "圈出被平分的内角顶点 $A$ 与对边落点 $D$，确认 $D$ 在线段 $BC$ 上。",
+        "按同侧对应原则写出 $BD : DC = AB : AC$。",
+        "利用总份数 $AB + AC$ 求出 $BD = BC \\cdot \\frac{AB}{AB + AC}$，并复核 $D$ 是否更靠近较短边。"
+      ],
+      "applicability_conditions": "三点 $A, B, C$ 不共线，$AD$ 平分内角 $\\angle BAC$，且 $D$ 位于边 $BC$ 内部。",
+      "boundary_cases": "若题目仅给出 $D$ 为 $BC$ 中点（中线条件），不能反推 $AD$ 平分 $\\angle BAC$；外角平分线交点在 $BC$ 延长线上，满足 $|BD - DC| = BC$ 而非 $BD + DC = BC$。",
+      "linked_question_ids": [
+        "bisector-q1-ratio-and-length",
+        "bisector-q2-area-bisector-length"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "angle-bisector-area-length",
+      "node": "angle-bisector-theorem",
+      "title": "面积分割法求内角平分线长模型",
+      "common_features": "已知三角形两边 $AB, AC$ 及夹角 $\\angle BAC$（常为 $60^\\circ, 90^\\circ, 120^\\circ$），求内角平分线 $AD$ 的长度。",
+      "general_procedure": [
+        "写出总面积 $S_{\\triangle ABC} = \\frac{1}{2} AB \\cdot AC \\sin A$。",
+        "将面积拆分为 $S_{\\triangle ABD} + S_{\\triangle ACD} = \\frac{1}{2}(AB + AC) \\cdot AD \\sin \\frac{A}{2}$。",
+        "利用二倍角公式 $\\sin A = 2\\sin\\frac{A}{2}\\cos\\frac{A}{2}$ 约去 $\\sin\\frac{A}{2}$，解出 $AD = \\frac{2 \\cdot AB \\cdot AC \\cos(A/2)}{AB + AC}$。"
+      ],
+      "applicability_conditions": "已知夹角 $A$ 与两条邻边 $AB, AC$，且 $AD$ 为内角平分线。",
+      "boundary_cases": "若已知的是三边 $a, b, c$ 而未直接给出 $\\angle A$，需先用余弦定理求 $\\cos A$ 再求 $\\cos\\frac{A}{2}$，或用斯图尔特定理；不可把 $\\sin A$ 直接写成 $2\\sin\\frac{A}{2}$ 漏掉 $\\cos\\frac{A}{2}$。",
+      "linked_question_ids": [
+        "bisector-q2-area-bisector-length",
+        "bisector-q3-distance-symmetry"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "angle-bisector-distance-symmetry",
+      "node": "angle-bisector-theorem",
+      "title": "角平分线垂距相等与对称构造模型",
+      "common_features": "题干出现角平分线上的点到两边距离、垂线段或需比较角平分线两侧线段关系。",
+      "general_procedure": [
+        "过角平分线上的点向角两边作垂线，利用角平分线性质得两垂线段相等。",
+        "或沿角平分线翻折较短边到较长边上，构造全等三角形转移边长与角。",
+        "结合直角三角形勾股定理或等腰关系求出目标长度。"
+      ],
+      "applicability_conditions": "点位于角的平分线上，且涉及距离、垂线或对称边长关系。",
+      "boundary_cases": "“到两边距离相等”指的是垂线段长度相等，不是任意斜线段相等；若点在角的外部且未在平分线上，垂距不相等。",
+      "linked_question_ids": [
+        "bisector-q1-ratio-and-length",
+        "bisector-q3-distance-symmetry"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "bisector-q1-ratio-and-length",
+      "nodes": [
+        "angle-bisector-theorem",
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，已知 $AB = 3$，$AC = 5$，$BC = 6$，$AD$ 平分内角 $\\angle BAC$ 且交 $BC$ 于点 $D$。求 $BD : DC$ 以及 $BD$ 的长度。",
+      "worked_solution_latex": "由内角平分线定理，$D$ 在边 $BC$ 上且 $AD$ 平分 $\\angle BAC$，故 $BD : DC = AB : AC = 3 : 5$。\n注意 $AB \\ne AC$，因此 $D$ 不是 $BC$ 的中点，而是更靠近点 $B$。\n总份数为 $3 + 5 = 8$，所以 $BD = 6 \\times \\frac{3}{8} = \\frac{9}{4}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "bisector-confused-with-median",
+        "bisector-ratio-inverted"
+      ],
+      "rubric": [
+        {
+          "id": "state-ratio",
+          "description": "正确应用内角平分线定理写出分段比。",
+          "evidence": "写出 $BD : DC = AB : AC = 3 : 5$。",
+          "points": 2
+        },
+        {
+          "id": "compute-bd",
+          "description": "按比例总份数 $8$ 求出 $BD$ 长度。",
+          "evidence": "求得 $BD = 6 \\times \\frac{3}{8} = \\frac{9}{4}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/angle-bisector-vs-median.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "bisector-q2-area-bisector-length",
+      "nodes": [
+        "angle-bisector-theorem",
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，$AB = 4$，$AC = 6$，$\\angle BAC = 120^\\circ$，$AD$ 为内角 $\\angle BAC$ 的平分线，交 $BC$ 于点 $D$。求 $AD$ 的长。",
+      "worked_solution_latex": "由面积分割 $S_{\\triangle ABC} = S_{\\triangle ABD} + S_{\\triangle ACD}$ 得：\n$\\frac{1}{2} \\cdot 4 \\cdot 6 \\sin 120^\\circ = \\frac{1}{2} \\cdot 4 \\cdot AD \\sin 60^\\circ + \\frac{1}{2} \\cdot 6 \\cdot AD \\sin 60^\\circ$。\n因为 $\\sin 120^\\circ = \\sin 60^\\circ = \\frac{\\sqrt{3}}{2}$，两边约去 $\\frac{1}{2} \\sin 60^\\circ$ 得 $24 = 10 \\cdot AD$。\n解得 $AD = \\frac{12}{5}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "bisector-confused-with-median"
+      ],
+      "rubric": [
+        {
+          "id": "area-equation",
+          "description": "列出总面积等于两子三角形面积之和。",
+          "evidence": "写出 $\\frac{1}{2}\\cdot 4\\cdot 6\\sin 120^\\circ = \\frac{1}{2}(4+6)\\cdot AD\\sin 60^\\circ$。",
+          "points": 2
+        },
+        {
+          "id": "solve-ad",
+          "description": "化简三角值并解出 $AD$。",
+          "evidence": "求得 $AD = \\frac{12}{5}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/angle-bisector-vs-median.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "bisector-q3-distance-symmetry",
+      "nodes": [
+        "angle-bisector-theorem"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，$AD$ 平分内角 $\\angle BAC$ 且交 $BC$ 于 $D$，已知 $D$ 到 $AB$ 的距离为 $2$，$AC = 7$，求 $S_{\\triangle ACD}$；若同时已知 $AB = 5$，求 $BD : DC$。",
+      "worked_solution_latex": "因为点 $D$ 在 $\\angle BAC$ 的平分线上，所以 $D$ 到 $AC$ 的距离等于 $D$ 到 $AB$ 的距离，即为 $2$。\n故 $S_{\\triangle ACD} = \\frac{1}{2} \\times AC \\times 2 = \\frac{1}{2} \\times 7 \\times 2 = 7$。\n由内角平分线定理，当 $AB = 5$ 时，$BD : DC = AB : AC = 5 : 7$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "bisector-ratio-inverted",
+        "exterior-bisector-misapplied"
+      ],
+      "rubric": [
+        {
+          "id": "equal-dist",
+          "description": "由角平分线性质得出 $D$ 到 $AC$ 的距离为 $2$。",
+          "evidence": "写出 $d(D, AC) = d(D, AB) = 2$。",
+          "points": 2
+        },
+        {
+          "id": "area-and-ratio",
+          "description": "求得 $S_{\\triangle ACD} = 7$ 与 $BD : DC = 5 : 7$。",
+          "evidence": "得出 $S_{\\triangle ACD} = 7$ 且 $BD : DC = 5 : 7$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/angle-bisector-vs-median.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "law-of-sines-and-cosines",
+      "title": "正弦定理、余弦定理与解三角形综合",
+      "text": "在 $\\triangle ABC$ 中，正弦定理为 $\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C} = 2R$（$R$ 为外接圆半径）；余弦定理为 $a^2 = b^2 + c^2 - 2bc\\cos A$ 及其轮换形式，面积公式为 $S = \\frac{1}{2}bc\\sin A$。解三角形时先观察条件是齐次边角式（优先正弦定理边角互化）还是含边平方与乘积（优先余弦定理），涉及周长或面积最值时常与基本不等式联立。",
+      "prerequisites": [
+        "triangle-similarity-and-area-ratio",
+        "angle-bisector-theorem",
+        "inequality-properties-and-am-gm"
+      ],
+      "error_causes": [
+        {
+          "tag": "sine-ambiguous-case-missed",
+          "label": "忽略正弦定理两解情形",
+          "cause": "已知两边及其中一边的对角（SSA）求角时，未按大边对大角检验是否存在锐角和钝角两解。"
+        },
+        {
+          "tag": "cosine-sign-error",
+          "label": "余弦定理中间项符号出错",
+          "cause": "将 $a^2 = b^2 + c^2 - 2bc\\cos A$ 误写成加号，或钝角余弦为负时漏掉负号。"
+        },
+        {
+          "tag": "triangle-inequality-omitted",
+          "label": "求最值忽略三角形边角范围",
+          "cause": "求周长或面积取值范围时忘记两边之和大于第三边或锐角三角形约束。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/law-of-sines-cosines.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "sine-cosine-edge-angle-conversion",
+      "node": "law-of-sines-and-cosines",
+      "title": "正余弦定理边角互化模型",
+      "common_features": "题干给出同时含边 $a, b, c$ 与角正余弦的等式，要求求某内角或判断三角形形状。",
+      "general_procedure": [
+        "若等式关于边 $a, b, c$ 齐次，用正弦定理将边统一化为 $\\sin A, \\sin B, \\sin C$；若含二次项与 $\\cos$，优先用余弦定理全化为边。",
+        "利用 $A + B + C = \\pi$ 消去多余角，配合和差角公式化简。",
+        "结合 $0 < A < \\pi$ 确定唯一角值（注意 $\\sin A > 0$ 可约，而 $\\cos A$ 需讨论是否为 $0$）。"
+      ],
+      "applicability_conditions": "给定三角形边角混合等式，且可齐次化或二次化。",
+      "boundary_cases": "等式两边同时除以 $\\cos A$ 前必须检验 $\\cos A = 0$（即 $A = \\frac{\\pi}{2}$）是否为有效解，不能直接约掉漏根。",
+      "linked_question_ids": [
+        "trig-tri-q1-edge-angle",
+        "trig-tri-q2-bisector-cosine"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "cosine-theorem-angle-bisector-length",
+      "node": "law-of-sines-and-cosines",
+      "title": "余弦定理与面积法联立解角平分线问题",
+      "common_features": "三角形中同时给出角平分线长度与对边或夹角，要求求第三边、面积或周长。",
+      "general_procedure": [
+        "先由面积分割写出 $ab$ 与 $a+b$（或 $bc$ 与 $b+c$）的关系式。",
+        "再对大三角形列余弦定理，将 $b^2 + c^2$ 改写为 $(b+c)^2 - 2bc$。",
+        "消元求解目标边长或面积。"
+      ],
+      "applicability_conditions": "已知内角及其平分线长，以及对边或面积等互补条件。",
+      "boundary_cases": "若给的是中线而非角平分线，应使用两互补邻角余弦互为相反数 $\\cos\\angle ADB + \\cos\\angle ADC = 0$，不可套用面积平分角公式。",
+      "linked_question_ids": [
+        "trig-tri-q2-bisector-cosine",
+        "trig-tri-q3-perimeter-am-gm"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "triangle-perimeter-range-am-gm",
+      "node": "law-of-sines-and-cosines",
+      "title": "余弦定理结合基本不等式求周长与面积最值",
+      "common_features": "已知 $\\triangle ABC$ 的一对边角（如 $a$ 与 $A$），求 $b + c$、周长或面积的最大值。",
+      "general_procedure": [
+        "对角 $A$ 列余弦定理：$a^2 = b^2 + c^2 - 2bc\\cos A$。",
+        "求 $bc$ 最大值时直接用 $b^2 + c^2 \\ge 2bc$；求 $b + c$ 最大值时改写为 $a^2 = (b+c)^2 - 2bc(1 + \\cos A)$ 并用 $bc \\le \\left(\\frac{b+c}{2}\\right)^2$。",
+        "核验等号在 $b = c$ 时成立，并确认满足三角形三边不等式。"
+      ],
+      "applicability_conditions": "给定对边 $a$ 与对角 $A$，无额外锐角限制时求最大值。",
+      "boundary_cases": "若题目额外限定为锐角三角形，求范围（含下界）必须改用正弦定理化为单角三角函数，不能仅靠基本不等式给出开区间下界。",
+      "linked_question_ids": [
+        "trig-tri-q1-edge-angle",
+        "trig-tri-q3-perimeter-am-gm"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-tri-q1-edge-angle",
+      "nodes": [
+        "law-of-sines-and-cosines"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，内角 $A, B, C$ 的对边分别为 $a, b, c$，已知 $a^2 + c^2 - b^2 = ac$。求角 $B$ 的大小；若 $b = \\sqrt{7}$，$c = 3$，求边 $a$。",
+      "worked_solution_latex": "由余弦定理得 $\\cos B = \\frac{a^2 + c^2 - b^2}{2ac} = \\frac{ac}{2ac} = \\frac{1}{2}$。\n因为 $0 < B < \\pi$，所以 $B = \\frac{\\pi}{3}$。\n将 $b = \\sqrt{7}$，$c = 3$ 代入 $a^2 + 9 - 7 = 3a$，得 $a^2 - 3a + 2 = 0$，解得 $a = 1$ 或 $a = 2$，均满足三边关系。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "cosine-sign-error",
+        "sine-ambiguous-case-missed"
+      ],
+      "rubric": [
+        {
+          "id": "find-angle-b",
+          "description": "由余弦定理求得 $\\cos B = \\frac{1}{2}$ 及 $B = \\frac{\\pi}{3}$。",
+          "evidence": "写出 $\\cos B = \\frac{1}{2}$，$B = \\frac{\\pi}{3}$。",
+          "points": 2
+        },
+        {
+          "id": "solve-side-a",
+          "description": "代入边长解二次方程并保留两正根。",
+          "evidence": "由 $a^2 - 3a + 2 = 0$ 得 $a = 1$ 或 $a = 2$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/law-of-sines-cosines.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-tri-q2-bisector-cosine",
+      "nodes": [
+        "law-of-sines-and-cosines",
+        "angle-bisector-theorem"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，已知 $AB = 3$，$AC = 6$，$\\angle BAC = 60^\\circ$，$AD$ 为内角平分线交 $BC$ 于 $D$。求 $BC$ 的长以及 $AD$ 的长。",
+      "worked_solution_latex": "由余弦定理，$BC^2 = 3^2 + 6^2 - 2 \\times 3 \\times 6 \\cos 60^\\circ = 9 + 36 - 18 = 27$，故 $BC = 3\\sqrt{3}$。\n由面积分割，$\\frac{1}{2} \\cdot 3 \\cdot 6 \\sin 60^\\circ = \\frac{1}{2}(3 + 6) \\cdot AD \\sin 30^\\circ$。\n即 $9 \\cdot \\frac{\\sqrt{3}}{2} = \\frac{9}{2} \\cdot AD \\cdot \\frac{1}{2}$，解得 $AD = 2\\sqrt{3}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "cosine-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "cosine-bc",
+          "description": "用余弦定理求出 $BC = 3\\sqrt{3}$。",
+          "evidence": "得出 $BC^2 = 27$，$BC = 3\\sqrt{3}$。",
+          "points": 2
+        },
+        {
+          "id": "area-ad",
+          "description": "用面积法解出 $AD = 2\\sqrt{3}$。",
+          "evidence": "列出面积方程求得 $AD = 2\\sqrt{3}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/law-of-sines-cosines.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-tri-q3-perimeter-am-gm",
+      "nodes": [
+        "law-of-sines-and-cosines",
+        "inequality-properties-and-am-gm"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，已知 $a = 2\\sqrt{3}$，$A = \\frac{\\pi}{3}$，求 $\\triangle ABC$ 面积的最大值。",
+      "worked_solution_latex": "由余弦定理得 $12 = b^2 + c^2 - 2bc\\cos\\frac{\\pi}{3} = b^2 + c^2 - bc$。\n因为 $b^2 + c^2 \\ge 2bc$，所以 $12 = b^2 + c^2 - bc \\ge 2bc - bc = bc$，即 $bc \\le 12$。\n当且仅当 $b = c = 2\\sqrt{3}$ 时取等号。\n故 $S = \\frac{1}{2}bc\\sin\\frac{\\pi}{3} \\le \\frac{1}{2} \\times 12 \\times \\frac{\\sqrt{3}}{2} = 3\\sqrt{3}$，面积最大值为 $3\\sqrt{3}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "triangle-inequality-omitted",
+        "cosine-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "cosine-rel",
+          "description": "列出余弦定理并得到 $b^2 + c^2 - bc = 12$。",
+          "evidence": "写出 $12 = b^2 + c^2 - bc$。",
+          "points": 2
+        },
+        {
+          "id": "amgm-area",
+          "description": "应用基本不等式得 $bc \\le 12$ 并求得最大面积 $3\\sqrt{3}$。",
+          "evidence": "当 $b=c=2\\sqrt{3}$ 时，面积最大值为 $3\\sqrt{3}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/law-of-sines-cosines.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

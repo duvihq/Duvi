@@ -277,6 +277,16 @@ def create_content_router(
         )
         return lesson_content
 
+    @router.get("/models/{node}/{model_id}/{version}")
+    def solution_model(
+        node: Slug, model_id: Slug, version: Version, actor: Actor = identity
+    ) -> dict[str, object]:
+        require_role(actor, {Role.STUDENT, *STAFF})
+        model_content: dict[str, object] = json.loads(
+            get_store().published_payload(1, f"model:{node}:{model_id}:{version}")
+        )
+        return model_content
+
     @router.get("/questions/{key}")
     def question_prompt(key: str, actor: Actor = identity) -> dict[str, object]:
         require_role(actor, {Role.STUDENT, *STAFF})

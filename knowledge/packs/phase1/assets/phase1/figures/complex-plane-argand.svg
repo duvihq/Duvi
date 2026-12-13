@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Argand plane with complex number z=a+bi and conjugate">
+  <title>Argand plane with complex number z=a+bi and conjugate</title>
+
+  <style>
+    .bg { fill: #fffdf7; }
+    .grid { stroke: #efe7d2; stroke-width: 1; }
+    .axis { stroke: #334155; stroke-width: 1.8; }
+    .ink { stroke: #0f172a; stroke-width: 2.2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .teal { stroke: #0f766e; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+    .violet { stroke: #6d28d9; stroke-width: 2; fill: none; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .amber { stroke: #b45309; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+    .fill-soft { fill: #e6f7f2; fill-opacity: 0.65; }
+    .fill-warm { fill: #fef3c7; fill-opacity: 0.7; }
+    .pt { fill: #0f172a; }
+    .pt-teal { fill: #0f766e; }
+    .pt-violet { fill: #6d28d9; }
+    .lbl { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600; fill: #0f172a; }
+    .lbl-teal { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0f766e; }
+    .lbl-violet { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #6d28d9; }
+    .lbl-muted { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; fill: #475569; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="360" height="220" rx="12"/>
+  <line class="axis" x1="40" y1="112" x2="324" y2="112" marker-end="url(#arr)"/>
+  <line class="axis" x1="120" y1="196" x2="120" y2="24" marker-end="url(#arr)"/>
+  <line class="teal" x1="120" y1="112" x2="256" y2="54" marker-end="url(#arr-teal)"/>
+  <line class="amber" x1="120" y1="112" x2="256" y2="170" marker-end="url(#arr-amber)"/>
+  <line class="violet" x1="258" y1="54" x2="258" y2="170"/>
+  <circle class="pt-teal" cx="258" cy="54" r="4"/>
+  <circle fill="#b45309" cx="258" cy="170" r="4"/>
+  <text class="lbl" x="326" y="116">Re</text>
+  <text class="lbl" x="128" y="34">Im</text>
+  <text class="lbl-teal" x="264" y="54">z = a+bi</text>
+  <text class="lbl" x="264" y="176" fill="#b45309">conj(z) = a-bi</text>
+  <text class="lbl-muted" x="176" y="76">|z|</text>
+</svg>
