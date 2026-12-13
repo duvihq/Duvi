@@ -25,7 +25,7 @@ class _LessonState extends ConsumerState<Lesson> {
   @override
   Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
-    final recommended = (day.percent ?? 0) >= 80
+    final recommended = (day.applicableScore ?? 0) >= 80
         ? 2
         : day.repair
         ? 0

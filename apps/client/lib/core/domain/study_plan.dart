@@ -145,13 +145,15 @@ final class StudyDay {
   final bool repair;
   final List<String> reports;
   Chapter get school => chapter ?? Chapter.vectors;
+  int? get applicableScore =>
+      repair && !completed.contains(StudyTask.practice) ? null : percent;
   Plan get plan => schedule(
     budget: budget - spent,
     needsRepair: repair,
     completed: completed,
     skipped: skipped,
     school: school,
-    scorePercent: percent,
+    scorePercent: applicableScore,
   );
 
   List<Plan> get week {
@@ -164,7 +166,7 @@ final class StudyDay {
           budget: budget,
           needsRepair: repair,
           completed: covered,
-          scorePercent: percent,
+          scorePercent: applicableScore,
           school: school,
         ),
       );
@@ -182,7 +184,7 @@ final class StudyDay {
     int? used,
     Paper? submitted,
     Chapter? confirmed,
-    int? Function()? score,
+    int? score,
     bool? needsRepair,
     String? report,
     Plan? before,
@@ -193,7 +195,7 @@ final class StudyDay {
     spent: used ?? spent,
     paper: submitted ?? paper,
     chapter: confirmed ?? chapter,
-    percent: score == null ? percent : score(),
+    percent: score ?? percent,
     previous: before ?? previous,
     repair: needsRepair ?? repair,
     reports: report == null ? reports : List.unmodifiable([...reports, report]),

@@ -37,6 +37,15 @@ void main() {
     expect(day().week[1], isNotEmpty);
   });
 
+  test('clearing a paper does not clear an earlier failed retest', () {
+    actions.grade(8, 20);
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.reset();
+    expect(day().repair, isTrue);
+    expect(day().percent, 40);
+    expect(day().plan.first.task, StudyTask.repair);
+  });
+
   test('retest gets the next slot before unrelated review or preview', () {
     actions.record(Paper(PaperSource.homework, examples()));
     actions.adjust(30);

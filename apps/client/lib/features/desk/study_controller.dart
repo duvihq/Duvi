@@ -23,7 +23,6 @@ class StudyController extends Notifier<StudyDay> {
     }
     state = state.change(
       submitted: paper,
-      score: needsRepair ? () => null : null,
       done: done,
       deferred: skipped,
       needsRepair: needsRepair || state.repair,
@@ -71,7 +70,7 @@ class StudyController extends Notifier<StudyDay> {
       skipped.remove(StudyTask.repair);
     }
     state = state.change(
-      score: () => score,
+      score: score,
       used: state.spent + StudyTask.practice.minutes,
       deferred: skipped,
       needsRepair: state.repair || score < 80,
