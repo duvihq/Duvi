@@ -45,7 +45,11 @@ final _router = GoRouter(
           path: 'quiz',
           builder: (_, state) => Consumer(
             builder: (_, ref, _) => QuizScreen(
+              historyStore: ref.watch(quizHistoryProvider),
               onComplete: ref.read(studyProvider.notifier).grade,
+              onHistoryCleared: ref
+                  .read(studyProvider.notifier)
+                  .dropClearedQuiz,
               entry: state.uri.queryParameters['start'] == '1'
                   ? QuizEntry.firstQuestion
                   : QuizEntry.intro,
@@ -54,12 +58,18 @@ final _router = GoRouter(
         ),
         GoRoute(
           path: 'history',
-          builder: (context, state) => QuizHistoryScreen(
-            bottomNavigation:
-                state.uri.queryParameters['from'] != 'quiz' &&
-                    usesBottomBar(context)
-                ? const StudyNavigation(2)
-                : null,
+          builder: (context, state) => Consumer(
+            builder: (context, ref, _) => QuizHistoryScreen(
+              historyStore: ref.watch(quizHistoryProvider),
+              onHistoryCleared: ref
+                  .read(studyProvider.notifier)
+                  .dropClearedQuiz,
+              bottomNavigation:
+                  state.uri.queryParameters['from'] != 'quiz' &&
+                      usesBottomBar(context)
+                  ? const StudyNavigation(2)
+                  : null,
+            ),
           ),
         ),
         GoRoute(path: 'settings', builder: (_, _) => const SettingsRoute()),
