@@ -88,6 +88,11 @@ jobs:
           # their own stable or beta version; the shell strips one leading v.
           VERSION: ${{ github.event_name == 'pull_request' && '0.1.1-beta' || inputs.version || (github.event_name == 'push' && github.ref_name) || '0.1.1-beta' }}
           BUILD_NUMBER: ${{ inputs.build_number || '2' }}
+          # Optional public client settings. All three repository variables
+          # must be set together; omit them to keep the offline client.
+          DUVI_API_ORIGIN: ${{ vars.DUVI_API_ORIGIN }}
+          DUVI_KEYCLOAK_ISSUER: ${{ vars.DUVI_KEYCLOAK_ISSUER }}
+          DUVI_KEYCLOAK_CLIENT_ID: ${{ vars.DUVI_KEYCLOAK_CLIENT_ID }}
         run: |
           bash scripts/build-release.sh --target "$TARGET" --version "${VERSION#v}" \
             --build-number "$BUILD_NUMBER" --output-dir dist/releases

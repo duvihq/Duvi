@@ -12,6 +12,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 from typing import NamedTuple
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "apps" / "client"
@@ -33,6 +34,19 @@ DESKTOP_BUNDLES = {
     "windows": ("runner/Release", "zip"),
 }
 _RELEASE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-beta)?")
+_PUBLIC_CLIENT_SETTINGS = (
+    "DUVI_API_ORIGIN",
+    "DUVI_KEYCLOAK_ISSUER",
+    "DUVI_KEYCLOAK_CLIENT_ID",
+)
+_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+_PUBLIC_CLIENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_INTERNET_PERMISSION = re.compile(
+    r"^[ \t]*<uses-permission\b[^>]*"
+    r"""android:name\s*=\s*["']android\.permission\.INTERNET["']"""
+    r"[^>]*(?:/>|>\s*</uses-permission>)[ \t]*\r?\n?",
+    re.MULTILINE,
+)
 
 
 class ReleaseVersion(NamedTuple):
@@ -64,7 +78,59 @@ def pubspec_version(release, build_number):
     return f"{release.native}+{build_number}"
 
 
-def flutter_build_command(flutter, target, release, build_number):
+def public_client_defines(env=None):
+    """Return dart-defines for the public client, or none when all three are omitted.
+
+    Names match DuviRuntimeEndpoints.fromEnvironment. Partial configuration is
+    rejected. URLs must be https, or http only for a loopback host, with no
+    credentials, query, or fragment. The client id is a public identifier.
+    """
+    source = os.environ if env is None else env
+    values = [str(source.get(name, "")).strip() for name in _PUBLIC_CLIENT_SETTINGS]
+    if not any(values):
+        return []
+    if not all(values):
+        raise ValueError(
+            "DUVI_API_ORIGIN, DUVI_KEYCLOAK_ISSUER, and DUVI_KEYCLOAK_CLIENT_ID "
+            "must be configured together"
+        )
+    origin, issuer, client_id = values
+    _require_public_endpoint(origin, "DUVI_API_ORIGIN")
+    _require_public_endpoint(issuer, "DUVI_KEYCLOAK_ISSUER")
+    _require_public_client_id(client_id)
+    return [
+        f"--dart-define={name}={value}"
+        for name, value in zip(_PUBLIC_CLIENT_SETTINGS, values, strict=True)
+    ]
+
+
+def _require_public_endpoint(value, name):
+    if any(character.isspace() for character in value) or "?" in value or "#" in value:
+        raise ValueError(
+            f"{name} must be an https URL without credentials, a query, or a fragment"
+        )
+    try:
+        parts = urlsplit(value)
+        host = parts.hostname
+    except ValueError as error:
+        raise ValueError(
+            f"{name} must be an https URL without credentials, a query, or a fragment"
+        ) from error
+    if not host or parts.username is not None or parts.password is not None or not parts.scheme:
+        raise ValueError(
+            f"{name} must be an https URL without credentials, a query, or a fragment"
+        )
+    if parts.scheme == "https" or (parts.scheme == "http" and host in _LOOPBACK_HOSTS):
+        return
+    raise ValueError(f"{name} must use https, or http only for a loopback host")
+
+
+def _require_public_client_id(value):
+    if not _PUBLIC_CLIENT_ID.fullmatch(value) or "secret" in value.casefold():
+        raise ValueError("DUVI_KEYCLOAK_CLIENT_ID must be a public client id, not a secret")
+
+
+def flutter_build_command(flutter, target, release, build_number, client_defines=()):
     command = [
         flutter,
         "build",
@@ -72,6 +138,7 @@ def flutter_build_command(flutter, target, release, build_number):
         "--release",
         *flutter_version_args(release, build_number),
         f"--dart-define=DUVI_RELEASE_VERSION={release.candidate}",
+        *client_defines,
     ]
     if target == "web":
         command.append("--no-web-resources-cdn")
@@ -104,11 +171,38 @@ def set_plist(path, values):
     path.write_bytes(plistlib.dumps(data, sort_keys=False))
 
 
+def ensure_android_internet(manifest):
+    """Keep a single INTERNET permission on the release manifest.
+
+    Flutter grants that permission only in the debug and profile overlays, so
+    the main manifest is what a release build is allowed to use.
+    """
+    text = manifest.read_text(encoding="utf-8")
+    permissions = list(_INTERNET_PERMISSION.finditer(text))
+    remainder = _INTERNET_PERMISSION.sub("", text)
+    if "android.permission.INTERNET" in remainder:
+        raise ValueError(
+            "Android release manifest must include android.permission.INTERNET exactly once"
+        )
+    if len(permissions) == 1 and text.count("android.permission.INTERNET") == 1:
+        return
+    opening = remainder.find("<manifest")
+    end = remainder.find(">", opening)
+    if opening < 0 or end < 0:
+        raise ValueError("Android manifest is missing a manifest element")
+    permission = '\n    <uses-permission android:name="android.permission.INTERNET"/>'
+    manifest.write_text(
+        remainder[: end + 1] + permission + remainder[end + 1 :],
+        encoding="utf-8",
+    )
+
+
 def configure_runner(stage, target):
     runner = stage / target
     if target == "android":
         manifest = runner / "app/src/main/AndroidManifest.xml"
         replace(manifest, r'(<application\s+[^>]*?android:label=")[^"]*', r"\g<1>Duvi")
+        ensure_android_internet(manifest)
         for gradle in (runner / "app").glob("build.gradle*"):
             replace(gradle, r"^[ \t]*signingConfig\s*[^\n]+\n", "")
     elif target == "ios":
@@ -132,6 +226,8 @@ def configure_runner(stage, target):
                 runner / f"Runner/{configuration}.entitlements",
                 {
                     "com.apple.security.files.user-selected.read-only": True,
+                    # The sandbox denies outgoing connections unless this is set.
+                    "com.apple.security.network.client": True,
                 },
             )
     elif target == "web":
@@ -310,7 +406,7 @@ def pack(stage, target, output, version):
     return destination
 
 
-def build_release(stage, target, flutter, output, release, build_number):
+def build_release(stage, target, flutter, output, release, build_number, client_defines=()):
     if not (stage / target).is_dir():
         run(
             [
@@ -329,7 +425,7 @@ def build_release(stage, target, flutter, output, release, build_number):
     configure_runner(stage, target)
     apply_icons(stage, target)
 
-    command = flutter_build_command(flutter, target, release, build_number)
+    command = flutter_build_command(flutter, target, release, build_number, client_defines)
     env = os.environ.copy()
     if target == "macos":
         # Flutter forwards FLUTTER_XCODE_* as xcodebuild settings.
@@ -387,6 +483,10 @@ def main():
         parser.error(str(error))
     if not re.fullmatch(r"[1-9][0-9]*", args.build_number):
         parser.error("--build-number must be a positive integer")
+    try:
+        client_defines = public_client_defines()
+    except ValueError as error:
+        parser.error(str(error))
 
     supported = HOSTS.get(sys.platform, ())
     targets = supported if args.target == "all" else (args.target,)
@@ -427,7 +527,9 @@ def main():
             f"version: {pubspec_version(release, args.build_number)}",
         )
         packages = [
-            build_release(stage, target, flutter, temp, release, args.build_number)
+            build_release(
+                stage, target, flutter, temp, release, args.build_number, client_defines
+            )
             for target in targets
         ]
         write_candidates(packages, output)

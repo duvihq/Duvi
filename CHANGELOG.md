@@ -38,5 +38,8 @@
 - Candidate filenames, checksums and the in-app license screen carry the
   beta label. The native version is 0.1.1 with build number 2.
 - Native candidates are unsigned. Mobile distribution requires signing.
+- Android release candidates include internet access, and macOS sandbox
+  candidates allow outgoing connections. Optional public API and Keycloak
+  settings are forwarded only when all three are configured.
 - The sample paper uses illustrative content. It does not establish live
   recognition accuracy or student learning outcomes.

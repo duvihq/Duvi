@@ -126,6 +126,7 @@ update("ios/Runner/Info.plist", {
 for config in ("DebugProfile", "Release"):
     update(f"macos/Runner/{config}.entitlements", {
         "com.apple.security.files.user-selected.read-only": True,
+        "com.apple.security.network.client": True,
     })
 PY
 ```
@@ -137,8 +138,13 @@ this host can build. `--version` is `MAJOR.MINOR.PATCH` or
 `MAJOR.MINOR.PATCH-beta`. The beta label is included in candidate file
 names and `SHA256SUMS.txt`. The version embedded in the app is the numeric
 `MAJOR.MINOR.PATCH` and a positive `--build-number`, which keeps Apple,
-Windows, and Android version fields valid. [CI](docs/ci.md) describes how
-pull requests, tags, and manual runs choose that version.
+Windows, and Android version fields valid. The Android release manifest
+includes internet access once, and both macOS sandbox entitlements allow
+outgoing network connections. Optional public settings `DUVI_API_ORIGIN`,
+`DUVI_KEYCLOAK_ISSUER`, and `DUVI_KEYCLOAK_CLIENT_ID` are forwarded as
+dart-defines only when all three are set; omit them to keep the offline
+client. [CI](docs/ci.md) describes how pull requests, tags, and manual
+runs choose the version and those repository variables.
 
 ## Documentation
 
