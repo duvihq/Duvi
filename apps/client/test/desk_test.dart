@@ -164,7 +164,9 @@ void main() {
       expect(find.text(LessonZh.exception), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(PaperZh.plan).last);
+      expect(find.textContaining('D01-'), findsNothing);
+      expect(find.text(PaperZh.plan), findsOneWidget);
+      await tester.tap(find.text(PaperZh.plan));
       await tester.pumpAndSettle();
       expect(find.text(Zh.tasks[1]), findsOneWidget);
     },

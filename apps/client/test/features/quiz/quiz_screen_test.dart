@@ -48,6 +48,18 @@ Future<void> completeQuiz(WidgetTester tester) async {
   await activate(tester, QuizZh.start);
   for (var i = 0; i < 5; i++) {
     final question = source.questions(0)[i];
+    expect(
+      find.text(
+        [
+          QuizZh.choiceTitle,
+          QuizZh.numberTitle,
+          QuizZh.choiceTitle,
+          QuizZh.mixedTitle,
+          QuizZh.numberTitle,
+        ][i],
+      ),
+      findsOneWidget,
+    );
     var fieldIndex = 0;
     for (final criterion in question.criteria) {
       if (criterion.choices.isNotEmpty) {
@@ -66,6 +78,8 @@ Future<void> completeQuiz(WidgetTester tester) async {
     }
     await activate(tester, QuizZh.submit);
     expect(find.textContaining(QuizZh.feedback), findsOneWidget);
+    expect(find.text(QuizZh.reviewTitle), findsOneWidget);
+    expect(find.text(QuizZh.supportLabel), findsNothing);
     await activate(tester, i == 4 ? QuizZh.results : QuizZh.next);
   }
 }

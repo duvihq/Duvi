@@ -129,7 +129,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
           support: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const QuizSupport(),
+              const QuizSurface(child: QuizProse(QuizZh.historyHint)),
               const SizedBox(height: 24),
               if (records.isNotEmpty)
                 FilledButton(
