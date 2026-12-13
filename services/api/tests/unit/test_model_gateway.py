@@ -314,3 +314,28 @@ def test_non_standard_json_constants_are_rejected_and_retried() -> None:
     assert isinstance(result, ModelSuccess)
     assert result.trace.attempts == 2
     assert result.value.reason == "valid json"
+
+
+def test_preflight_budget_cap_blocks_billable_provider_call() -> None:
+    provider = FakeModelProvider(
+        responses=[{"task_ids": ["t1"], "reason": "Should never be called"}],
+        pricing=ModelPricing(input_per_million_usd=10.0, output_per_million_usd=50.0),
+    )
+    gateway, cost_tracker, trace_sink = _make_gateway(
+        provider,
+        bounds=ModelCallBounds(max_output_tokens=2000, max_cost_usd=0.01),
+    )
+
+    result = gateway.invoke_structured_with_fallback(
+        task_name="plan.arbitrate",
+        prompt=_sample_prompt(),
+        schema=PydanticOutputSchema(PlanChoice),
+        fallback=lambda _: PlanChoice(task_ids=["fallback"], reason="Pre-flight cap"),
+    )
+
+    assert isinstance(result, ModelDegraded)
+    assert result.failure.kind is ModelFailureKind.BUDGET_EXCEEDED
+    assert result.trace.attempts == 0
+    assert provider.requests == []
+    assert cost_tracker.records == ()
+    assert trace_sink.traces[0].failure_kind is ModelFailureKind.BUDGET_EXCEEDED

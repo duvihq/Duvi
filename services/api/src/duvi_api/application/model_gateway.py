@@ -187,6 +187,28 @@ class ModelGateway:
         max_attempts = 1 + effective_bounds.max_retries
 
         for attempt in range(1, max_attempts + 1):
+            if effective_bounds.max_cost_usd is not None:
+                preflight_pricing = self._provider.pricing_for(resolved_model)
+                estimated_input = max(
+                    1, (len(request.system_message) + len(request.user_message) + 3) // 4
+                )
+                estimated_next_cost = preflight_pricing.estimate_cost_usd(
+                    TokenUsage(
+                        input_tokens=estimated_input,
+                        output_tokens=effective_bounds.max_output_tokens,
+                    )
+                )
+                projected_cost = round(total_cost_usd + estimated_next_cost, 8)
+                if projected_cost > effective_bounds.max_cost_usd:
+                    last_failure = ModelFailure(
+                        kind=ModelFailureKind.BUDGET_EXCEEDED,
+                        message=(
+                            f"Projected cost ${projected_cost:.6f} exceeds cap "
+                            f"${effective_bounds.max_cost_usd:.6f}"
+                        ),
+                    )
+                    break
+
             attempts_made = attempt
             attempt_start = self._monotonic()
             retry_after: float | None = None

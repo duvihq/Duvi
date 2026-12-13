@@ -191,6 +191,7 @@ def build_model_gateway(
         timeout_seconds=settings.llm_timeout_seconds,
         max_output_tokens=settings.llm_max_output_tokens,
         max_retries=settings.llm_max_retries,
+        max_cost_usd=settings.llm_max_cost_usd,
     )
     return ModelGateway(
         provider=resolved_provider,
