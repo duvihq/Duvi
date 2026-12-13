@@ -1,3 +1,4 @@
+import base64
 import json
 import time
 from collections.abc import Callable, Mapping
@@ -43,6 +44,26 @@ BAILIAN_PRICING_TABLE: dict[str, ModelPricing] = {
         input_per_million_usd=1.60,
         cached_input_per_million_usd=0.16,
         output_per_million_usd=6.40,
+    ),
+    "qwen-vl-plus": ModelPricing(
+        input_per_million_usd=0.25,
+        cached_input_per_million_usd=0.025,
+        output_per_million_usd=0.75,
+    ),
+    "qwen-vl-max": ModelPricing(
+        input_per_million_usd=0.80,
+        cached_input_per_million_usd=0.08,
+        output_per_million_usd=3.20,
+    ),
+    "qwen2.5-vl-72b-instruct": ModelPricing(
+        input_per_million_usd=0.80,
+        cached_input_per_million_usd=0.08,
+        output_per_million_usd=3.20,
+    ),
+    "qwen3-vl-plus": ModelPricing(
+        input_per_million_usd=0.30,
+        cached_input_per_million_usd=0.03,
+        output_per_million_usd=1.20,
     ),
 }
 
@@ -195,11 +216,26 @@ class BailianModelProvider:
             "Content-Type": "application/json",
             "X-Duvi-Trace-Id": str(request.trace_id),
         }
+        user_content: str | list[dict[str, object]]
+        if request.images:
+            parts: list[dict[str, object]] = [{"type": "text", "text": request.user_message}]
+            for image in request.images:
+                encoded = base64.b64encode(image.data).decode("ascii")
+                parts.append(
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:{image.media_type};base64,{encoded}"},
+                    }
+                )
+            user_content = parts
+        else:
+            user_content = request.user_message
+
         body: dict[str, object] = {
             "model": request.model,
             "messages": [
                 {"role": "system", "content": request.system_message},
-                {"role": "user", "content": request.user_message},
+                {"role": "user", "content": user_content},
             ],
             "max_tokens": request.max_output_tokens,
             "temperature": request.temperature,

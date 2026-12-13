@@ -3,6 +3,7 @@ from io import BytesIO
 
 import psycopg
 from minio import Minio
+from minio.error import S3Error
 
 from duvi_api.domain.models import AssetKey
 from duvi_api.domain.persistence import AssetReference
@@ -43,6 +44,23 @@ class MinioAssets:
         self._client.put_object(
             self._bucket, self._object_name(ref), BytesIO(body), len(body), content_type
         )
+
+    def put_object(self, ref: AssetReference, body: bytes, content_type: str) -> None:
+        self.upload(ref, body, content_type)
+
+    def get_object(self, ref: AssetReference) -> tuple[bytes, str] | None:
+        try:
+            response = self._client.get_object(self._bucket, self._object_name(ref))
+        except S3Error as exc:
+            if exc.code in {"NoSuchKey", "NoSuchBucket"}:
+                return None
+            raise
+        try:
+            content_type = response.headers.get("Content-Type", "application/octet-stream")
+            return response.read(), content_type
+        finally:
+            response.close()
+            response.release_conn()
 
     def sign_read_url(self, asset_key: AssetKey, version: int, ttl: timedelta) -> str:
         return self._client.presigned_get_object(

@@ -9,19 +9,37 @@ from fastapi import APIRouter, FastAPI, HTTPException, Query
 from duvi_api.application.assessment_service import AssessmentService, QuestionNotFoundError
 from duvi_api.application.diagnosis_service import DiagnosisService
 from duvi_api.application.identity_ports import IdentityStore, IdentityTokenVerifier
+from duvi_api.application.model_gateway import ModelGateway
+from duvi_api.application.paper_capture_service import PaperCaptureService
+from duvi_api.application.paper_recognition import GatewayPaperRecognizer
 from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
+from duvi_api.domain.model_adapter import ModelCallBounds
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
+from duvi_api.domain.paper_capture import (
+    PaperCaptureStore,
+    PrivateObjectReader,
+    PrivateObjectWriter,
+)
+from duvi_api.domain.paper_recognition_schema import PaperRecognizer
+from duvi_api.domain.ports import AssetUrlSigner
 from duvi_api.domain.student_identity import IdentityPolicy
+from duvi_api.infrastructure.asset_repository import MinioAssets
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
 from duvi_api.infrastructure.model_observability import build_model_gateway
+from duvi_api.infrastructure.paper_image import PngFigureCropper, StdlibImageInspector
+from duvi_api.infrastructure.paper_storage import (
+    InMemoryPaperCaptureStore,
+    InMemoryPrivateAssetStore,
+)
 from duvi_api.infrastructure.postgres_identity import PostgresIdentityStore
 from duvi_api.infrastructure.storage import EdgeCdnUrlSigner
 from duvi_api.interfaces.http.content_app import install_content
 from duvi_api.interfaces.http.diagnosis_app import build_diagnosis_router
 from duvi_api.interfaces.http.identity_app import build_identity_router, build_paper_access
+from duvi_api.interfaces.http.papers_app import build_papers_router
 from duvi_api.interfaces.http.schemas import (
     CourseRecommendationDto,
     HealthResponse,
@@ -77,11 +95,35 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
     return router
 
 
+def _build_private_paper_storage(
+    settings: Settings,
+) -> tuple[PrivateObjectWriter, PrivateObjectReader, AssetUrlSigner]:
+    if (
+        settings.storage_endpoint is not None
+        and settings.storage_bucket is not None
+        and settings.storage_access_key_id is not None
+        and settings.storage_secret_access_key is not None
+    ):
+        minio_assets = MinioAssets(
+            settings.storage_endpoint,
+            settings.storage_bucket,
+            access_key=settings.storage_access_key_id.get_secret_value(),
+            secret_key=settings.storage_secret_access_key.get_secret_value(),
+            secure=settings.storage_secure,
+        )
+        return minio_assets, minio_assets, minio_assets
+    memory_assets = InMemoryPrivateAssetStore(EdgeCdnUrlSigner(settings.cdn_base_url))
+    return memory_assets, memory_assets, memory_assets
+
+
 def create_app(
     settings: Settings | None = None,
     *,
     identity_store: IdentityStore | None = None,
     identity_verifier: IdentityTokenVerifier | None = None,
+    model_gateway: ModelGateway | None = None,
+    paper_store: PaperCaptureStore | None = None,
+    paper_recognizer: PaperRecognizer | None = None,
 ) -> FastAPI:
     resolved_settings = settings or Settings()
     if (
@@ -144,7 +186,31 @@ def create_app(
     )
 
     app = FastAPI(title="Duvi API", version="0.1.0", lifespan=lifespan)
-    app.state.model_gateway = build_model_gateway(resolved_settings)
+    gateway = model_gateway or build_model_gateway(resolved_settings)
+    app.state.model_gateway = gateway
+    paper_access = build_paper_access(identity, identity_verifier)
+    object_writer, object_reader, paper_url_signer = _build_private_paper_storage(resolved_settings)
+    recognizer = paper_recognizer or GatewayPaperRecognizer(
+        gateway=gateway,
+        vision_model=resolved_settings.llm_vision_model,
+        bounds=ModelCallBounds(
+            timeout_seconds=resolved_settings.llm_vision_timeout_seconds,
+            max_output_tokens=resolved_settings.llm_vision_max_output_tokens,
+            max_retries=resolved_settings.llm_max_retries,
+            max_cost_usd=resolved_settings.llm_vision_max_cost_usd,
+        ),
+    )
+    paper_service = PaperCaptureService(
+        store=paper_store or InMemoryPaperCaptureStore(),
+        object_writer=object_writer,
+        object_reader=object_reader,
+        url_signer=paper_url_signer,
+        recognizer=recognizer,
+        figure_cropper=PngFigureCropper(),
+        image_inspector=StdlibImageInspector(),
+        confidence_threshold=resolved_settings.paper_recognition_confidence_threshold,
+        media_url_ttl=timedelta(seconds=resolved_settings.media_url_ttl_seconds),
+    )
 
     @app.get("/health", response_model=HealthResponse, tags=["system"])
     def health() -> HealthResponse:
@@ -154,12 +220,13 @@ def create_app(
     app.include_router(
         build_diagnosis_router(
             DiagnosisService(
-                gateway=app.state.model_gateway,
+                gateway=gateway,
                 mastery=learning_store,
             ),
-            build_paper_access(identity, identity_verifier),
+            paper_access,
         )
     )
+    app.include_router(build_papers_router(paper_service, paper_access))
     app.include_router(build_identity_router(identity, identity_verifier))
     install_content(
         app, resolved_settings.duvi_content_db, resolved_settings.duvi_content_credentials_file

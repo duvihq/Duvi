@@ -24,7 +24,10 @@ def test_private_minio_object_versions_are_read_via_signed_urls() -> None:
     try:
         asset_key = AssetKey("figures/triangle.svg")
         for version, payload in ((1, b"<svg/>"), (2, b"<svg>updated</svg>")):
-            adapter.upload(AssetReference(asset_key, version), payload, "image/svg+xml")
+            ref = AssetReference(asset_key, version)
+            adapter.put_object(ref, payload, "image/svg+xml")
+            assert adapter.get_object(ref) == (payload, "image/svg+xml")
+        assert adapter.get_object(AssetReference(AssetKey("figures/missing.svg"), 1)) is None
         for version, payload in ((1, b"<svg/>"), (2, b"<svg>updated</svg>")):
             url = adapter.sign_read_url(asset_key, version, timedelta(minutes=1))
             response = httpx.get(url)

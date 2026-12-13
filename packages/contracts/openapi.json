@@ -18,6 +18,57 @@
         "title": "Actor",
         "type": "object"
       },
+      "AddCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "formula_latex": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Formula Latex",
+            "type": "string"
+          },
+          "page_number": {
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "printed_text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Printed Text",
+            "type": "string"
+          },
+          "question_number": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Question Number",
+            "type": "string"
+          },
+          "student_handwriting_latex": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Student Handwriting Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "default": "unmarked",
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_number",
+          "page_number"
+        ],
+        "title": "AddCandidateRequest",
+        "type": "object"
+      },
       "Asset": {
         "additionalProperties": false,
         "properties": {
@@ -41,6 +92,34 @@
         "title": "Asset",
         "type": "object"
       },
+      "BoundingBoxDto": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "BoundingBoxDto",
+        "type": "object"
+      },
       "Budget": {
         "additionalProperties": false,
         "properties": {
@@ -61,6 +140,64 @@
           "key"
         ],
         "title": "Budget",
+        "type": "object"
+      },
+      "CapturedPageDto": {
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/LogicalAssetDto"
+          },
+          "byte_size": {
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page_number",
+          "asset",
+          "content_type",
+          "byte_size",
+          "sha256",
+          "width",
+          "height",
+          "origin",
+          "captured_at",
+          "device"
+        ],
+        "title": "CapturedPageDto",
         "type": "object"
       },
       "CauseDto": {
@@ -92,6 +229,39 @@
           "node_ids"
         ],
         "title": "CauseDto",
+        "type": "object"
+      },
+      "ConfirmPaperRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewed_candidate_ids": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Reviewed Candidate Ids",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exam",
+                  "homework",
+                  "practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "ConfirmPaperRequest",
         "type": "object"
       },
       "ConsentDecision": {
@@ -202,6 +372,48 @@
           "priority"
         ],
         "title": "CourseRecommendationDto",
+        "type": "object"
+      },
+      "CreatePaperRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "device": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Device",
+            "type": "string"
+          },
+          "marking_status": {
+            "default": "marked",
+            "enum": [
+              "marked",
+              "unmarked",
+              "partial"
+            ],
+            "title": "Marking Status",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "exam",
+              "homework",
+              "practice"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "device",
+          "captured_at"
+        ],
+        "title": "CreatePaperRequest",
         "type": "object"
       },
       "Criterion": {
@@ -321,6 +533,65 @@
           "depth_reason"
         ],
         "title": "DiagnosisDto",
+        "type": "object"
+      },
+      "EditCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "formula_latex": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Latex"
+          },
+          "printed_text": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Text"
+          },
+          "student_handwriting_latex": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Handwriting Latex"
+          },
+          "teacher_mark": {
+            "anyOf": [
+              {
+                "enum": [
+                  "correct",
+                  "incorrect",
+                  "unmarked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Mark"
+          }
+        },
+        "title": "EditCandidateRequest",
         "type": "object"
       },
       "Edition": {
@@ -676,6 +947,24 @@
         "title": "LinkedStudentDto",
         "type": "object"
       },
+      "LogicalAssetDto": {
+        "properties": {
+          "asset_key": {
+            "title": "Asset Key",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_key",
+          "version"
+        ],
+        "title": "LogicalAssetDto",
+        "type": "object"
+      },
       "NextQuestionResponse": {
         "properties": {
           "question": {
@@ -857,6 +1146,112 @@
           "artifacts"
         ],
         "title": "Package",
+        "type": "object"
+      },
+      "PaperDto": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionCandidateDto"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "is_ready_for_diagnosis": {
+            "title": "Is Ready For Diagnosis",
+            "type": "boolean"
+          },
+          "marking_status": {
+            "title": "Marking Status",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/CapturedPageDto"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "recognition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecognitionRunDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paper_id",
+          "source",
+          "marking_status",
+          "device",
+          "captured_at",
+          "status",
+          "is_ready_for_diagnosis",
+          "pages",
+          "candidates",
+          "recognition",
+          "confirmed_at",
+          "updated_at"
+        ],
+        "title": "PaperDto",
+        "type": "object"
+      },
+      "PaperListDto": {
+        "properties": {
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDto"
+            },
+            "title": "Papers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "papers"
+        ],
+        "title": "PaperListDto",
         "type": "object"
       },
       "PraiseCopy": {
@@ -1080,6 +1475,108 @@
         "title": "Question",
         "type": "object"
       },
+      "QuestionCandidateDto": {
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "figure_asset_keys": {
+            "items": {
+              "$ref": "#/components/schemas/LogicalAssetDto"
+            },
+            "title": "Figure Asset Keys",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/RecognizedFigureDto"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "formula_confidence": {
+            "title": "Formula Confidence",
+            "type": "number"
+          },
+          "formula_latex": {
+            "title": "Formula Latex",
+            "type": "string"
+          },
+          "handwriting_confidence": {
+            "title": "Handwriting Confidence",
+            "type": "number"
+          },
+          "is_edited": {
+            "title": "Is Edited",
+            "type": "boolean"
+          },
+          "original_formula_latex": {
+            "title": "Original Formula Latex",
+            "type": "string"
+          },
+          "original_student_handwriting_latex": {
+            "title": "Original Student Handwriting Latex",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "printed_text": {
+            "title": "Printed Text",
+            "type": "string"
+          },
+          "question_number": {
+            "title": "Question Number",
+            "type": "string"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "student_handwriting_latex": {
+            "title": "Student Handwriting Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "question_number",
+          "page_number",
+          "printed_text",
+          "formula_latex",
+          "student_handwriting_latex",
+          "teacher_mark",
+          "figures",
+          "figure_asset_keys",
+          "confidence",
+          "formula_confidence",
+          "handwriting_confidence",
+          "review_state",
+          "review_reasons",
+          "original_formula_latex",
+          "original_student_handwriting_latex",
+          "is_edited"
+        ],
+        "title": "QuestionCandidateDto",
+        "type": "object"
+      },
       "QuestionDto": {
         "properties": {
           "choices": {
@@ -1119,6 +1616,130 @@
           "wiki_card_slug"
         ],
         "title": "QuestionDto",
+        "type": "object"
+      },
+      "RecognitionRunDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "confidence_threshold": {
+            "title": "Confidence Threshold",
+            "type": "number"
+          },
+          "degraded": {
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "failure_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Kind"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "recognized_at": {
+            "format": "date-time",
+            "title": "Recognized At",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "degraded",
+          "trace_id",
+          "provider",
+          "model",
+          "prompt_version",
+          "confidence_threshold",
+          "recognized_at",
+          "failure_kind",
+          "warnings"
+        ],
+        "title": "RecognitionRunDto",
+        "type": "object"
+      },
+      "RecognizedFigureDto": {
+        "properties": {
+          "asset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogicalAssetDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoundingBoxDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "figure_id": {
+            "title": "Figure Id",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "figure_id",
+          "page_number",
+          "asset",
+          "bbox",
+          "description",
+          "status",
+          "confidence"
+        ],
+        "title": "RecognizedFigureDto",
         "type": "object"
       },
       "ReuseProbe": {
@@ -1281,6 +1902,34 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "SignedAssetDto": {
+        "properties": {
+          "asset_key": {
+            "title": "Asset Key",
+            "type": "string"
+          },
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "read_url": {
+            "title": "Read Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_key",
+          "version",
+          "read_url",
+          "expires_in_seconds"
+        ],
+        "title": "SignedAssetDto",
+        "type": "object"
       },
       "SolutionModel": {
         "additionalProperties": false,
@@ -1614,6 +2263,45 @@
           "key"
         ],
         "title": "TaskPriority",
+        "type": "object"
+      },
+      "UpdatePaperMetadataRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "marking_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "marked",
+                  "unmarked",
+                  "partial"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marking Status"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exam",
+                  "homework",
+                  "practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "UpdatePaperMetadataRequest",
         "type": "object"
       },
       "ValidationError": {
@@ -3253,6 +3941,804 @@
         "summary": "Get Policy",
         "tags": [
           "identity"
+        ]
+      }
+    },
+    "/v1/papers": {
+      "get": {
+        "operationId": "list_paper_captures_v1_papers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Paper Captures",
+        "tags": [
+          "papers"
+        ]
+      },
+      "post": {
+        "operationId": "create_paper_capture_v1_papers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}": {
+      "get": {
+        "operationId": "get_paper_capture_v1_papers__paper_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      },
+      "patch": {
+        "operationId": "update_paper_capture_metadata_v1_papers__paper_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaperMetadataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Paper Capture Metadata",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/assets/sign": {
+      "get": {
+        "operationId": "sign_paper_asset_url_v1_papers__paper_id__assets_sign_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "asset_key",
+            "required": true,
+            "schema": {
+              "maxLength": 256,
+              "minLength": 1,
+              "title": "Asset Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedAssetDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sign Paper Asset Url",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/candidates": {
+      "post": {
+        "operationId": "add_paper_candidate_v1_papers__paper_id__candidates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/candidates/{candidate_id}": {
+      "delete": {
+        "operationId": "delete_paper_candidate_v1_papers__paper_id__candidates__candidate_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_paper_candidate_v1_papers__paper_id__candidates__candidate_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/confirm": {
+      "post": {
+        "operationId": "confirm_paper_capture_v1_papers__paper_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPaperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/pages/{page_number}": {
+      "put": {
+        "operationId": "upload_paper_page_v1_papers__paper_id__pages__page_number__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_number",
+            "required": true,
+            "schema": {
+              "maximum": 6,
+              "minimum": 1,
+              "title": "Page Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "default": "camera",
+              "enum": [
+                "camera",
+                "gallery"
+              ],
+              "title": "Origin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device"
+            }
+          },
+          {
+            "in": "query",
+            "name": "captured_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Captured At"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Paper Page",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/recognize": {
+      "post": {
+        "operationId": "recognize_paper_capture_v1_papers__paper_id__recognize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recognize Paper Capture",
+        "tags": [
+          "papers"
         ]
       }
     }

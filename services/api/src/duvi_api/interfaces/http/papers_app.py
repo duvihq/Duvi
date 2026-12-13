@@ -1,0 +1,282 @@
+from collections.abc import Callable
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
+from pydantic import AwareDatetime
+from starlette.concurrency import run_in_threadpool
+
+from duvi_api.application.paper_capture_service import PaperCaptureService
+from duvi_api.domain.diagnosis import TeacherMark
+from duvi_api.domain.model_adapter import ALLOWED_IMAGE_MEDIA_TYPES
+from duvi_api.domain.models import AssetKey, LearnerId
+from duvi_api.domain.paper_capture import (
+    MAX_PAGE_IMAGE_BYTES,
+    MAX_PAGES_PER_PAPER,
+    CandidateId,
+    CaptureOrigin,
+    PaperConflictError,
+    PaperId,
+    PaperMarkingStatus,
+    PaperNotFoundError,
+    PaperSource,
+    PaperValidationError,
+)
+from duvi_api.domain.persistence import AssetReference
+from duvi_api.interfaces.http.papers_schemas import (
+    AddCandidateRequest,
+    ConfirmPaperRequest,
+    CreatePaperRequest,
+    EditCandidateRequest,
+    PaperDto,
+    PaperListDto,
+    SignedAssetDto,
+    UpdatePaperMetadataRequest,
+)
+
+_PAGE_UPLOAD_OPENAPI: dict[str, object] = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "image/png": {"schema": {"type": "string", "format": "binary"}},
+            "image/jpeg": {"schema": {"type": "string", "format": "binary"}},
+            "image/webp": {"schema": {"type": "string", "format": "binary"}},
+        },
+    }
+}
+
+
+def _perform[T](operation: Callable[[], T]) -> T:
+    try:
+        return operation()
+    except PaperNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except PaperConflictError as exc:
+        detail: dict[str, object] = {"code": exc.code, "message": str(exc)}
+        if exc.unreviewed_candidate_ids:
+            detail["unreviewed_candidate_ids"] = [str(cid) for cid in exc.unreviewed_candidate_ids]
+        raise HTTPException(status_code=409, detail=detail) from exc
+    except (PaperValidationError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _parse_content_type(raw_header: str | None) -> str:
+    if not raw_header:
+        return ""
+    return raw_header.split(";", 1)[0].strip().lower()
+
+
+def build_papers_router(
+    service: PaperCaptureService, paper_access: Callable[..., LearnerId]
+) -> APIRouter:
+    router = APIRouter(
+        prefix="/v1/papers",
+        tags=["papers"],
+        responses={
+            401: {"description": "Student authentication required"},
+            403: {"description": "Student role and current consent required"},
+            404: {"description": "Paper, candidate, asset, or student profile unavailable"},
+        },
+    )
+
+    @router.post("", response_model=PaperDto, status_code=201)
+    def create_paper_capture(
+        payload: CreatePaperRequest,
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.create_paper(
+                owner_id=learner_id,
+                source=PaperSource(payload.source),
+                marking_status=PaperMarkingStatus(payload.marking_status),
+                device=payload.device,
+                captured_at=payload.captured_at,
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.get("", response_model=PaperListDto)
+    def list_paper_captures(
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    ) -> PaperListDto:
+        papers = service.list_papers(owner_id=learner_id, limit=limit)
+        return PaperListDto(papers=[PaperDto.from_domain(paper) for paper in papers])
+
+    @router.get("/{paper_id}", response_model=PaperDto)
+    def get_paper_capture(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(lambda: service.get_paper(owner_id=learner_id, paper_id=PaperId(paper_id)))
+        return PaperDto.from_domain(paper)
+
+    @router.patch("/{paper_id}", response_model=PaperDto)
+    def update_paper_capture_metadata(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        payload: UpdatePaperMetadataRequest,
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.update_metadata(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                source=PaperSource(payload.source) if payload.source is not None else None,
+                marking_status=(
+                    PaperMarkingStatus(payload.marking_status)
+                    if payload.marking_status is not None
+                    else None
+                ),
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.put(
+        "/{paper_id}/pages/{page_number}",
+        response_model=PaperDto,
+        openapi_extra=_PAGE_UPLOAD_OPENAPI,
+    )
+    async def upload_paper_page(
+        request: Request,
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        page_number: Annotated[int, Path(ge=1, le=MAX_PAGES_PER_PAPER)],
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        origin: Literal["camera", "gallery"] = "camera",
+        device: Annotated[str | None, Query(min_length=1, max_length=128)] = None,
+        captured_at: AwareDatetime | None = None,
+    ) -> PaperDto:
+        content_type = _parse_content_type(request.headers.get("content-type"))
+        if content_type not in ALLOWED_IMAGE_MEDIA_TYPES:
+            raise HTTPException(
+                status_code=415,
+                detail="Upload a PNG, JPEG, or WebP page image",
+            )
+        body = bytearray()
+        async for chunk in request.stream():
+            if len(body) + len(chunk) > MAX_PAGE_IMAGE_BYTES:
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"Page image exceeds maximum size of {MAX_PAGE_IMAGE_BYTES} bytes",
+                )
+            body.extend(chunk)
+        if not body:
+            raise HTTPException(status_code=422, detail="Page image body must be non-empty")
+
+        def _save() -> PaperDto:
+            paper = _perform(
+                lambda: service.upload_page(
+                    owner_id=learner_id,
+                    paper_id=PaperId(paper_id),
+                    page_number=page_number,
+                    origin=CaptureOrigin(origin),
+                    content_type=content_type,
+                    body=bytes(body),
+                    device=device,
+                    captured_at=captured_at,
+                )
+            )
+            return PaperDto.from_domain(paper)
+
+        return await run_in_threadpool(_save)
+
+    @router.post("/{paper_id}/recognize", response_model=PaperDto)
+    def recognize_paper_capture(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.recognize_paper(owner_id=learner_id, paper_id=PaperId(paper_id))
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.post("/{paper_id}/candidates", response_model=PaperDto, status_code=201)
+    def add_paper_candidate(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        payload: AddCandidateRequest,
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.add_candidate(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                question_number=payload.question_number,
+                page_number=payload.page_number,
+                printed_text=payload.printed_text,
+                formula_latex=payload.formula_latex,
+                student_handwriting_latex=payload.student_handwriting_latex,
+                teacher_mark=TeacherMark(payload.teacher_mark),
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.patch("/{paper_id}/candidates/{candidate_id}", response_model=PaperDto)
+    def edit_paper_candidate(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        candidate_id: Annotated[str, Path(min_length=1, max_length=64)],
+        payload: EditCandidateRequest,
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.edit_candidate(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                candidate_id=CandidateId(candidate_id),
+                printed_text=payload.printed_text,
+                formula_latex=payload.formula_latex,
+                student_handwriting_latex=payload.student_handwriting_latex,
+                teacher_mark=(
+                    TeacherMark(payload.teacher_mark) if payload.teacher_mark is not None else None
+                ),
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.delete("/{paper_id}/candidates/{candidate_id}", response_model=PaperDto)
+    def delete_paper_candidate(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        candidate_id: Annotated[str, Path(min_length=1, max_length=64)],
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.remove_candidate(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                candidate_id=CandidateId(candidate_id),
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.post("/{paper_id}/confirm", response_model=PaperDto)
+    def confirm_paper_capture(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        payload: ConfirmPaperRequest,
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+    ) -> PaperDto:
+        paper = _perform(
+            lambda: service.confirm_paper(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                reviewed_candidate_ids=frozenset(
+                    CandidateId(cid) for cid in payload.reviewed_candidate_ids
+                ),
+                source=PaperSource(payload.source) if payload.source is not None else None,
+            )
+        )
+        return PaperDto.from_domain(paper)
+
+    @router.get("/{paper_id}/assets/sign", response_model=SignedAssetDto)
+    def sign_paper_asset_url(
+        paper_id: Annotated[str, Path(min_length=1, max_length=64)],
+        asset_key: Annotated[str, Query(min_length=1, max_length=256)],
+        learner_id: Annotated[LearnerId, Depends(paper_access)],
+        version: Annotated[int, Query(ge=1, le=2_147_483_647)] = 1,
+    ) -> SignedAssetDto:
+        signed = _perform(
+            lambda: service.sign_asset(
+                owner_id=learner_id,
+                paper_id=PaperId(paper_id),
+                ref=AssetReference(asset_key=AssetKey(asset_key), version=version),
+            )
+        )
+        return SignedAssetDto.from_domain(signed)
+
+    return router
