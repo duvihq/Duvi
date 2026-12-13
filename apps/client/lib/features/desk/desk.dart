@@ -148,7 +148,7 @@ class Desk extends ConsumerWidget {
               gap24,
               if (day.hasPlanEvidence)
                 PlanCard(day, compact: true)
-              else
+              else if (!day.awaitingQuizRecall)
                 Panel(
                   padding: 16,
                   child: Tile(

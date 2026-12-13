@@ -18,11 +18,13 @@ class QuizScreen extends StatefulWidget {
   const QuizScreen({
     super.key,
     required this.onComplete,
+    this.onHistoryCleared,
     this.historyStore = const LocalQuizHistoryStore(),
     this.questionSource = const DemoQuizQuestionSource(),
     this.entry = QuizEntry.intro,
   });
   final void Function(int earned, int maximum) onComplete;
+  final void Function()? onHistoryCleared;
   final QuizHistoryStore historyStore;
   final QuizQuestionSource questionSource;
   final QuizEntry entry;
@@ -132,6 +134,7 @@ class _QuizScreenState extends State<QuizScreen> {
     if (!await confirmClearQuizHistory(context) || !mounted) return;
     try {
       await widget.historyStore.clear();
+      widget.onHistoryCleared?.call();
       if (mounted) await _load();
     } on Exception {
       if (mounted) {

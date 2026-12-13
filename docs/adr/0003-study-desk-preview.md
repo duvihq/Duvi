@@ -33,6 +33,13 @@ Project each known task once, assuming completion on the first feasible
 day, rather than inventing new work. This session-only projection is not
 durable cross-day scheduling.
 
+**2026-12-13, saved quiz recall.** Reopening the app restores the newest
+saved quiz as plan evidence and repair-node mastery. It does not replay
+completion, charge that quiz against today's budget, or recreate a cleared
+paper. A result that arrives after the learner has already changed today's
+plan is ignored. Clearing history drops the restored evidence. With no
+saved quiz, the forecast stays empty.
+
 **2026-12-13, content handoff.** The supplied Shandong Paper I handout has
 19 questions (150 points) and estimated classroom checkpoints, not student
 marks or the bisector example. Import it privately for self-assessment; do

@@ -70,6 +70,9 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
+    // The desk reads saved quizzes before it can show new-student onboarding.
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(SharedPreferences.resetStatic);
     await tester.pumpWidget(const ProviderScope(child: DuviApp()));
     await tester.pumpAndSettle();
 
