@@ -125,6 +125,7 @@ final class StudyDay {
   const StudyDay({
     this.budget = 45,
     this.completed = const {},
+    this.reopenedByPaper = const {},
     this.skipped = const {},
     this.spent = 0,
     this.paper,
@@ -136,6 +137,7 @@ final class StudyDay {
   });
   final int budget;
   final Set<StudyTask> completed;
+  final Set<StudyTask> reopenedByPaper;
   final Set<StudyTask> skipped;
   final int spent;
   final Paper? paper;
@@ -180,6 +182,7 @@ final class StudyDay {
   StudyDay change({
     int? minutes,
     Set<StudyTask>? done,
+    Set<StudyTask>? reopened,
     Set<StudyTask>? deferred,
     int? used,
     Paper? submitted,
@@ -191,6 +194,7 @@ final class StudyDay {
   }) => StudyDay(
     budget: minutes ?? budget,
     completed: done ?? completed,
+    reopenedByPaper: reopened ?? reopenedByPaper,
     skipped: deferred ?? skipped,
     spent: used ?? spent,
     paper: submitted ?? paper,

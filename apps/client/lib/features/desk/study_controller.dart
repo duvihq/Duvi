@@ -23,6 +23,7 @@ class StudyController extends Notifier<StudyDay> {
     }
     state = state.change(
       submitted: paper,
+      reopened: {...state.reopenedByPaper, ...state.completed.difference(done)},
       done: done,
       deferred: skipped,
       needsRepair: needsRepair || state.repair,
@@ -71,6 +72,7 @@ class StudyController extends Notifier<StudyDay> {
     }
     state = state.change(
       score: score,
+      reopened: score < 80 ? const {} : null,
       used: state.spent + StudyTask.practice.minutes,
       deferred: skipped,
       needsRepair: state.repair || score < 80,
@@ -96,8 +98,8 @@ class StudyController extends Notifier<StudyDay> {
   void reset() => state = StudyDay(
     budget: state.budget,
     chapter: state.chapter,
-    completed: state.completed,
-    skipped: state.skipped,
+    completed: {...state.completed, ...state.reopenedByPaper},
+    skipped: state.skipped.difference(state.reopenedByPaper),
     spent: state.spent,
     percent: state.percent,
     repair: state.percent != null && state.percent! < 80,

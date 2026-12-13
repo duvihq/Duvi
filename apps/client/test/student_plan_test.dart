@@ -46,6 +46,30 @@ void main() {
     expect(day().plan.first.task, StudyTask.repair);
   });
 
+  test('clearing a new diagnosis restores finished quiz work', () {
+    actions.grade(8, 20);
+    actions.complete(StudyTask.repair);
+    actions.record(Paper(PaperSource.homework, examples()));
+    expect(day().completed, isEmpty);
+    actions.reset();
+    expect(day().completed, {StudyTask.practice, StudyTask.repair});
+    expect(day().spent, 27);
+    expect(day().week.expand((p) => p).map((a) => a.task), [
+      StudyTask.review,
+      StudyTask.preview,
+    ]);
+  });
+
+  test('a later failed quiz overrides repair work before the paper', () {
+    actions.grade(8, 20);
+    actions.complete(StudyTask.repair);
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.grade(9, 20);
+    actions.reset();
+    expect(day().completed, {StudyTask.practice});
+    expect(day().week[1].first.task, StudyTask.repair);
+  });
+
   test('retest gets the next slot before unrelated review or preview', () {
     actions.record(Paper(PaperSource.homework, examples()));
     actions.adjust(30);
