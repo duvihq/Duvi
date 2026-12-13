@@ -12,6 +12,7 @@ import 'features/paper/results.dart';
 import 'features/quiz/quiz_history_screen.dart';
 import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
+import 'features/settings/settings_screen.dart';
 import 'ui/studio.dart';
 
 final _router = GoRouter(
@@ -47,6 +48,7 @@ final _router = GoRouter(
           ),
         ),
         GoRoute(path: 'history', builder: (_, _) => const QuizHistoryScreen()),
+        GoRoute(path: 'settings', builder: (_, _) => const SettingsRoute()),
       ],
     ),
   ],
