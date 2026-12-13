@@ -154,6 +154,42 @@ void main() {
       }
     });
   }
+  testWidgets('scrolled phone review opens a readable diagnosis', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const ProviderScope(child: DuviApp()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining(Zh.demo));
+    await tester.pumpAndSettle();
+    final review = find.ancestor(
+      of: find.text(PaperZh.sampleStep),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(review, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: review,
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(scrollable.first).position.pixels,
+      greaterThan(0),
+    );
+
+    await tester.tap(find.text(PaperZh.confirm).last);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+      expect(find.byType(ErrorWidget), findsNothing);
+      expect(find.text(PaperZh.question(1)), findsOneWidget);
+      expect(find.text(LessonZh.explain), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+  });
+
   testWidgets(
     'sample transcription leads to the quoted error, lesson and plan',
     (tester) async {
