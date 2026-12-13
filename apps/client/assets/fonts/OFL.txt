@@ -1,4 +1,4 @@
-Duvi Sans: subset of Noto Sans CJK SC Regular and Bold.
+Duvi Sans and Duvi Settings: subsets of Noto Sans CJK SC Regular and Bold.
 Source: https://github.com/googlefonts/noto-cjk
 Copyright 2014-2021 Adobe (http://www.adobe.com/).
 Copyright 2010-2012 Google Corporation
