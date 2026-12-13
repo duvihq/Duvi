@@ -29,8 +29,11 @@ class PlanScreen extends ConsumerWidget {
                 const SectionHeading(Zh.today, style: title),
                 gap16,
                 if (!split) ...[Budget(day), gap16],
-                PlanCard(day),
-                if (day.previous != null) ...[gap16, Changes(day)],
+                if (day.hasPlanEvidence) ...[
+                  PlanCard(day),
+                  if (day.previous != null) ...[gap16, Changes(day)],
+                ] else
+                  const Text(Zh.noHistory, style: body),
               ],
             ),
             side: Column(
@@ -59,29 +62,30 @@ class _Week extends StatelessWidget {
           const SectionHeading(Zh.future, style: strong),
           gap8,
           const Text(Zh.forecast, style: caption),
-          for (final (i, items) in day.week.indexed) ...[
-            gap16,
-            Wrap(
-              spacing: 16,
-              children: [
-                Text(
-                  Zh.date(DateTime(today.year, today.month, today.day + i)),
-                  style: body,
-                ),
-                Text(
-                  items.isEmpty ? Zh.free : Zh.duration(total(items)),
-                  style: strong,
-                ),
-              ],
-            ),
-            if (items.isNotEmpty)
-              Text(
-                items
-                    .map((a) => '${Zh.name(a)} · ${Zh.duration(a.minutes)}')
-                    .join('\n'),
-                style: caption,
+          if (day.hasPlanEvidence)
+            for (final (i, items) in day.week.indexed) ...[
+              gap16,
+              Wrap(
+                spacing: 16,
+                children: [
+                  Text(
+                    Zh.date(DateTime(today.year, today.month, today.day + i)),
+                    style: body,
+                  ),
+                  Text(
+                    items.isEmpty ? Zh.free : Zh.duration(total(items)),
+                    style: strong,
+                  ),
+                ],
               ),
-          ],
+              if (items.isNotEmpty)
+                Text(
+                  items
+                      .map((a) => '${Zh.name(a)} · ${Zh.duration(a.minutes)}')
+                      .join('\n'),
+                  style: caption,
+                ),
+            ],
         ],
       ),
     );

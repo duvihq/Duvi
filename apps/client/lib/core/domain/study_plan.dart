@@ -146,6 +146,8 @@ final class StudyDay {
   final Plan? previous;
   final bool repair;
   final List<String> reports;
+  bool get hasPlanEvidence =>
+      paper != null || percent != null || chapter != null;
   Chapter get school => chapter ?? Chapter.vectors;
   int? get applicableScore =>
       repair && !completed.contains(StudyTask.practice) ? null : percent;

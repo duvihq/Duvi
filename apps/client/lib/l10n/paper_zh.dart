@@ -60,7 +60,7 @@ abstract final class PaperZh {
       sampleVector = '已知向量 a = (2, 1)，b = (1, 3)，求 a + b。',
       sampleVectorStep = '(3, 4)',
       reference = '真题对照估分',
-      doc = '导入山东新高考 I 卷讲义 · DOCX';
+      doc = '山东新高考 I 卷讲义';
   static String question(int n) => '第 $n 题';
   static String page(int n) => '第 $n 页';
   static String summary(int count, int wrong) => '共 $count 题  ·  老师批错 $wrong 题';
