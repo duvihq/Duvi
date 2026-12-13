@@ -1,0 +1,20 @@
+{
+  "metrics": {
+    "objective.mae_points": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "objective.max_tokens": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "objective.max_cost_usd_micros": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "free_response.mae_points": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 2},
+    "free_response.unlogged_disagreements": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "free_response.max_tokens": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "free_response.max_cost_usd_micros": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "recognition.exact_match": {"direction": "min", "baseline": 1, "tolerance": 0, "budget": 1},
+    "recognition.p50_ms": {"direction": "max", "baseline": 0.001, "tolerance": 10, "budget": 10},
+    "recognition.p95_ms": {"direction": "max", "baseline": 0.002, "tolerance": 50, "budget": 50},
+    "recognition.max_tokens": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "recognition.max_cost_usd_micros": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "retrieval.recall_at_3": {"direction": "min", "baseline": 1, "tolerance": 0, "budget": 1},
+    "retrieval.mrr_at_3": {"direction": "min", "baseline": 1, "tolerance": 0, "budget": 1},
+    "retrieval.max_tokens": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0},
+    "retrieval.max_cost_usd_micros": {"direction": "max", "baseline": 0, "tolerance": 0, "budget": 0}
+  }
+}
