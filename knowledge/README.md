@@ -1,8 +1,15 @@
 # LM Wiki & Seed Knowledge Corpus
 
-PostgreSQL is the runtime source of Duvi's LM Wiki cards. Every card anchors
-to a canonical `knowledge_node_id` matching the question bank and course
-catalog.
+Versioned concept cards for Duvi's LM Wiki / RAG layer live in PostgreSQL.
+Every card anchors to a canonical Knowledge Node ID matching the question
+bank and course catalog.
+
+The original English card is a draft
+[database seed](../services/api/src/duvi_api/infrastructure/sql/0002_seed_concept_card.sql)
+in the reviewed [persistence store](../docs/api-persistence.md). That store
+only serves published cards. The independent Chinese seed index below is
+used by the local retrieval CLI and recall evaluation; it is not connected
+to the publication workflow or exposed through the API.
 
 ## Corpus and versions
 
@@ -11,8 +18,8 @@ catalog.
   same slug, node, prerequisite, difficulty band, and worked example.
 - A JSON card contains `slug`, a positive integer `version`, `knowledge_node_id`,
   `prerequisites`, `difficulty_band`, `title`, `aliases`, and a Markdown
-  `body`. Store formulas as LaTeX source. Do not commit licensed or student
-  content; use an ignored `.local/` input if importing private cards.
+  `body`, structured for retrieval and remediation. Store formulas as LaTeX
+  source. Keep licensed content and student data out of the repository.
 - The importer applies schema migrations before writing cards and embeddings
   in one import transaction. An identical re-import leaves existing rows
   intact; changes require a higher version. Old versions are retained, but
