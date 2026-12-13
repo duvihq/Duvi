@@ -1,12 +1,51 @@
 # LM Wiki & Seed Knowledge Corpus
 
-Versioned concept cards for Duvi's LM Wiki / RAG layer. Every card anchors to
-a canonical `knowledge_node_id` matching the question bank and course catalog.
+PostgreSQL is the runtime source of Duvi's LM Wiki cards. Every card anchors
+to a canonical `knowledge_node_id` matching the question bank and course
+catalog.
 
-## Conventions
+## Corpus and versions
 
-- One Markdown file per concept card under `knowledge/wiki/`.
-- YAML frontmatter declares `slug`, `knowledge_node_id`, `prerequisites`, and
-  `difficulty_band`.
-- Cards are concise, structured for both RAG chunk retrieval and learner
-  remediation (core idea, worked example, common misconceptions).
+- [The simplified Chinese seed](wiki/zh-cn.seed.json) is a self-authored
+  fixture, including the original linear-equations card translated with the
+  same slug, node, prerequisite, difficulty band, and worked example.
+- A JSON card contains `slug`, a positive integer `version`, `knowledge_node_id`,
+  `prerequisites`, `difficulty_band`, `title`, `aliases`, and a Markdown
+  `body`. Store formulas as LaTeX source. Do not commit licensed or student
+  content; use an ignored `.local/` input if importing private cards.
+- The importer applies schema migrations before writing cards and embeddings
+  in one import transaction. An identical re-import leaves existing rows
+  intact; changes require a higher version. Old versions are retained, but
+  only the latest version of each slug is searchable. Embeddings are keyed
+  by model as well as card version.
+
+## Run locally
+
+From the repository root, start `docker compose -f infra/docker-compose.yml
+up -d postgres` and export `DUVI_WIKI_DATABASE_URL` for that database.
+The migration role must be allowed to install extensions if they are not
+already installed. Set up an isolated Python environment for the optional
+CPU model runtime; regular backend installs and CI do not need it.
+
+```sh
+uv venv --python 3.13 .local/wiki-venv
+uv pip install --python .local/wiki-venv/bin/python --torch-backend cpu \
+  -e services/api 'torch>=2.6,<3' 'transformers>=4.50,<5'
+
+model_revision=5617a9f61b028005a4858fdac845db406aefb181
+mkdir -p .local/bge-m3
+for file in config.json tokenizer.json tokenizer_config.json \
+  sentencepiece.bpe.model special_tokens_map.json pytorch_model.bin; do
+  curl -fL "https://huggingface.co/BAAI/bge-m3/resolve/${model_revision}/${file}" \
+    -o ".local/bge-m3/${file}" || break
+done
+
+.local/wiki-venv/bin/python -m duvi_api.interfaces.wiki_cli \
+  --model-path .local/bge-m3 ingest knowledge/wiki/zh-cn.seed.json
+.local/wiki-venv/bin/python -m duvi_api.interfaces.wiki_cli \
+  --model-path .local/bge-m3 search "$WIKI_QUERY"
+```
+
+The model weights are about 2.2 GB. Download the pinned revision only from a
+trusted source; ingestion and queries themselves use local files and do not
+make model-provider requests. See [recall evaluation](../evals/README.md).
