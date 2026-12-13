@@ -191,6 +191,35 @@ def test_storage_rejects_bypassing_approval(tmp_path: Path) -> None:
             )
 
 
+def test_packages_cannot_redefine_a_node_lesson_version(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
+    original = SAMPLE.model_dump(mode="json")
+    operator = bearer(tokens["operator"])
+    with _client(create_console_app(tmp_path / "lessons.sqlite", credentials)) as client:
+        assert client.post("/content/packages", json=original, headers=operator).status_code == 200
+        assert (
+            client.post(DECISIONS, json={"decision": "submit"}, headers=operator).status_code == 200
+        )
+        assert (
+            client.post(
+                DECISIONS, json={"decision": "approve"}, headers=bearer(tokens["curriculum"])
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(DECISIONS, json={"decision": "publish"}, headers=operator).status_code
+            == 200
+        )
+        original["package"] = "other"
+        original["artifacts"][0]["title"] = "Different lesson"
+        assert client.post("/content/packages", json=original, headers=operator).status_code == 409
+        assert client.get("/content/packages/other/1", headers=operator).status_code == 404
+        lesson = client.get("/content/lessons/linear-equations/1", headers=operator)
+        assert lesson.json()["title"] == "Balance both sides"
+
+
 def test_policy_matrix_and_strict_values(
     tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
 ) -> None:

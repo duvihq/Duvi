@@ -99,6 +99,7 @@ class ContentStore:
         self, edition: Edition, digest: str, payload: str, entries: tuple[ReuseEntry, ...]
     ) -> Review:
         with self.connection() as db:
+            db.execute("BEGIN IMMEDIATE")
             inserted = db.execute(
                 "INSERT INTO editions(package, version, digest, payload) VALUES (?, ?, ?, ?) "
                 "ON CONFLICT(package, version) DO NOTHING",
@@ -108,6 +109,15 @@ class ContentStore:
             if row["digest"] != digest:
                 raise Conflict("This version already exists with different content.")
             if inserted.rowcount:
+                for entry in entries:
+                    if (
+                        entry.tier == 1
+                        and db.execute(
+                            "SELECT 1 FROM reuse_entries WHERE tier = 1 AND key = ? AND payload != ?",
+                            (entry.key, entry.payload),
+                        ).fetchone()
+                    ):
+                        raise Conflict("A different lesson already owns this node and version.")
                 db.executemany(
                     "INSERT INTO reuse_entries VALUES (?, ?, ?, ?, ?)",
                     [
