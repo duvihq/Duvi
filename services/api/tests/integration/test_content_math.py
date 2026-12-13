@@ -21,6 +21,14 @@ def test_escaped_dollars_do_not_shift_inline_math_delimiters() -> None:
     assert "<mfrac>" in parts[3].value
 
 
+def test_delimited_math_does_not_disable_bare_latex_on_other_lines() -> None:
+    source = "\n".join((r"Use $x$ here.", r"\frac{1}{2}=x", r"Then $x$ is known."))
+    parts = render_math(source)
+    assert "Then " in [part.value for part in parts if part.kind == "text"]
+    assert [part.kind for part in parts].count("math") == 3
+    assert sum("<mfrac>" in part.value for part in parts if part.kind == "math") == 1
+
+
 def test_console_math_renders_and_sanitizes_local_preview(
     tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
 ) -> None:

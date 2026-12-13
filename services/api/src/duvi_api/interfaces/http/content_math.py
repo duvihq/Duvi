@@ -119,20 +119,28 @@ def _formula(source: str, display: str = "inline") -> MathPart:
     return MathPart("math", markup) if markup else MathPart("fallback", source)
 
 
+def _undelimited(source: str, start: int, end: int) -> list[MathPart]:
+    parts: list[MathPart] = []
+    offset = start
+    for line in source[start:end].splitlines(keepends=True):
+        next_offset = offset + len(line)
+        whole_line = (offset == 0 or source[offset - 1] == "\n") and (
+            next_offset == len(source) or line.endswith("\n") or source[next_offset] == "\n"
+        )
+        parts.append(
+            _formula(line) if whole_line and _COMMAND.search(line) else MathPart("text", line)
+        )
+        offset = next_offset
+    return parts
+
+
 def render_math(source: str) -> list[MathPart]:
-    if matches := list(_DELIMITED.finditer(source)):
-        parts: list[MathPart] = []
-        offset = 0
-        for match in matches:
-            if offset != match.start():
-                parts.append(MathPart("text", source[offset : match.start()]))
-            formula = next(group for group in match.groups() if group is not None)
-            parts.append(_formula(formula, "block" if match[1] or match[2] else "inline"))
-            offset = match.end()
-        if offset < len(source):
-            parts.append(MathPart("text", source[offset:]))
-        return parts
-    return [
-        _formula(line) if _COMMAND.search(line) else MathPart("text", line)
-        for line in source.splitlines(keepends=True)
-    ]
+    parts: list[MathPart] = []
+    offset = 0
+    for match in _DELIMITED.finditer(source):
+        parts.extend(_undelimited(source, offset, match.start()))
+        formula = next(group for group in match.groups() if group is not None)
+        parts.append(_formula(formula, "block" if match[1] or match[2] else "inline"))
+        offset = match.end()
+    parts.extend(_undelimited(source, offset, len(source)))
+    return parts
