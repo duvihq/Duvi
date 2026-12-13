@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('narrow safe area keeps questions together before the plan', (
+  testWidgets('narrow safe area places plan support before the questions', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -38,7 +38,7 @@ void main() {
     );
     expect(
       tester.getTopLeft(find.text(PaperZh.plan)).dy,
-      greaterThan(tester.getTopLeft(find.text(PaperZh.question(19))).dy),
+      lessThan(tester.getTopLeft(find.text(PaperZh.question(1))).dy),
     );
     expect(
       tester.widget<Label>(find.widgetWithText(Label, PaperZh.tag)).color,

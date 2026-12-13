@@ -72,6 +72,7 @@ class Results extends ConsumerWidget {
                   style: heading,
                 ),
                 gap16,
+                if (!split) ...[support, gap16],
                 for (final (i, e) in paper.indexed) ...[
                   Panel(
                     padding: 16,
@@ -88,7 +89,6 @@ class Results extends ConsumerWidget {
                   ),
                   gap8,
                 ],
-                if (!split) ...[gap16, support],
               ],
             ),
             side: split ? support : const SizedBox.shrink(),
