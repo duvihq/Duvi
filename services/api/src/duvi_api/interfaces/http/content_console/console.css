@@ -62,8 +62,9 @@ code, pre { overflow-wrap: anywhere; white-space: pre-wrap; }
 pre { margin: 6px 0; font-size: 14px; background: var(--paper); padding: 12px; border-radius: 8px; }
 .math-copy, .formula-panel { white-space: pre-wrap; overflow-wrap: anywhere; }
 .formula-panel { margin: 6px 0; background: var(--paper); padding: 12px; border-radius: 8px; overflow-x: auto; }
-.math-fallback { color: var(--muted); }
+.math-fallback { display: inline-block; max-width: 100%; font-size: 14px; color: var(--muted); }
 .math-warning { white-space: nowrap; }
+.math-warning > small { display: inline; background: #fff4cf; border-radius: 4px; padding: 2px; }
 #notice { margin: 0 clamp(16px, 4vw, 56px) 12px; font-size: 14px; font-weight: 700; }
 #notice:not(:empty) { background: #e7f7f1; border-radius: 12px; padding: 12px 16px; }
 #notice[data-error="true"] { background: #fff4cf; }

@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -13,6 +14,12 @@ def test_manifest_preview_accepts_question_without_figures() -> None:
 
 def test_math_fallback_keeps_following_punctuation_with_warning() -> None:
     _check_preview("punctuation")
+
+
+def test_math_fallback_styles_keep_source_and_warning_inline() -> None:
+    css = (CONSOLE / "console.css").read_text(encoding="utf-8")
+    assert re.search(r"\.math-fallback\s*\{[^}]*\bdisplay:\s*inline-block\s*;", css)
+    assert re.search(r"\.math-warning\s*>\s*small\s*\{[^}]*\bdisplay:\s*inline\s*;", css)
 
 
 def test_docx_validation_reports_localized_or_original_detail() -> None:
