@@ -113,7 +113,8 @@ class ContentStore:
                     if (
                         entry.tier == 1
                         and db.execute(
-                            "SELECT 1 FROM reuse_entries WHERE tier = 1 AND key = ? AND payload != ?",
+                            "SELECT 1 FROM reuse_entries "
+                            "WHERE tier = 1 AND key = ? AND payload != ?",
                             (entry.key, entry.payload),
                         ).fetchone()
                     ):
