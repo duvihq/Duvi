@@ -504,6 +504,28 @@
         "title": "DiagnoseAttemptRequest",
         "type": "object"
       },
+      "DiagnosePaperCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "node_ids": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 3,
+              "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "node_ids"
+        ],
+        "title": "DiagnosePaperCandidateRequest",
+        "type": "object"
+      },
       "DiagnosisDto": {
         "properties": {
           "available": {
@@ -524,13 +546,18 @@
           "depth_reason": {
             "title": "Depth Reason",
             "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
           }
         },
         "required": [
           "available",
           "causes",
           "depth",
-          "depth_reason"
+          "depth_reason",
+          "trace_id"
         ],
         "title": "DiagnosisDto",
         "type": "object"
@@ -1159,6 +1186,85 @@
           "artifacts"
         ],
         "title": "Package",
+        "type": "object"
+      },
+      "PaperCandidateDiagnosisDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/CauseDto"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "string"
+          },
+          "depth_reason": {
+            "title": "Depth Reason",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "question_latex": {
+            "title": "Question Latex",
+            "type": "string"
+          },
+          "student_step_latex": {
+            "title": "Student Step Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "causes",
+          "depth",
+          "depth_reason",
+          "trace_id",
+          "paper_id",
+          "candidate_id",
+          "item_id",
+          "teacher_mark",
+          "node_ids",
+          "question_latex",
+          "student_step_latex"
+        ],
+        "title": "PaperCandidateDiagnosisDto",
         "type": "object"
       },
       "PaperDto": {
@@ -3430,6 +3536,91 @@
           }
         ],
         "summary": "Diagnose Attempt",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/v1/diagnosis/papers/{paper_id}/candidates/{candidate_id}": {
+      "post": {
+        "operationId": "diagnose_paper_candidate_v1_diagnosis_papers__paper_id__candidates__candidate_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiagnosePaperCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperCandidateDiagnosisDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, or student profile unavailable"
+          },
+          "409": {
+            "description": "Paper is not confirmed or candidate has no student step"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diagnose Paper Candidate",
         "tags": [
           "diagnosis"
         ]
