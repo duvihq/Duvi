@@ -10,6 +10,7 @@ import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../lesson/geometry.dart';
+import '../settings/l10n/settings_zh.dart';
 import 'plan.dart';
 import 'study_controller.dart';
 
@@ -235,6 +236,14 @@ class Desk extends ConsumerWidget {
                 gap24,
                 const Text(Zh.info, style: caption),
                 gap8,
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    context.push('/settings');
+                  },
+                  icon: const Icon(Icons.settings_outlined),
+                  label: const Text(SettingsZh.privacy),
+                ),
                 TextButton(
                   onPressed: () {
                     ref.read(studyProvider.notifier).reset();
