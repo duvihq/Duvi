@@ -56,7 +56,7 @@ class _CaptureState extends ConsumerState<Capture> {
     });
   }
 
-  void submit() {
+  void submit({bool showSnackBar = false}) {
     final paper = Paper(source, entries);
     final missing = entries.indexWhere(
       (e) =>
@@ -67,8 +67,10 @@ class _CaptureState extends ConsumerState<Capture> {
       setState(
         () => error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}',
       );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error!)));
+      if (showSnackBar) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error!)));
+      }
       return;
     }
     ref.read(studyProvider.notifier).record(paper);
@@ -97,7 +99,7 @@ class _CaptureState extends ConsumerState<Capture> {
                   vertical: 8,
                 ),
                 child: FilledButton(
-                  onPressed: submit,
+                  onPressed: () => submit(showSnackBar: true),
                   child: const Text(PaperZh.confirm),
                 ),
               ),
@@ -211,6 +213,14 @@ class _CaptureState extends ConsumerState<Capture> {
                         onPressed: submit,
                         child: const Text(PaperZh.confirm),
                       ),
+                      if (error case final message?) ...[
+                        gap8,
+                        Semantics(
+                          container: true,
+                          liveRegion: true,
+                          child: Text(message),
+                        ),
+                      ],
                     ],
                   ],
                 ),
@@ -241,7 +251,7 @@ class _CaptureState extends ConsumerState<Capture> {
                   ),
                   child: const Text('+  ${PaperZh.add}'),
                 ),
-              if (error != null) Text(error!),
+              if (!split && error != null) Text(error!),
             ],
           ],
         ),

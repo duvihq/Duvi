@@ -115,6 +115,30 @@ void main() {
     },
   );
 
+  testWidgets('Desktop paper rejection is a live error next to confirm', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await mount(tester, const Capture(sample: true));
+    await tester.enterText(find.byType(TextFormField).first, '');
+    final confirm = find.widgetWithText(FilledButton, PaperZh.confirm);
+    await tester.ensureVisible(confirm);
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    final message = '${PaperZh.question(1)} · ${PaperZh.invalid}';
+    final error = find.text(message);
+    final panel = find.ancestor(of: confirm, matching: find.byType(Panel));
+    expect(error, findsOneWidget);
+    expect(find.descendant(of: panel, matching: error), findsOneWidget);
+    expect(error.hitTestable(), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel(message)),
+      isSemantics(isLiveRegion: true),
+    );
+    semantics.dispose();
+  });
+
   testWidgets('Plan has H1, section headings and arrow-key budget radios', (
     tester,
   ) async {
