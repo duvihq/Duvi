@@ -1,0 +1,15 @@
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from duvi_api.interfaces.http.content_app import CONSOLE
+
+
+def test_manifest_preview_accepts_question_without_figures() -> None:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is needed to exercise the console script")
+    regression = Path(__file__).with_name("content_console_preview.cjs")
+    subprocess.run([node, str(regression), str(CONSOLE / "console.js")], check=True, timeout=10)

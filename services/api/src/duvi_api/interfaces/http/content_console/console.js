@@ -44,7 +44,7 @@ async function artifactPreview(artifacts) {
     '<h3>' + escape(entry.id) + '</h3><div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
     '<p class="muted">' + t("worked") + '</p><div class="formula-panel">' + format(entry.worked_solution_latex) + '</div>' +
     '<p class="muted">' + t("nodes") + escape(entry.nodes.join(", ")) + t("validation") + escape(entry.validation_record) + '</p>' +
-    '<p class="muted">' + t("figures") + escape(entry.figures.map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
+    '<p class="muted">' + t("figures") + escape((entry.figures ?? []).map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
     '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
       '<div class="row"><div><b>' + format(item.description) + '</b><p class="math-copy">' + format(item.evidence) +
       '</p></div><b>' + escape(item.points) + t("pointUnit") + '</b></div>').join("") + '</details>' :
