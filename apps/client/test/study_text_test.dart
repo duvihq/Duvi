@@ -14,11 +14,19 @@ void main() {
     'fraction speech distinguishes compound operands from outside terms',
     () {
       expect(speakMathZh(r'\frac{1+2}{3}'), '分母3，分子1加2，分数结束');
-      expect(speakMathZh(r'\frac{1}{3}+2'), '3分之1加2');
+      expect(speakMathZh(r'\frac{1}{3}+2'), '三分之一加2');
       expect(speakMathZh(r'\frac{1}{2+3}'), '分母2加3，分子1，分数结束');
-      expect(speakMathZh(r'\frac{\frac{1}{2}}{3}'), '分母3，分子2分之1，分数结束');
+      expect(speakMathZh(r'\frac{\frac{1}{2}}{3}'), '分母3，分子二分之一，分数结束');
     },
   );
+
+  test('unbraced TeX arguments consume one token', () {
+    expect(speakMathZh(r'\frac12'), '二分之一');
+    expect(speakMathZh(r'\frac ab'), 'b分之a');
+    expect(speakMathZh(r'\frac1{23}'), '23分之一');
+    expect(speakMathZh(r'\frac{12}{34}'), '34分之12');
+    expect(speakMathZh(r'x^12'), 'x的 1 次方2');
+  });
 
   testWidgets('rendered equations speak as one labeled Chinese formula', (
     tester,

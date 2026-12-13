@@ -2,7 +2,7 @@ String speakMathZh(String source) => _MathSpeech(source).read();
 
 final class _MathSpeech {
   _MathSpeech(String source)
-    : tokens = RegExp(r'\\[A-Za-z]+|\\.|[A-Za-z]+|\d+(?:\.\d+)?|\S')
+    : tokens = RegExp(r'\\[A-Za-z]+|\\.|\S')
           .allMatches(source)
           .map((match) => match[0]!)
           .toList();
@@ -31,7 +31,12 @@ final class _MathSpeech {
     if (_compound.hasMatch(numerator) || _compound.hasMatch(denominator)) {
       return '分母$denominator，分子$numerator，分数结束';
     }
-    return '$denominator分之$numerator';
+    return '${_fractionOperand(denominator)}分之${_fractionOperand(numerator)}';
+  }
+
+  static String _fractionOperand(String value) {
+    final digit = int.tryParse(value);
+    return value.length == 1 && digit != null ? '零一二三四五六七八九'[digit] : value;
   }
 
   static final _compound = RegExp(
