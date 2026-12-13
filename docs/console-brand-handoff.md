@@ -19,10 +19,8 @@ visible keyboard focus and reduced-motion settings.
 
 ## Integration
 
-- PR #14 adds review and queue display names. This branch was based on main
-  before that PR merged; do not infer a name regression from branch-only
-  screenshots. Once the integration lead merges #14, sync this branch and
-  verify that both screens keep names above muted IDs.
+- The branch includes merged PR #14. Review and queue display names remain
+  primary and the internal IDs remain smaller and muted.
 - The redesign uses static icons, immediate navigation, and reduced-motion
   safe control and notice transitions. Native Flutter gestures, assessment
   animations, sheets and haptics do not apply to this staff web console.

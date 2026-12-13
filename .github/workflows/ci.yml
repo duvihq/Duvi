@@ -56,8 +56,13 @@ jobs:
       - name: Pyright strict typecheck
         working-directory: services/api
         run: uv run pyright
+      - name: Start local persistence services
+        run: docker compose -f infra/docker-compose.yml up -d --wait --wait-timeout 90
       - name: Pytest (unit, integration, policy)
         working-directory: services/api
+        env:
+          DUVI_TEST_DATABASE_URL: postgresql://duvi:duvi_dev_only@127.0.0.1:5432/duvi
+          DUVI_TEST_MINIO_ENDPOINT: 127.0.0.1:9000
         run: uv run pytest
       - name: Offline evaluation
         working-directory: services/api/tests

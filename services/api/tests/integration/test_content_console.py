@@ -123,6 +123,9 @@ def test_review_lifecycle_and_published_reuse(
         assert first.status_code == 200
         assert replay.json() == first.json()
         assert first.json()["status"] == "draft"
+        queue = client.get("/content/packages", headers=actor("operator"))
+        assert queue.status_code == 200
+        assert queue.json() == [{**first.json(), "title": original["title"]}]
         assert (
             client.post(
                 "/content/packages",
