@@ -93,12 +93,14 @@ final class Paper {
     this.source,
     List<Entry> entries, {
     this.remotePaperId,
+    this.remoteNeedsRepair,
     this.isSample = false,
   }) : indexed = List.unmodifiable(
          entries.indexed.where((row) => !row.$2.untouched),
        );
   final PaperSource source;
   final String? remotePaperId;
+  final bool? remoteNeedsRepair;
   final bool isSample;
   final List<(int, Entry)> indexed;
   Iterable<Entry> get entries => indexed.map((row) => row.$2);
@@ -127,6 +129,12 @@ extension TaskContent on Allocation {
   String get nodeId => lesson?.firstNode ?? task.nodeId!;
 }
 
+/// Whether today's plan has considered quizzes saved on this device.
+///
+/// Pending lasts until that read finishes, so the desk does not call a
+/// returning student new before the scores are known.
+enum SavedQuiz { pending, absent, restored }
+
 final class StudyDay {
   const StudyDay({
     this.budget = 45,
@@ -140,6 +148,7 @@ final class StudyDay {
     this.previous,
     this.repair = false,
     this.reports = const [],
+    this.savedQuiz = SavedQuiz.pending,
   });
   final int budget;
   final Set<StudyTask> completed;
@@ -152,8 +161,11 @@ final class StudyDay {
   final Plan? previous;
   final bool repair;
   final List<String> reports;
+  final SavedQuiz savedQuiz;
   bool get hasPlanEvidence =>
       paper != null || percent != null || chapter != null;
+  bool get awaitingQuizRecall =>
+      savedQuiz == SavedQuiz.pending && !hasPlanEvidence;
   Chapter get school => chapter ?? Chapter.vectors;
   int? get applicableScore =>
       repair && !completed.contains(StudyTask.practice) ? null : percent;
@@ -199,6 +211,7 @@ final class StudyDay {
     bool? needsRepair,
     String? report,
     Plan? before,
+    SavedQuiz? quiz,
   }) => StudyDay(
     budget: minutes ?? budget,
     completed: done ?? completed,
@@ -211,5 +224,20 @@ final class StudyDay {
     previous: before ?? previous,
     repair: needsRepair ?? repair,
     reports: report == null ? reports : List.unmodifiable([...reports, report]),
+    savedQuiz: quiz ?? savedQuiz,
+  );
+
+  StudyDay withoutSavedQuiz({required bool repair}) => StudyDay(
+    budget: budget,
+    completed: completed,
+    reopenedByPaper: reopenedByPaper,
+    skipped: skipped,
+    spent: spent,
+    paper: paper,
+    chapter: chapter,
+    previous: previous,
+    repair: repair,
+    reports: reports,
+    savedQuiz: SavedQuiz.absent,
   );
 }

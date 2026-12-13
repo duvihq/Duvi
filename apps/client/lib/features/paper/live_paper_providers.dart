@@ -307,15 +307,21 @@ Future<DiagnosisBatchOutcome> executeDiagnosisBatch({
   return DiagnosisBatchCompleted(anyRepair: anyRepair);
 }
 
-Paper studyPaperFromRemote(RemotePaper paper) => Paper(paper.source, [
-  for (final c in paper.candidates)
-    Entry(
-      c.displayQuestion,
-      c.studentHandwritingLatex,
-      c.teacherMark,
-      page: c.pageNumber,
-    ),
-], remotePaperId: paper.paperId);
+Paper studyPaperFromRemote(RemotePaper paper, {required bool needsRepair}) =>
+    Paper(
+      paper.source,
+      [
+        for (final c in paper.candidates)
+          Entry(
+            c.displayQuestion,
+            c.studentHandwritingLatex,
+            c.teacherMark,
+            page: c.pageNumber,
+          ),
+      ],
+      remotePaperId: paper.paperId,
+      remoteNeedsRepair: needsRepair,
+    );
 
 final class SignedAssetCache {
   final Map<String, ({SignedPaperAsset asset, DateTime expiresAt})> _entries =

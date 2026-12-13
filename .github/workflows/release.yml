@@ -10,12 +10,12 @@ on:
     inputs:
       version:
         description: Release version (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta)
-        default: '0.1.0'
+        default: '0.1.1-beta'
         type: string
         required: true
       build_number:
         description: Positive build number
-        default: '1'
+        default: '2'
         type: string
         required: true
   push:
@@ -86,8 +86,8 @@ jobs:
           TARGET: ${{ matrix.target }}
           # Pull requests exercise the beta label. Tags and manual runs supply
           # their own stable or beta version; the shell strips one leading v.
-          VERSION: ${{ github.event_name == 'pull_request' && '0.1.0-beta' || inputs.version || (github.event_name == 'push' && github.ref_name) || '0.1.0' }}
-          BUILD_NUMBER: ${{ inputs.build_number || '1' }}
+          VERSION: ${{ github.event_name == 'pull_request' && '0.1.1-beta' || inputs.version || (github.event_name == 'push' && github.ref_name) || '0.1.1-beta' }}
+          BUILD_NUMBER: ${{ inputs.build_number || '2' }}
         run: |
           bash scripts/build-release.sh --target "$TARGET" --version "${VERSION#v}" \
             --build-number "$BUILD_NUMBER" --output-dir dist/releases

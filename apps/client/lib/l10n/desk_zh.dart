@@ -61,7 +61,6 @@ abstract final class Zh {
       confirm = '确认',
       noHistory = '做完五题，看看今天学什么。',
       settings = '学习设置',
-      notices = 'Duvi 0.1.0 · 开源许可',
       minutes = '分钟';
   static const weekdays = ['一', '二', '三', '四', '五', '六', '日'];
   static const tasks = ['平面向量基础', '角平分线专项修复', '五题复测'];
@@ -96,6 +95,7 @@ abstract final class Zh {
     '统计',
     '概率',
   ];
+  static String notices(String version) => 'Duvi $version · 开源许可';
   static String date(DateTime d) =>
       '${d.month}月${d.day}日   星期${weekdays[d.weekday - 1]}';
   static String duration(int n) => '$n 分钟';

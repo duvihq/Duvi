@@ -464,10 +464,7 @@ class LivePaperController extends Notifier<LivePaperState> {
   void _recordIntoStudyDay(RemotePaper paper, {required bool needsRepair}) =>
       ref
           .read(studyProvider.notifier)
-          .record(
-            studyPaperFromRemote(paper),
-            overrideNeedsRepair: needsRepair,
-          );
+          .record(studyPaperFromRemote(paper, needsRepair: needsRepair));
 
   void _handleProtocolError(
     int requestId,

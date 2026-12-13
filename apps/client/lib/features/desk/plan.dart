@@ -32,7 +32,7 @@ class PlanScreen extends ConsumerWidget {
                 if (day.hasPlanEvidence) ...[
                   PlanCard(day),
                   if (day.previous != null) ...[gap16, Changes(day)],
-                ] else
+                ] else if (!day.awaitingQuizRecall)
                   const Text(Zh.noHistory, style: body),
               ],
             ),

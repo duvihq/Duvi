@@ -67,6 +67,6 @@ Versions are `MAJOR.MINOR.PATCH` for a stable candidate and
 so the Apple, Windows, and Android version fields stay valid.
 
 A pull request that changes the workflow or the build script packages
-`0.1.0-beta`. A manual run uses the version and build number inputs
-(default stable `0.1.0` and build `1`). A `v*` tag uses the tag name with
-the leading `v` removed, which accepts both `v0.1.0` and `v0.1.0-beta`.
+`0.1.1-beta`. A manual run uses the version and build number inputs
+(default `0.1.1-beta` and build `2`). A `v*` tag uses the tag name with
+the leading `v` removed, which accepts both `v0.1.1` and `v0.1.1-beta`.

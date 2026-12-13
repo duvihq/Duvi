@@ -71,6 +71,7 @@ def flutter_build_command(flutter, target, release, build_number):
         "apk" if target == "android" else target,
         "--release",
         *flutter_version_args(release, build_number),
+        f"--dart-define=DUVI_RELEASE_VERSION={release.candidate}",
     ]
     if target == "web":
         command.append("--no-web-resources-cdn")
@@ -374,10 +375,10 @@ def main():
     parser.add_argument("--target", choices=(*TARGETS, "all"), required=True)
     parser.add_argument(
         "--version",
-        default="0.1.0",
-        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.1.0)",
+        default="0.1.1-beta",
+        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.1.1-beta)",
     )
-    parser.add_argument("--build-number", default="1")
+    parser.add_argument("--build-number", default="2")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist/releases")
     args = parser.parse_args()
     try:
