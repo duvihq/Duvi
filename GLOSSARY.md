@@ -19,7 +19,7 @@ Node `A` is foundational to learning `B`.
 _Avoid_: Parent, dependency (alone)
 
 **LM Wiki Card**:
-A versioned Markdown document under `knowledge/wiki/` anchored to a single
+A versioned Markdown document stored in PostgreSQL and anchored to a single
 `KnowledgeNodeId`, structured for RAG retrieval and learner remediation (core
 idea, worked example, common misconceptions).
 _Avoid_: Note, doc, article, chunk
