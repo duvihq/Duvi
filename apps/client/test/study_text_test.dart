@@ -23,7 +23,7 @@ void main() {
       r'\frac{1}{2}',
     );
   });
-  testWidgets('handout selection is available for plain and mixed text', (
+  testWidgets('handout selection and source copying preserve inline math', (
     tester,
   ) async {
     String? copied;
@@ -44,15 +44,20 @@ void main() {
             children: [
               StudyText.selectable('Question 1'),
               StudyText.selectable(r'Answer: $\frac{2}{3}$'),
+              StudyText.selectable(r'Angle: \angle BAC'),
             ],
           ),
         ),
       ),
     );
     expect(find.byType(SelectableText), findsOneWidget);
-    await tester.tap(find.text(GuideZh.copy));
+    expect(find.text(GuideZh.copy), findsNWidgets(2));
+    await tester.tap(find.text(GuideZh.copy).first);
     await tester.pump();
     expect(copied, r'Answer: $\frac{2}{3}$');
+    await tester.tap(find.text(GuideZh.copy).last);
+    await tester.pump();
+    expect(copied, r'Angle: \angle BAC');
     expect(
       find.ancestor(
         of: find.byType(Math),

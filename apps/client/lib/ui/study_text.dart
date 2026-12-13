@@ -71,7 +71,7 @@ class StudyText extends StatelessWidget {
     }
     prose.write(value.substring(start));
     final text = prose.toString();
-    if (spans.isEmpty) {
+    if (spans.isEmpty && (!_selectable || text == value)) {
       return _selectable
           ? SelectableText(text, style: style)
           : Text(text, style: style, maxLines: maxLines, overflow: overflow);
