@@ -132,6 +132,13 @@ def test_worked_answer_keeps_multi_cell_table_steps() -> None:
     assert written.answer.endswith("Check the result\nSubstitute 6.\nSimplify\n31 = 31.")
 
 
+def test_worked_answer_table_step_labels_do_not_end_answer() -> None:
+    table = _table(("一、移项", "4x = 24."), ("二、求解", "x = 6."))
+    source = _docx(_ORIGINAL, worked_table=table + _p("Check: 31 = 31."))
+    written = WordPaperAdapter().parse(source).questions[1]
+    assert written.answer.endswith("一、移项\n4x = 24.\n二、求解\nx = 6.\nCheck: 31 = 31.")
+
+
 def test_manual_line_break_separates_equations() -> None:
     lines = (*_ORIGINAL[:6], _ORIGINAL[6] + "\nx = 3\ny = 4", *_ORIGINAL[7:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]

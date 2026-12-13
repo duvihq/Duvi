@@ -1,5 +1,5 @@
 import re
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from io import BytesIO
 from xml.etree import ElementTree
 from zipfile import BadZipFile, ZipFile
@@ -117,22 +117,28 @@ def _index(lines: list[Block], marker: re.Pattern[str]) -> int:
 
 
 def _group(
-    lines: list[str], marker: re.Pattern[str], *, keep_marker: bool = False
+    blocks: Iterable[Block], marker: re.Pattern[str], *, keep_marker: bool = False
 ) -> dict[int, list[str]]:
     groups: dict[int, list[str]] = {}
     current: list[str] | None = None
-    for line in lines:
-        match = marker.match(line)
-        if match:
-            number = int(match[1])
-            if number in groups:
-                raise ContentError("A question number is repeated in a DOCX section.")
-            current = [match[2]] if keep_marker else []
-            groups[number] = current
-        elif _SECTION.match(line):
-            current = None
-        elif current is not None:
-            current.append(line)
+    for block in blocks:
+        lines = (
+            [block]
+            if isinstance(block, str)
+            else [line for row in block for cell in row for line in cell.splitlines()]
+        )
+        for line in lines:
+            match = marker.match(line)
+            if match:
+                number = int(match[1])
+                if number in groups:
+                    raise ContentError("A question number is repeated in a DOCX section.")
+                current = [match[2]] if keep_marker else []
+                groups[number] = current
+            elif isinstance(block, str) and _SECTION.match(line):
+                current = None
+            elif current is not None:
+                current.append(line)
     return groups
 
 
@@ -190,16 +196,6 @@ def _flatten(blocks: list[Block]) -> list[str]:
     ]
 
 
-def _worked_lines(blocks: list[Block]) -> Iterator[str]:
-    for block in blocks:
-        if isinstance(block, str):
-            yield block
-        elif not _is_objective_table(block):
-            for row in block:
-                for cell in row:
-                    yield from cell.splitlines()
-
-
 def _criteria(lines: list[str], total: int) -> tuple[ScoringPoint, ...]:
     if lines[:3] != ["步骤", "得分点", "分值"] or len(lines[3:]) % 3:
         raise ContentError("DOCX scoring tables must list step, evidence and points.")
@@ -227,7 +223,7 @@ class WordPaperAdapter:
         answers = lines[answers_at + 1 : scoring_at]
         objective = _objective(answers, _point_values(prompts))
         worked = _group(
-            list(_worked_lines(answers)),
+            [block for block in answers if not _is_objective_table(block)],
             _ANSWER,
             keep_marker=True,
         )
