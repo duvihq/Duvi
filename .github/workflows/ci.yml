@@ -59,6 +59,9 @@ jobs:
       - name: Pytest (unit, integration, policy)
         working-directory: services/api
         run: uv run pytest
+      - name: Offline evaluation
+        working-directory: services/api/tests
+        run: uv run --frozen python -m offline_eval ../../../evals/v1
       - name: ShellCheck repository scripts
         run: shellcheck scripts/*.sh .githooks/*
 
