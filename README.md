@@ -31,6 +31,8 @@ targeted course recommendations, and edge-cached media delivery.
 ├── infra/
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
 ├── scripts/
+│   ├── build-release.sh        # Unsigned multi-platform release candidates
+│   ├── build_release.py        # Version checks, native versions, and checksums
 │   ├── check_commits.py        # Conventional Commits validator for CI and local checks
 │   ├── cleanup-merged.sh       # Removes merged/gone local & remote branches and clean worktrees
 │   ├── export_openapi.py       # Regenerates packages/contracts/openapi.json
@@ -127,6 +129,16 @@ for config in ("DebugProfile", "Release"):
     })
 PY
 ```
+
+### Unsigned release candidates
+
+`scripts/build-release.sh` packages unsigned candidates for the platforms
+this host can build. `--version` is `MAJOR.MINOR.PATCH` or
+`MAJOR.MINOR.PATCH-beta`. The beta label is included in candidate file
+names and `SHA256SUMS.txt`. The version embedded in the app is the numeric
+`MAJOR.MINOR.PATCH` and a positive `--build-number`, which keeps Apple,
+Windows, and Android version fields valid. [CI](docs/ci.md) describes how
+pull requests, tags, and manual runs choose that version.
 
 ## Documentation
 
