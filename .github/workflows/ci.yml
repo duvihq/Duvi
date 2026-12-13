@@ -60,7 +60,7 @@ jobs:
         working-directory: services/api
         run: uv run pytest
       - name: ShellCheck repository scripts
-        run: shellcheck scripts/*.sh
+        run: shellcheck scripts/*.sh .githooks/*
 
   flutter-client:
     name: Flutter Client Checks

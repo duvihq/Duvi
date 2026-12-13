@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Automatically clean up merged local branches and clean worktrees after merging
+# or pulling on main.
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+if [ "$branch" != "main" ]; then
+  exit 0
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+if [ -x "$repo_root/scripts/cleanup-merged.sh" ]; then
+  "$repo_root/scripts/cleanup-merged.sh" --quiet || true
+fi

@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Block accidental direct pushes to main; use a branch and pull request instead.
+# Bypass only for intentional bootstrap/maintenance with DUVI_ALLOW_MAIN_PUSH=1.
+set -euo pipefail
+
+if [ "${DUVI_ALLOW_MAIN_PUSH:-0}" = "1" ]; then
+  exit 0
+fi
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "ERROR: Direct push to main is blocked by .githooks/pre-push." >&2
+    echo "Create a branch (<type>/<short-kebab-description>) and open a pull request." >&2
+    exit 1
+  fi
+done

@@ -36,12 +36,19 @@ Every workflow under `.github/workflows/` must satisfy:
    storage, or production databases. Live model evaluations belong in manual
    or scheduled workflows with explicit spend caps ([evals/README.md](../evals/README.md)).
 
-## 3. Merge & Branch Hygiene
+## 3. Merge, Hooks & Branch Hygiene
 
 - Branch from an up-to-date `main` using `<type>/<short-kebab-description>`.
 - Prefer **rebase merge** or **squash merge** so `main` history stays linear
   and every commit follows Conventional Commits.
-- Enable **automatically delete head branches** after merge.
+- Enable **automatically delete head branches** after merge (reinforced by
+  `.github/workflows/cleanup-merged-branches.yml` for merged remote branches).
+- Install repository Git hooks once per clone via `./scripts/install-hooks.sh`:
+  - `.githooks/pre-push` blocks accidental direct pushes to `main`.
+  - `.githooks/post-merge` runs `scripts/cleanup-merged.sh` after updating
+    `main` to remove merged/gone local branches and clean worktrees.
+  - `.claude/settings.json` hooks agent `Bash` merge commands to run
+    `scripts/cleanup-merged.sh --remote --quiet` automatically.
 - Never silence a failing check by skipping tests, raising timeouts without
   justification, or loosening lint/type rules; fix the root cause.
 - Dependency bumps go through [Dependabot](../.github/dependabot.yml) with a
