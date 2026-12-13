@@ -1,13 +1,53 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'features/assessment/assessment_screen.dart';
+import 'core/domain/study_plan.dart';
+import 'features/desk/desk.dart';
+import 'features/desk/plan.dart';
+import 'features/desk/study_controller.dart';
+import 'features/lesson/lesson.dart';
+import 'features/paper/capture.dart';
+import 'features/paper/results.dart';
+import 'features/quiz/quiz_history_screen.dart';
+import 'features/quiz/quiz_screen.dart';
+import 'features/reference/reference.dart';
+import 'ui/studio.dart';
 
 final _router = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      builder: (context, state) => const AssessmentScreen(),
+      builder: (context, state) => const Desk(),
+      routes: [
+        GoRoute(path: 'plan', builder: (_, _) => const PlanScreen()),
+        GoRoute(path: 'capture', builder: (_, _) => const Capture()),
+        GoRoute(
+          path: 'capture/sample',
+          builder: (_, _) => const Capture(sample: true),
+        ),
+        GoRoute(path: 'reference', builder: (_, _) => const Reference()),
+        GoRoute(path: 'diagnosis', builder: (_, _) => const Results()),
+        GoRoute(path: 'school', builder: (_, _) => const School()),
+        GoRoute(
+          path: 'lesson/model',
+          builder: (_, _) => const Lesson(StudyTask.repair, model: true),
+        ),
+        for (final task in [
+          StudyTask.review,
+          StudyTask.repair,
+          StudyTask.preview,
+        ])
+          GoRoute(path: 'lesson/${task.name}', builder: (_, _) => Lesson(task)),
+        GoRoute(
+          path: 'quiz',
+          builder: (_, _) => Consumer(
+            builder: (_, ref, _) =>
+                QuizScreen(onComplete: ref.read(studyProvider.notifier).grade),
+          ),
+        ),
+        GoRoute(path: 'history', builder: (_, _) => const QuizHistoryScreen()),
+      ],
     ),
   ],
 );
@@ -19,10 +59,10 @@ class DuviApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'Duvi',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1D4ED8)),
-        useMaterial3: true,
-      ),
+      theme: studioTheme(),
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('zh', 'CN')],
       routerConfig: _router,
     );
   }

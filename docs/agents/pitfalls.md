@@ -25,6 +25,19 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** Reflection text was still in hidden browser inputs after
+  leaving the quiz, despite not being in the score store.
+  - **Root cause:** Flutter Web's default empty autofill hints still let the
+    browser create a form that outlives the field.
+  - **Guard / Check:** Use `autofillHints: null` for in-memory learner drafts.
+    See `apps/client/test/features/quiz/quiz_screen_test.dart` and
+    `apps/client/test/desk_test.dart`.
+
+- **Symptom:** An expansion row inside a colored panel lost ink feedback.
+  - **Root cause:** The decoration covered the nearest Material surface.
+  - **Guard / Check:** Give the panel a transparent Material child; the
+    sample flow in `apps/client/test/desk_test.dart` exercises both rows.
+
 - **Symptom:** `flutter analyze --fatal-infos` failed in CI (Flutter 3.50.3)
   with `deprecated_member_use` on `package:flutter/material.dart` and
   `RadioListTile`'s `groupValue` / `onChanged` parameters.

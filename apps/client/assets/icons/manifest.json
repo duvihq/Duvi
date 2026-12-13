@@ -1,0 +1,18 @@
+{
+  "source": "kubai-icons@0.24.0",
+  "variant": "line-duo",
+  "strokeWidth": 2,
+  "colors": {
+    "book-open": "087B71",
+    "book-marked": "315DA8",
+    "lightbulb": "996100",
+    "notebook-pen": "6740A7",
+    "clipboard-check": "5747C6",
+    "camera": "FFFFFF",
+    "images": "315DA8",
+    "calendar-days": "315DA8",
+    "chart-line": "087B71",
+    "home": "5747C6",
+    "scan-text": "087B71"
+  }
+}
