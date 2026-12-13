@@ -22,12 +22,18 @@ class _SeedCard(BaseModel):
     difficulty_band: tuple[_Difficulty, _Difficulty]
     title: _Text
     aliases: tuple[_Text, ...]
-    body: _Text
+    body: str
 
     @model_validator(mode="after")
     def validate_difficulty(self) -> Self:
         if self.difficulty_band[0] > self.difficulty_band[1]:
             raise ValueError("difficulty_band must be in ascending order")
+        return self
+
+    @model_validator(mode="after")
+    def validate_body(self) -> Self:
+        if not self.body.strip():
+            raise ValueError("body must not be blank")
         return self
 
     def to_card(self) -> WikiCard:
