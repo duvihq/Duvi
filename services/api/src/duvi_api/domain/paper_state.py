@@ -1,8 +1,8 @@
 from dataclasses import replace
 from datetime import datetime
 
-from duvi_api.domain.diagnosis import TeacherMark
-from duvi_api.domain.models import LearnerId
+from duvi_api.domain.diagnosis import AttemptEvidence, TeacherMark, validate_canonical_node_ids
+from duvi_api.domain.models import KnowledgeNodeId, LearnerId
 from duvi_api.domain.paper_capture import (
     MAX_CANDIDATES_PER_PAPER,
     CandidateId,
@@ -339,3 +339,47 @@ def confirm_paper(
         updated_at=now,
         version=paper.version + 1,
     )
+
+
+def derive_candidate_question_text(candidate: QuestionCandidate) -> str:
+    printed = candidate.printed_text.strip()
+    formula = candidate.formula_latex.strip()
+    if not printed:
+        return formula
+    if not formula or formula in printed:
+        return printed
+    return f"{printed}\n{formula}"
+
+
+def derive_confirmed_candidate_attempt(
+    paper: PaperCapture,
+    *,
+    candidate_id: CandidateId,
+    node_ids: tuple[KnowledgeNodeId, ...],
+) -> tuple[QuestionCandidate, AttemptEvidence]:
+    if not paper.is_ready_for_diagnosis:
+        raise PaperConflictError(
+            "Confirm the paper before running diagnosis",
+            code="paper_not_confirmed",
+        )
+    candidate = next(
+        (item for item in paper.candidates if item.candidate_id == candidate_id),
+        None,
+    )
+    if candidate is None:
+        raise PaperNotFoundError(f"Candidate '{candidate_id}' not found")
+    validated_nodes = validate_canonical_node_ids(node_ids)
+    student_step = candidate.student_handwriting_latex.strip()
+    if not student_step:
+        raise PaperConflictError(
+            "Candidate has no student handwriting step to diagnose",
+            code="candidate_student_step_required",
+        )
+    attempt = AttemptEvidence(
+        item_id=f"{paper.paper_id}:{candidate.candidate_id}",
+        question_latex=derive_candidate_question_text(candidate),
+        student_step_latex=student_step,
+        teacher_mark=candidate.teacher_mark,
+        node_ids=validated_nodes,
+    )
+    return candidate, attempt
