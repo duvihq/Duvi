@@ -127,6 +127,7 @@ class QuizQuestionView extends StatelessWidget {
                 )
               else
                 TextFormField(
+                  autofillHints: null,
                   key: ValueKey('${question.id}/${criterion.id}'),
                   initialValue: answers[criterion.id],
                   readOnly: onAnswer == null,

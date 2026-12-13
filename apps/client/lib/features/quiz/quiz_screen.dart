@@ -164,7 +164,7 @@ class _QuizScreenState extends State<QuizScreen> {
           onSubmit: state.complete ? _submit : null,
           onNext: _next,
         ),
-        support: const QuizSupport(),
+        support: QuizSupport(state.run.current),
       ),
       final QuizReviewing state => QuizLayout(
         mainScroll: _scroll,
@@ -178,7 +178,16 @@ class _QuizScreenState extends State<QuizScreen> {
           onNext: _next,
           score: state.score,
         ),
-        support: const QuizSupport(),
+        support: const QuizSurface(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              QuizHeading(QuizZh.reviewTitle),
+              SizedBox(height: 12),
+              QuizProse(QuizZh.reviewBody),
+            ],
+          ),
+        ),
       ),
       final QuizFinished state => QuizLayout(
         mainScroll: _scroll,
@@ -242,7 +251,7 @@ class _QuizScreenState extends State<QuizScreen> {
       children: [
         QuizHeading(QuizZh.scope),
         SizedBox(height: 24),
-        Text('01—02', style: TextStyle(color: quizMuted)),
+        Text(QuizZh.firstPair, style: TextStyle(color: quizMuted)),
         SizedBox(height: 8),
         QuizHeading(QuizZh.bisector),
         SizedBox(height: 8),
@@ -250,7 +259,7 @@ class _QuizScreenState extends State<QuizScreen> {
         SizedBox(height: 24),
         Divider(),
         SizedBox(height: 24),
-        Text('03—05', style: TextStyle(color: quizMuted)),
+        Text(QuizZh.lastThree, style: TextStyle(color: quizMuted)),
         SizedBox(height: 8),
         QuizHeading(QuizZh.vectors),
         SizedBox(height: 8),

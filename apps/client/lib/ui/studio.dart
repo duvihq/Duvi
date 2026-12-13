@@ -188,12 +188,12 @@ class Label extends StatelessWidget {
 class Pair extends StatelessWidget {
   const Pair({super.key, required this.main, required this.side});
   final Widget main, side;
+  static bool canSplit(BuildContext context, double width) =>
+      width >= 840 && MediaQuery.textScalerOf(context).scale(16) < 24;
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
-      final split =
-          box.maxWidth >= 840 &&
-          MediaQuery.textScalerOf(context).scale(16) < 24;
+      final split = canSplit(context, box.maxWidth);
       Widget pane(Widget child, String name) {
         return ListView(
           key: PageStorageKey(name),

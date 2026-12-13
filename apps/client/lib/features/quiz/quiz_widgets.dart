@@ -248,22 +248,34 @@ class QuizMastery extends StatelessWidget {
 }
 
 class QuizSupport extends StatelessWidget {
-  const QuizSupport({super.key});
+  const QuizSupport(this.question, {super.key});
+  final QuizQuestion question;
   @override
-  Widget build(BuildContext context) => const QuizSurface(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('01—05', style: TextStyle(color: quizMuted, letterSpacing: 2)),
-        SizedBox(height: 24),
-        QuizHeading(QuizZh.supportTitle),
-        SizedBox(height: 12),
-        QuizProse(QuizZh.supportBody),
-        SizedBox(height: 24),
-        Divider(),
-        SizedBox(height: 16),
-        QuizProse(QuizZh.supportNote, muted: true),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final choices = question.criteria.where((c) => c.choices.isNotEmpty).length;
+    final (title, detail) = switch (choices) {
+      0 => (QuizZh.numberTitle, QuizZh.numberBody),
+      _ when choices == question.criteria.length => (
+        QuizZh.choiceTitle,
+        QuizZh.choiceBody,
+      ),
+      _ => (QuizZh.mixedTitle, QuizZh.mixedBody),
+    };
+    return QuizSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(QuizZh.supportLabel, style: TextStyle(color: quizMuted)),
+          const SizedBox(height: 24),
+          QuizHeading(title),
+          const SizedBox(height: 12),
+          QuizProse(detail),
+          const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 16),
+          const QuizProse(QuizZh.supportNote, muted: true),
+        ],
+      ),
+    );
+  }
 }

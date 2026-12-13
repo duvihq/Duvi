@@ -30,6 +30,28 @@ class Results extends ConsumerWidget {
         .where((row) => diagnose(row.$2) == Finding.midpoint)
         .firstOrNull
         ?.$1;
+    final split = Pair.canSplit(context, MediaQuery.sizeOf(context).width);
+    final plan = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (day.previous != null) Changes(day),
+        gap16,
+        Wrap(
+          spacing: 12,
+          children: [
+            FilledButton(
+              onPressed: () => context.push('/plan'),
+              child: const Text(PaperZh.plan),
+            ),
+            if (paper.source == PaperSource.homework)
+              TextButton(
+                onPressed: () => context.push('/school'),
+                child: const Text(Zh.school),
+              ),
+          ],
+        ),
+      ],
+    );
     return Detail(
       PaperZh.diagnosis,
       child: Pair(
@@ -53,31 +75,23 @@ class Results extends ConsumerWidget {
                 ),
               ),
               gap8,
+              if (!split && i == paper.indexed.first.$1) ...[
+                if (firstError != null) ...[const Diagram(), gap16],
+                plan,
+                gap16,
+              ],
             ],
           ],
         ),
-        side: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (firstError != null) ...[const Diagram(), gap16],
-            if (day.previous != null) Changes(day),
-            gap16,
-            Wrap(
-              spacing: 12,
-              children: [
-                FilledButton(
-                  onPressed: () => context.push('/plan'),
-                  child: const Text(PaperZh.plan),
-                ),
-                if (paper.source == PaperSource.homework)
-                  TextButton(
-                    onPressed: () => context.push('/school'),
-                    child: const Text(Zh.school),
-                  ),
-              ],
-            ),
-          ],
-        ),
+        side: !split
+            ? const SizedBox.shrink()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (firstError != null) ...[const Diagram(), gap16],
+                  plan,
+                ],
+              ),
       ),
     );
   }
@@ -127,10 +141,6 @@ class _Finding extends ConsumerWidget {
                 onPressed: () => context.push('/lesson/model'),
                 child: const Text(LessonZh.model),
               ),
-              TextButton(
-                onPressed: () => context.push('/plan'),
-                child: const Text(PaperZh.plan),
-              ),
             ],
           ),
         ] else
@@ -142,7 +152,6 @@ class _Finding extends ConsumerWidget {
             Finding.midpoint => throw StateError('Unexpected diagnosis'),
           }),
         gap8,
-        Text('${PaperZh.trace} · D01-${index + 1}', style: caption),
         TextButton(
           onPressed: () async {
             final result = await showDialog<String>(
@@ -150,7 +159,9 @@ class _Finding extends ConsumerWidget {
               builder: (_) => const _Rejection(),
             );
             if (result == null || !context.mounted) return;
-            ref.read(studyProvider.notifier).report('#${index + 1}: $result');
+            ref
+                .read(studyProvider.notifier)
+                .report('D01-${index + 1}: $result');
             ScaffoldMessenger.of(context)
                 .showSnackBar(const SnackBar(content: Text(PaperZh.ack)));
           },
@@ -174,6 +185,7 @@ class _RejectionState extends State<_Rejection> {
     scrollable: true,
     title: const Text(PaperZh.feedback),
     content: TextField(
+      autofillHints: null,
       maxLines: 3,
       maxLength: 250,
       onChanged: (value) => setState(() => reason = value.trim()),

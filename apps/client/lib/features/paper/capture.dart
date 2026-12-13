@@ -316,6 +316,7 @@ class _EditorState extends State<_Editor> {
       children: [
         gap8,
         TextFormField(
+          autofillHints: null,
           initialValue: entry.prompt,
           maxLines: null,
           maxLength: 1500,
@@ -324,6 +325,7 @@ class _EditorState extends State<_Editor> {
         ),
         gap8,
         TextFormField(
+          autofillHints: null,
           initialValue: entry.step,
           maxLines: null,
           maxLength: 1000,

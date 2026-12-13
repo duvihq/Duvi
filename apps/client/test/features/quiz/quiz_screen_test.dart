@@ -48,6 +48,18 @@ Future<void> completeQuiz(WidgetTester tester) async {
   await activate(tester, QuizZh.start);
   for (var i = 0; i < 5; i++) {
     final question = source.questions(0)[i];
+    expect(
+      find.text(
+        [
+          QuizZh.choiceTitle,
+          QuizZh.numberTitle,
+          QuizZh.choiceTitle,
+          QuizZh.mixedTitle,
+          QuizZh.numberTitle,
+        ][i],
+      ),
+      findsOneWidget,
+    );
     var fieldIndex = 0;
     for (final criterion in question.criteria) {
       if (criterion.choices.isNotEmpty) {
@@ -66,6 +78,8 @@ Future<void> completeQuiz(WidgetTester tester) async {
     }
     await activate(tester, QuizZh.submit);
     expect(find.textContaining(QuizZh.feedback), findsOneWidget);
+    expect(find.text(QuizZh.reviewTitle), findsOneWidget);
+    expect(find.text(QuizZh.supportLabel), findsNothing);
     await activate(tester, i == 4 ? QuizZh.results : QuizZh.next);
   }
 }
@@ -118,6 +132,9 @@ void main() {
       for (var i = 0; i < 3; i++) {
         final field = find.byType(TextField).at(i);
         await tester.ensureVisible(field);
+        await tester.tap(field);
+        await tester.pump();
+        expect(tester.testTextInput.setClientArgs!['autofill'], isNull);
         await tester.enterText(field, 'Private reflection $i');
       }
       await activate(tester, QuizZh.keepReflection);
@@ -227,6 +244,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await activate(tester, QuizZh.start);
+      expect(find.textContaining('AC\u00a0=\u00a03'), findsOneWidget);
+      expect(find.text(QuizZh.supportLabel), findsOneWidget);
       await activate(tester, '2 : 3');
       await activate(tester, QuizZh.submit);
       await activate(tester, QuizZh.next);
