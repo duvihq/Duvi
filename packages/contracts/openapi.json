@@ -63,6 +63,37 @@
         "title": "Budget",
         "type": "object"
       },
+      "CauseDto": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cause",
+          "confidence",
+          "evidence",
+          "node_ids"
+        ],
+        "title": "CauseDto",
+        "type": "object"
+      },
       "ConsentDecision": {
         "enum": [
           "granted",
@@ -207,6 +238,89 @@
           "points"
         ],
         "title": "Criterion",
+        "type": "object"
+      },
+      "DiagnoseAttemptRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "question_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question Latex",
+            "type": "string"
+          },
+          "student_step_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Student Step Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "default": "unmarked",
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "question_latex",
+          "student_step_latex",
+          "node_ids"
+        ],
+        "title": "DiagnoseAttemptRequest",
+        "type": "object"
+      },
+      "DiagnosisDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/CauseDto"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "string"
+          },
+          "depth_reason": {
+            "title": "Depth Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "causes",
+          "depth",
+          "depth_reason"
+        ],
+        "title": "DiagnosisDto",
         "type": "object"
       },
       "Edition": {
@@ -2247,6 +2361,61 @@
         "summary": "Get Next Question",
         "tags": [
           "assessment"
+        ]
+      }
+    },
+    "/v1/diagnosis/attempts": {
+      "post": {
+        "operationId": "diagnose_attempt_v1_diagnosis_attempts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiagnoseAttemptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosisDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diagnose Attempt",
+        "tags": [
+          "diagnosis"
         ]
       }
     },
