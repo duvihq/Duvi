@@ -26,6 +26,8 @@ def _client(app: FastAPI) -> Client:
         ("$$x\ny$$", [("block", "xy")], ""),
         (r"$x$ \(y\) \[z\]", [("inline", "x"), ("inline", "y"), ("block", "z")], "  "),
         ("$unfinished\n$x$", [("inline", "x")], "$unfinished\n"),
+        (r"$$unfinished \(x\) and $y$", [("inline", "x"), ("inline", "y")], "$$unfinished  and "),
+        (r"\[unfinished $$x$$ and $y$", [("block", "x"), ("inline", "y")], r"\[unfinished  and "),
     ],
 )
 def test_math_delimiters_are_scanned_in_order(

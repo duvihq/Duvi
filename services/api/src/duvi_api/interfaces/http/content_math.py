@@ -141,7 +141,13 @@ def _delimited(source: str) -> Iterator[tuple[int, int, str, str]]:
     body_start = 0
     closer = ""
     display = "inline"
-    while index < len(source):
+    unmatched: set[str] = set()
+    while index < len(source) or closer:
+        if index == len(source):
+            unmatched.add(closer)
+            closer = ""
+            index = body_start
+            continue
         if closer:
             if source.startswith(closer, index):
                 end = index + len(closer)
@@ -163,6 +169,10 @@ def _delimited(source: str) -> Iterator[tuple[int, int, str, str]]:
             elif source[index] == "$":
                 opener = closer = "$"
                 display = "inline"
+            if closer in unmatched:
+                closer = ""
+                index += len(opener)
+                continue
             if closer:
                 start = index
                 body_start = index + len(opener)
