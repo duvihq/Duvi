@@ -64,6 +64,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+      - name: Install unzip for Flutter SDK setup
+        if: matrix.target == 'windows'
+        run: choco install unzip --yes --no-progress
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
