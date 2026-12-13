@@ -1,5 +1,6 @@
 import json
-from collections.abc import Mapping
+import time
+from collections.abc import Callable, Mapping
 from typing import cast
 
 import httpx
@@ -56,11 +57,11 @@ def _parse_retry_after(raw_header: str | None) -> float | None:
     return value if value >= 0 else None
 
 
-def _extract_error_message(response: httpx.Response) -> str:
+def _extract_error_message(status_code: int, raw_bytes: bytes) -> str:
     try:
-        body = response.json()
-    except (json.JSONDecodeError, ValueError):
-        return f"HTTP {response.status_code}"
+        body = json.loads(raw_bytes.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError, ValueError):
+        return f"HTTP {status_code}"
     if isinstance(body, dict):
         body_dict = cast(dict[str, object], body)
         error_obj = body_dict.get("error")
@@ -72,7 +73,7 @@ def _extract_error_message(response: httpx.Response) -> str:
         message = body_dict.get("message")
         if isinstance(message, str) and message.strip():
             return message.strip()[:240]
-    return f"HTTP {response.status_code}"
+    return f"HTTP {status_code}"
 
 
 def _extract_message_content(payload: dict[str, object]) -> str:
@@ -151,6 +152,7 @@ class BailianModelProvider:
         default_model: str = BAILIAN_DEFAULT_MODEL,
         transport: httpx.BaseTransport | None = None,
         pricing_table: Mapping[str, ModelPricing] | None = None,
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         cleaned_key = api_key.strip() if api_key else None
         self._api_key = cleaned_key or None
@@ -158,6 +160,7 @@ class BailianModelProvider:
         self._default_model = default_model
         self._transport = transport
         self._pricing_table = dict(pricing_table or BAILIAN_PRICING_TABLE)
+        self._monotonic = monotonic
 
     @property
     def name(self) -> str:
@@ -210,12 +213,31 @@ class BailianModelProvider:
             },
         }
 
+        deadline = self._monotonic() + request.timeout_seconds
+        raw_chunks = bytearray()
+        retry_after_header: str | None = None
         try:
-            with httpx.Client(
-                transport=self._transport,
-                timeout=request.timeout_seconds,
-            ) as client:
-                response = client.post(url, headers=headers, json=body)
+            with (
+                httpx.Client(
+                    transport=self._transport,
+                    timeout=request.timeout_seconds,
+                ) as client,
+                client.stream("POST", url, headers=headers, json=body) as response,
+            ):
+                status = response.status_code
+                retry_after_header = response.headers.get("Retry-After")
+                for chunk in response.iter_bytes():
+                    if self._monotonic() > deadline:
+                        raise ProviderError(
+                            ModelFailureKind.TIMEOUT,
+                            f"Bailian request exceeded timeout of {request.timeout_seconds}s",
+                        )
+                    raw_chunks.extend(chunk)
+                if self._monotonic() > deadline:
+                    raise ProviderError(
+                        ModelFailureKind.TIMEOUT,
+                        f"Bailian request exceeded timeout of {request.timeout_seconds}s",
+                    )
         except httpx.TimeoutException as exc:
             raise ProviderError(
                 ModelFailureKind.TIMEOUT,
@@ -227,18 +249,18 @@ class BailianModelProvider:
                 f"Bailian transport failure: {type(exc).__name__}",
             ) from exc
 
-        status = response.status_code
+        raw_bytes = bytes(raw_chunks)
         if status == 429:
             raise ProviderError(
                 ModelFailureKind.RATE_LIMITED,
-                f"Bailian rate limited request: {_extract_error_message(response)}",
+                f"Bailian rate limited request: {_extract_error_message(status, raw_bytes)}",
                 status_code=status,
-                retry_after_seconds=_parse_retry_after(response.headers.get("Retry-After")),
+                retry_after_seconds=_parse_retry_after(retry_after_header),
             )
         if status >= 500:
             raise ProviderError(
                 ModelFailureKind.PROVIDER_ERROR,
-                f"Bailian upstream error ({status}): {_extract_error_message(response)}",
+                f"Bailian upstream error ({status}): {_extract_error_message(status, raw_bytes)}",
                 status_code=status,
             )
         if status in {401, 403}:
@@ -250,13 +272,13 @@ class BailianModelProvider:
         if status >= 400:
             raise ProviderError(
                 ModelFailureKind.BAD_REQUEST,
-                f"Bailian rejected request ({status}): {_extract_error_message(response)}",
+                f"Bailian rejected request ({status}): {_extract_error_message(status, raw_bytes)}",
                 status_code=status,
             )
 
         try:
-            raw_payload = response.json()
-        except (json.JSONDecodeError, ValueError) as exc:
+            raw_payload = json.loads(raw_bytes.decode("utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError, ValueError) as exc:
             raise ProviderError(
                 ModelFailureKind.PROVIDER_ERROR,
                 "Bailian returned non-JSON HTTP response body",

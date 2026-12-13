@@ -241,3 +241,27 @@ def test_provider_factory_and_app_wiring_work_without_api_key() -> None:
 
     app = create_app(bailian_settings)
     assert isinstance(app.state.model_gateway, ModelGateway)
+
+
+def test_bailian_enforces_overall_deadline_on_slow_drip_stream() -> None:
+    now = 0.0
+
+    class SlowDripStream(httpx.SyncByteStream):
+        def __iter__(self):
+            nonlocal now
+            for piece in (b'{"choices":', b" []}"):
+                now += 3.0
+                yield piece
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, stream=SlowDripStream(), request=request)
+
+    provider = BailianModelProvider(
+        api_key="test-key",
+        transport=httpx.MockTransport(handler),
+        monotonic=lambda: now,
+    )
+
+    with pytest.raises(ProviderError) as exc:
+        provider.complete_json(_sample_request())
+    assert exc.value.kind is ModelFailureKind.TIMEOUT
