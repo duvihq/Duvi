@@ -153,18 +153,21 @@ class PlanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            children: [
-              Text(compact ? Zh.today : Zh.remaining(day), style: heading),
-              if (compact)
-                TextButton(
-                  onPressed: () => context.push('/plan'),
-                  child: const Text('${Zh.viewPlan}  ›'),
-                ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                Text(compact ? Zh.today : Zh.remaining(day), style: heading),
+                if (compact)
+                  TextButton(
+                    onPressed: () => context.push('/plan'),
+                    child: const Text('${Zh.viewPlan}  ›'),
+                  ),
+              ],
+            ),
           ),
           if (compact)
             Text(Zh.summary(total(tasks), tasks.length), style: caption),
@@ -188,7 +191,8 @@ class PlanCard extends StatelessWidget {
             ],
           ),
           gap8,
-          if (tasks.isEmpty) const Text(Zh.empty, style: body),
+          if (tasks.isEmpty)
+            Text(day.hasDiagnosis ? Zh.empty : Zh.noHistory, style: body),
           for (final (index, a) in tasks.indexed) ...[
             if (index > 0) const Divider(height: 1),
             Tile(

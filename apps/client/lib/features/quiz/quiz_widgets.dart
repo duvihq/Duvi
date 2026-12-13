@@ -18,10 +18,12 @@ class QuizScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions,
+    this.bottomNavigation,
   });
   final String title;
   final Widget child;
   final List<Widget>? actions;
+  final Widget? bottomNavigation;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -54,9 +56,13 @@ class QuizScaffold extends StatelessWidget {
     ),
     child: Scaffold(
       appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
+        automaticallyImplyLeading: false,
+        leading: bottomNavigation == null
+            ? BackButton(
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/'),
+              )
+            : null,
         title: Text(title),
         backgroundColor: Colors.white,
         foregroundColor: quizInk,
@@ -64,6 +70,7 @@ class QuizScaffold extends StatelessWidget {
         actions: actions,
       ),
       body: SafeArea(top: false, child: child),
+      bottomNavigationBar: bottomNavigation,
     ),
   );
 }

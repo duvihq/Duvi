@@ -25,8 +25,13 @@ GoRouter mountRouter(
     ),
     GoRoute(
       path: '/quiz',
-      builder: (_, _) =>
-          QuizScreen(onComplete: onComplete, historyStore: store),
+      builder: (_, state) => QuizScreen(
+        onComplete: onComplete,
+        historyStore: store,
+        entry: state.uri.queryParameters['start'] == '1'
+            ? QuizEntry.firstQuestion
+            : QuizEntry.intro,
+      ),
     ),
     GoRoute(
       path: '/history',
@@ -43,9 +48,9 @@ Future<void> activate(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> completeQuiz(WidgetTester tester) async {
+Future<void> completeQuiz(WidgetTester tester, {bool fromIntro = true}) async {
   const source = DemoQuizQuestionSource();
-  await activate(tester, QuizZh.start);
+  if (fromIntro) await activate(tester, QuizZh.start);
   for (var i = 0; i < 5; i++) {
     final question = source.questions(0)[i];
     expect(
@@ -204,8 +209,10 @@ void main() {
     await tester.pumpAndSettle();
     await activate(tester, QuizZh.history);
     expect(find.text(QuizZh.emptyTitle), findsOneWidget);
+    expect(find.text(QuizZh.clear), findsNothing);
     await activate(tester, QuizZh.start);
-    await completeQuiz(tester);
+    expect(find.text(QuizZh.start), findsNothing);
+    await completeQuiz(tester, fromIntro: false);
     expect((await store.read()).single.sequence, 0);
     router.pop();
     await tester.pumpAndSettle();

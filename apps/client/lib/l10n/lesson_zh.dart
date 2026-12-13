@@ -12,13 +12,13 @@ abstract final class LessonZh {
       limit = '边界与反例',
       linked = '关联练习',
       family = '三角形中已知两边之比，求内角平分线在对边上的分点。',
-      method = '① 圈出被平分的角。\n② 对应两条邻边，写出 BD : DC = AB : AC。\n③ 检查分点是否更靠近短边一侧。',
+      method =
+          '① 圈出被平分的角。\n② 对应两条邻边，写出 BD\u00a0:\u00a0DC\u00a0=\u00a0AB\u00a0:\u00a0AC。\n③ 检查分点是否更靠近短边一侧。',
       applies = 'D 在边 BC 上，AD 平分内角 ∠BAC，且三点不共线。',
       exception = '若只知道 D 是中点，不能套用。外角平分线的交点不在边 BC 内，也不能直接按内分处理。',
       vector = '把两边都变成单位向量',
       vectorBody = '沿 AB 和 AC 各走 1 个单位，得到两个等长向量。以它们为邻边构造菱形，对角线就沿着角平分线。',
-      vectorFormula =
-          r'u=\frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}\quad v=\frac{\overrightarrow{AC}}{|\overrightarrow{AC}|}',
+      vectorFormula = r'u=\frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}\quad v=\frac{\overrightarrow{AC}}{|\overrightarrow{AC}|}',
       vectorHint = '长度为 0 的向量没有方向，不能单位化。两向量反向时和为 0，也不能用来指示方向。',
       finish = '完成并返回书桌',
       test = '开始五题测验',
@@ -42,9 +42,9 @@ abstract final class LessonZh {
   ];
   static const titles = ['角相等，不等于边相等', '先看两边，再分对边', '把长度的影响消去'];
   static const text = [
-    '中线连接顶点和对边中点，保证 BM = MC。角平分线把一个角分成两个相等的角，保证 ∠BAD = ∠DAC。只有 AB = AC 时，这两条线才重合。',
+    '中线连接顶点和对边中点，保证 BM\u00a0=\u00a0MC。角平分线把一个角分成两个相等的角，保证 ∠BAD\u00a0=\u00a0∠DAC。只有 AB\u00a0=\u00a0AC 时，这两条线才重合。',
     '△ABD 和 △ACD 对 BC 的高相同，面积比等于底边比。换用两边和夹角求面积，平分后的两个角相等，正弦项约掉，便得到邻边比。',
-    '把 AB 与 AC 的方向向量分别单位化后相加。两个单位向量构成菱形的邻边，经过公共顶点的对角线平分内角。直接相加原向量则指向中点。',
+    '先求 AB 和 AC 的单位向量，再把它们相加。两个单位向量构成菱形的邻边，经过公共顶点的对角线平分内角。直接相加原向量则指向中点。',
   ];
   static const formula = [
     r'AB \ne AC \Rightarrow D \ne M',
@@ -92,6 +92,5 @@ abstract final class LessonZh {
     '简单随机抽样要让每个个体有同样的机会被抽中。先确定总体，再编号、抽签。',
     '先列出一次试验的全部可能结果。事件对应其中一个子集；只有等可能时才能用计数比求概率。',
   ];
-  static String confidence(int n, int all) =>
-      '本次作业中 $n / $all 题涉及向量 · 证据覆盖率 ${(100 * n / all).round()}%';
+  static String confidence(int n, int all) => '本次作业共 $all 题，其中 $n 题涉及向量。';
 }

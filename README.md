@@ -86,7 +86,9 @@ docker compose -f infra/docker-compose.yml up -d
 ### Flutter client (`apps/client`)
 
 Use Flutter 3.50.3. Generate platform runners in a disposable copy of the
-client (the generated projects are not source files):
+client. The generated projects are not source files; the branded web entry
+point in `apps/client/web/index.html` is kept in source and should not be
+overwritten:
 
 ```bash
 stage="$(mktemp -d)"

@@ -51,6 +51,13 @@ class Results extends ConsumerWidget {
         ),
       ],
     );
+    final support = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (firstError != null) ...[const Diagram(), gap16],
+        plan,
+      ],
+    );
     return Detail(
       PaperZh.diagnosis,
       child: LayoutBuilder(
@@ -80,23 +87,11 @@ class Results extends ConsumerWidget {
                     ),
                   ),
                   gap8,
-                  if (!split && i == paper.indexed.first.$1) ...[
-                    if (firstError != null) ...[const Diagram(), gap16],
-                    plan,
-                    gap16,
-                  ],
                 ],
+                if (!split) ...[gap16, support],
               ],
             ),
-            side: !split
-                ? const SizedBox.shrink()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (firstError != null) ...[const Diagram(), gap16],
-                      plan,
-                    ],
-                  ),
+            side: split ? support : const SizedBox.shrink(),
           );
         },
       ),
@@ -130,7 +125,7 @@ class _Finding extends ConsumerWidget {
         ),
         gap16,
         if (finding == Finding.midpoint) ...[
-          const Label(PaperZh.tag, color: mint),
+          const Label(PaperZh.tag, color: sun),
           gap8,
           const Text(PaperZh.node, style: strong),
           gap8,
