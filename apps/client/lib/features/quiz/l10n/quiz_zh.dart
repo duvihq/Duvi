@@ -14,9 +14,9 @@ abstract final class QuizZh {
   static const vectorsDetail = '坐标运算 · 数量积 · 模长';
   static const metadata = '5 道题  /  20 分  /  基础难度';
   static const demo = '离线演示 · 自编题';
-  static const demoDetail = '题目由确定性模板生成，提交后按固定评分点估分；不是实时 AI 出题，也不等同于正式考试评分。';
+  static const demoDetail = '这些是预先准备的练习题。提交后会按步骤给出参考分数，不是正式考试成绩。';
   static const start = '开始复测';
-  static const history = '成绩记录';
+  static const history = '成长记录';
   static const submit = '提交并看步骤';
   static const next = '下一题';
   static const results = '查看复测结果';
@@ -67,7 +67,7 @@ abstract final class QuizZh {
   static const clearDetail = '将删除本机全部复测分数和知识点记录，无法撤销。反思没有保存在设备上。';
   static const cancel = '保留记录';
   static const clearFailed = '清除未完成，请重试。';
-  static const emptyTitle = '每次复测，留下一点线索。';
+  static const emptyTitle = '做完一组题，看看你学会了什么';
   static const emptyDetail = '完成第一组五题复测后，这里会展示分数、等级和知识点变化。不预填任何模拟成绩。';
   static const historyPrivacy = '仅保留最近 50 次本机匿名成绩。不保存姓名、答案或反思，不跨设备同步。';
   static const choiceTitle = '选出一个答案';

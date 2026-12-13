@@ -9,23 +9,16 @@ import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../lesson/geometry.dart';
 import '../settings/l10n/settings_zh.dart';
+import 'desk_tabs.dart';
 import 'plan.dart';
 import 'study_controller.dart';
-
-const destinations = [
-  ('home', Zh.desk, '/'),
-  ('calendar-days', Zh.plan, '/plan'),
-  ('chart-line', Zh.history, '/history'),
-];
 
 class Desk extends ConsumerWidget {
   const Desk({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
-    final compact =
-        MediaQuery.sizeOf(context).width < 840 ||
-        MediaQuery.textScalerOf(context).scale(16) > 20;
+    final compact = DeskTabs.isCompact(context);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
@@ -101,35 +94,35 @@ class Desk extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: compact
-          ? NavigationBar(
-              height: 72,
-              backgroundColor: Colors.white,
-              indicatorColor: const Color(0xffe8e7ff),
-              onDestinationSelected: (i) {
-                if (i > 0) context.push(destinations[i].$3);
-              },
-              destinations: [
-                for (final (icon, label, _) in destinations)
-                  NavigationDestination(icon: Glyph(icon), label: label),
-              ],
-            )
-          : null,
+      bottomNavigationBar: compact ? const DeskTabs(selectedIndex: 0) : null,
       body: SafeArea(
         child: Pair(
           main: Column(
             children: [
               const Welcome(),
               gap24,
-              PlanCard(day, compact: true),
-              if (day.previous != null) ...[gap16, Changes(day)],
+              if (day.hasDiagnosis)
+                PlanCard(day, compact: true)
+              else
+                Panel(
+                  child: Tile(
+                    'clipboard-check',
+                    Zh.restart,
+                    Zh.noHistory,
+                    () => context.push('/quiz'),
+                    tint: const Color(0xffefedff),
+                  ),
+                ),
+              if (day.hasDiagnosis && day.previous != null) ...[
+                gap16,
+                Changes(day),
+              ],
             ],
           ),
           side: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Review(day),
-              gap24,
+              if (day.paper != null || day.repair) ...[_Review(day), gap24],
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,14 +141,6 @@ class Desk extends ConsumerWidget {
                       PaperZh.reference,
                       PaperZh.doc,
                       () => context.push('/reference'),
-                    ),
-                    const Divider(height: 1),
-                    Tile(
-                      'clipboard-check',
-                      Zh.restart,
-                      Zh.sampleTip,
-                      () => context.push('/quiz'),
-                      tint: const Color(0xffefedff),
                     ),
                   ],
                 ),
@@ -218,7 +203,7 @@ class Desk extends ConsumerWidget {
                     applicationName: 'Duvi',
                     applicationVersion: '0.1.0',
                   ),
-                  child: const Text('Duvi  0.1.0  ·  Notices'),
+                  child: const Text(Zh.notices),
                 ),
               ],
             ),

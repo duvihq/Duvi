@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/domain/study_plan.dart';
 import 'features/desk/desk.dart';
+import 'features/desk/desk_tabs.dart';
 import 'features/desk/plan.dart';
 import 'features/desk/study_controller.dart';
 import 'features/lesson/lesson.dart';
@@ -42,12 +43,25 @@ final _router = GoRouter(
           GoRoute(path: 'lesson/${task.name}', builder: (_, _) => Lesson(task)),
         GoRoute(
           path: 'quiz',
-          builder: (_, _) => Consumer(
-            builder: (_, ref, _) =>
-                QuizScreen(onComplete: ref.read(studyProvider.notifier).grade),
+          builder: (_, state) => Consumer(
+            builder: (_, ref, _) => QuizScreen(
+              onComplete: ref.read(studyProvider.notifier).grade,
+              entry: state.uri.queryParameters['start'] == '1'
+                  ? QuizEntry.firstQuestion
+                  : QuizEntry.intro,
+            ),
           ),
         ),
-        GoRoute(path: 'history', builder: (_, _) => const QuizHistoryScreen()),
+        GoRoute(
+          path: 'history',
+          builder: (context, state) => QuizHistoryScreen(
+            bottomNavigation:
+                state.uri.queryParameters['from'] != 'quiz' &&
+                    DeskTabs.isCompact(context)
+                ? const DeskTabs(selectedIndex: 2)
+                : null,
+          ),
+        ),
         GoRoute(path: 'settings', builder: (_, _) => const SettingsRoute()),
       ],
     ),

@@ -122,12 +122,15 @@ final class StudyDay {
   final Plan? previous;
   final bool repair;
   final List<String> reports;
-  Plan get plan => schedule(
-    budget: budget,
-    needsRepair: repair,
-    completed: completed,
-    scorePercent: percent,
-  );
+  bool get hasDiagnosis => paper != null || percent != null;
+  Plan get plan => hasDiagnosis
+      ? schedule(
+          budget: budget,
+          needsRepair: repair,
+          completed: completed,
+          scorePercent: percent,
+        )
+      : const [];
   StudyDay change({
     int? minutes,
     Set<StudyTask>? done,

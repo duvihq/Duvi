@@ -12,16 +12,20 @@ import 'quiz_result_view.dart';
 import 'quiz_session.dart';
 import 'quiz_widgets.dart';
 
+enum QuizEntry { intro, firstQuestion }
+
 class QuizScreen extends StatefulWidget {
   const QuizScreen({
     super.key,
     required this.onComplete,
     this.historyStore = const LocalQuizHistoryStore(),
     this.questionSource = const DemoQuizQuestionSource(),
+    this.entry = QuizEntry.intro,
   });
   final void Function(int earned, int maximum) onComplete;
   final QuizHistoryStore historyStore;
   final QuizQuestionSource questionSource;
+  final QuizEntry entry;
   @override
   State<QuizScreen> createState() => _QuizScreenState();
 }
@@ -56,7 +60,13 @@ class _QuizScreenState extends State<QuizScreen> {
           1;
       final questions = widget.questionSource.questions(sequence);
       if (mounted) {
-        setState(() => _state = QuizIntro(questions, history, sequence));
+        final intro = QuizIntro(questions, history, sequence);
+        setState(
+          () => _state = switch (widget.entry) {
+            QuizEntry.intro => intro,
+            QuizEntry.firstQuestion => startQuiz(intro),
+          },
+        );
       }
     } on Exception {
       if (mounted) setState(() => _state = const QuizLoadFailed());
@@ -237,7 +247,7 @@ class _QuizScreenState extends State<QuizScreen> {
       const SizedBox(height: 12),
       TextButton(
         onPressed: () async {
-          await context.push('/history');
+          await context.push('/history?from=quiz');
           if (mounted && _state is QuizIntro) await _load();
         },
         child: const Text(QuizZh.history),
