@@ -52,4 +52,12 @@ them.
 
 ## Tooling, Git & CI
 
-*(No entries yet.)*
+- **Symptom:** With Flutter 3.50.3 and JDK 17, Android release builds fail
+  in `:image_picker_android:lintVitalAnalyzeRelease` when lint calls
+  `List.removeLast()`.
+  - **Root cause:** Java 17 does not provide `List.removeLast()`; the method
+    was introduced in Java 21.
+  - **Guard / Check:** Run Android release builds with JDK 21. The release
+    workflow uses Temurin 21. Locally, verify the selected JDK with
+    `flutter doctor -v` and select JDK 21 with `flutter config --jdk-dir`
+    if necessary.
