@@ -1,0 +1,46 @@
+from pathlib import Path
+from xml.etree import ElementTree
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from httpx import Client
+
+from duvi_api.interfaces.http.content_app import create_console_app
+
+
+def _client(app: FastAPI) -> Client:
+    return TestClient(app)
+
+
+def test_console_math_renders_and_sanitizes_local_preview(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
+    sources = [
+        r"Solve $\frac{1}{2}$ and \(\sqrt{9}\).",
+        r"\text{<b>literal & text</b>}",
+        r"\href{https://example.invalid}{\frac{1}{2}}",
+        r"\frac{1}",
+        r"\unsupported{<img>}",
+        "<script>literal</script>",
+        r"\[x^2\]",
+    ]
+    path = "/content/console/math"
+    with _client(create_console_app(tmp_path / "content.sqlite", credentials)) as client:
+        assert client.post(path, json=sources).status_code == 401
+        response = client.post(
+            path, json=sources, headers={"Authorization": f"Bearer {tokens['operator']}"}
+        )
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    prose, literal, link, malformed, unknown, plain, display = response.json()
+    assert [part[0] for part in prose] == ["text", "math", "text", "math", "text"]
+    assert "<mfrac>" in prose[1][1] and "<msqrt>" in prose[3][1]
+    assert literal[0][0] == "math"
+    assert "<b>" not in literal[0][1] and "&lt;b&gt;" in literal[0][1]
+    assert "literal" in "".join(ElementTree.fromstring(literal[0][1]).itertext())
+    assert link[0][0] == "math" and "href" not in link[0][1]
+    assert malformed == [["fallback", sources[3]]]
+    assert unknown == [["fallback", sources[4]]]
+    assert plain == [["text", sources[5]]]
+    assert 'display="block"' in display[0][1]

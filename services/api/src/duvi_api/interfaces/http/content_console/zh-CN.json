@@ -165,5 +165,7 @@
   "grading_band_table": "评分等级分界",
   "praise_copy_spec": "鼓励文案规则",
   "fallbackExplanation": "检查哪一种逆运算能保持等式两边相等。",
+  "previewManifest": "预览内容包",
+  "mathFallback": "公式无法渲染",
   "reuse": "内容复用"
 }

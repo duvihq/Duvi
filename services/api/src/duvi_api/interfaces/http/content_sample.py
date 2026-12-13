@@ -18,7 +18,7 @@ SAMPLE = Package(
             id="balance-example",
             nodes=["linear-equations"],
             prompt_latex=r"\text{Solve }3x+5=17.",
-            worked_solution_latex=r"3x=17-5=12,\quad x=4.",
+            worked_solution_latex=r"3x=17-5=12,\quad x=\frac{12}{3}=4.",
             validation_record="original-sample-v1",
             error_tags=["inverse-operation"],
             rubric=[
@@ -31,7 +31,7 @@ SAMPLE = Package(
                 Criterion(
                     id="solve",
                     description="Divide both sides by 3.",
-                    evidence="Writes x = 4.",
+                    evidence=r"Writes $x=\frac{12}{3}=4$.",
                     points=1,
                 ),
             ],

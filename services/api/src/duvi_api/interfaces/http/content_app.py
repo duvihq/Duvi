@@ -34,6 +34,7 @@ from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedText
 from duvi_api.infrastructure.content_store import ContentStore
 from duvi_api.interfaces.http.content_docx import DOCX_MEDIA_TYPE, preview_docx
 from duvi_api.interfaces.http.content_identity import ContentIdentity
+from duvi_api.interfaces.http.content_math import MathPart, render_math
 from duvi_api.interfaces.http.content_overview import OversightReport, record, triage, weekly
 from duvi_api.interfaces.http.content_package import Line, Package, Prose, Question, Slug, Version
 from duvi_api.interfaces.http.content_policies import (
@@ -106,6 +107,13 @@ def create_content_router(
     @router.get("/identity")
     def current_identity(actor: Actor = identity) -> Actor:
         return actor
+
+    @router.post("/console/math", include_in_schema=False)
+    def console_math(
+        sources: Annotated[list[Prose], Field(max_length=128)], actor: Actor = identity
+    ) -> list[list[MathPart]]:
+        require_role(actor, {Role.STUDENT, *STAFF})
+        return [render_math(source) for source in sources]
 
     @router.get("/sample")
     def sample(actor: Actor = identity) -> Package:

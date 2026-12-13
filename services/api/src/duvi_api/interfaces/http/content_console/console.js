@@ -20,6 +20,37 @@ const report = (value, error = false) => { notice.textContent = value; notice.da
 const card = (title, body, css = "") => '<section class="card ' + css + '"><h2>' + title + '</h2>' + body + '</section>';
 const pretty = obj => JSON.stringify(obj, null, 2);
 
+async function mathPreview(sources) {
+  const unique = [...new Set(sources.filter(source => typeof source === "string" && source.trim()))];
+  const rendered = new Map();
+  for (let offset = 0; offset < unique.length; offset += 128) {
+    const batch = unique.slice(offset, offset + 128);
+    const results = await api("/console/math", "POST", batch);
+    batch.forEach((source, index) => rendered.set(source, results[index].map(([kind, value]) =>
+      kind === "math" ? value : kind === "fallback"
+        ? '<span class="math-fallback"><code>' + escape(value) +
+          '</code> <small>' + t("mathFallback") + '</small></span>'
+        : escape(value)
+    ).join("")));
+  }
+  return source => rendered.get(source) ?? "";
+}
+
+async function artifactPreview(artifacts) {
+  const format = await mathPreview(artifacts.flatMap(entry => entry.kind === "question" ?
+    [entry.prompt_latex, entry.worked_solution_latex, ...entry.rubric.flatMap(item => [item.description, item.evidence])] :
+    [entry.text]));
+  return artifacts.map(entry => entry.kind === "question" ?
+    '<h3>' + escape(entry.id) + '</h3><div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
+    '<p class="muted">' + t("worked") + '</p><div class="formula-panel">' + format(entry.worked_solution_latex) + '</div>' +
+    '<p class="muted">' + t("nodes") + escape(entry.nodes.join(", ")) + t("validation") + escape(entry.validation_record) + '</p>' +
+    '<p class="muted">' + t("figures") + escape(entry.figures.map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
+    '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
+      '<div class="row"><div><b>' + format(item.description) + '</b><p class="math-copy">' + format(item.evidence) +
+      '</p></div><b>' + escape(item.points) + t("pointUnit") + '</b></div>').join("") + '</details>' :
+    '<h3>' + escape(entry.title) + '</h3><p class="math-copy">' + format(entry.text) + '</p>').join("");
+}
+
 async function api(path, method = "GET", body) {
   const activeIdentity = identityVersion;
   const activeRoute = routeVersion;
@@ -66,17 +97,33 @@ function importPage() {
       '<div class="actions"><button id="sample">' + t("loadSample") + '</button></div>' +
       '<label class="field">' + t("chooseFile") + '<input id="file" type="file" accept=".json,.docx,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>' +
       '<form id="import"><label class="field">' + t("manifestJson") + '<textarea id="manifest" required spellcheck="false" placeholder="' + t("manifestPlaceholder") + '"></textarea></label>' +
-      '<button class="primary">' + t("importDraft") + '</button></form>') +
+      '<div class="actions"><button class="primary">' + t("importDraft") + '</button><button id="preview-manifest" type="button">' + t("previewManifest") + '</button></div></form>') +
     '<div>' + card(t("checklist"),
       '<p><b>01</b> ' + t("provenance") + '</p><p><b>02</b> ' + t("nodeRefs") + '</p><p><b>03</b> ' + t("rubricChecks") + '</p>' +
       '<p class="callout">' + t("docxHelp") + '</p>', "soft") +
     card(t("textPreview"),
       '<p class="muted">' + t("textFallback") + '</p>' +
       '<form id="preview"><label class="field">' + t("sourceText") + '<textarea name="source" required maxlength="4000" placeholder="' + t("sourceExample") + '"></textarea></label><button>' + t("preview") + '</button></form>' +
-      '<div id="transcript"></div>', "single") + '</div></div>';
+      '<div id="transcript"></div>', "single") + '</div></div><div id="manifest-preview" aria-live="polite"></div>';
   const manifest = document.querySelector("#manifest");
+  const preview = document.querySelector("#manifest-preview");
+  const showManifest = async () => {
+    const source = manifest.value;
+    const paper = JSON.parse(source);
+    if (!Array.isArray(paper.artifacts) || paper.artifacts.length > 40) throw new Error(t("invalid"));
+    const contents = await artifactPreview(paper.artifacts);
+    if (manifest.value === source) preview.innerHTML = card(t("inspect"), contents, "single");
+  };
+  manifest.addEventListener("input", () => { preview.replaceChildren(); });
+  const setManifest = value => { preview.replaceChildren(); manifest.value = value; };
+  document.querySelector("#preview-manifest").onclick = async () => {
+    try { await showManifest(); }
+    catch (error) {
+      if (error.name !== "AbortError") report(error instanceof SyntaxError ? t("invalidJson") : t("invalid"), true);
+    }
+  };
   document.querySelector("#sample").onclick = async () => {
-    try { manifest.value = pretty(await api("/sample")); report(t("sampleLoaded")); }
+    try { setManifest(pretty(await api("/sample"))); await showManifest(); report(t("sampleLoaded")); }
     catch (error) { report(error.message, true); }
   };
   document.querySelector("#file").onchange = async event => {
@@ -88,13 +135,14 @@ function importPage() {
         const suffix = [...new Uint8Array(await crypto.subtle.digest("SHA-256", await file.arrayBuffer()))]
           .slice(0, 8).map(byte => byte.toString(16).padStart(2, "0")).join("");
         const paper = await api("/documents/docx-" + suffix + "/1/preview", "POST", file);
-        manifest.value = pretty(paper);
+        setManifest(pretty(paper));
+        await showManifest();
         report(t("transcribed", {count: paper.artifacts.length}));
       } catch (error) { report(error.message, true); }
       return;
     }
     if (file.size > 500_000) { report(t("maxJson"), true); return; }
-    manifest.value = await file.text();
+    setManifest(await file.text());
   };
   bind(document.querySelector("#import"), async () => {
     const review = await api("/packages", "POST", JSON.parse(manifest.value));
@@ -102,7 +150,8 @@ function importPage() {
   });
   bind(document.querySelector("#preview"), async data => {
     const result = await api("/preview", "POST", {source: data.get("source")});
-    document.querySelector("#transcript").innerHTML = '<pre>' + escape(result.transcript) + '</pre><p class="muted">' + t("tags") + '' +
+    const format = await mathPreview([result.transcript]);
+    document.querySelector("#transcript").innerHTML = '<div class="formula-panel">' + format(result.transcript) + '</div><p class="muted">' + t("tags") +
       escape(result.suggested_tags.join(", ") || t("none")) + '</p>';
   });
 }
@@ -128,17 +177,10 @@ async function detailPage(path) {
     (entry.nodes.includes("unmapped") || entry.validation_record === "docx-pending-verification"));
   const actions = actionMap[review.status].filter(action => staff && (!needsValidation || action !== "approve") && (
     actor.role === "curriculum" || !["approve", "reject"].includes(action)));
-  const question = entry => '<h3>' + escape(entry.id) + '</h3><pre>' + escape(entry.prompt_latex) + '</pre>' +
-      '<p class="muted">' + t("worked") + '</p><pre>' + escape(entry.worked_solution_latex) + '</pre>' +
-      '<p class="muted">' + t("nodes") + '' + escape(entry.nodes.join(", ")) + t("validation") + escape(entry.validation_record) + '</p>' +
-      '<p class="muted">' + t("figures") + '' + escape(entry.figures.map(asset => asset.key + " v" + asset.version).join(", ") || "none") + '</p>' +
-      '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
-        '<div class="row"><div><b>' + escape(item.description) + '</b><p>' + escape(item.evidence) +
-        '</p></div><b>' + item.points + '' + t("pointUnit") + '</b></div>').join("") + '</details>';
+  const contents = await artifactPreview(manifest.artifacts);
   view.innerHTML = '<a class="button" href="#queue">' + t("backQueue") + '</a><p></p>' +
     heading(t("versionReview"), escape(manifest.title), escape(manifest.provenance)) +
-    '<div class="grid"><div>' + card(t("inspect"), manifest.artifacts.map(entry => entry.kind === "question" ?
-      question(entry) : '<h3>' + escape(entry.title) + '</h3><p>' + escape(entry.text) + '</p>').join("")) +
+    '<div class="grid"><div>' + card(t("inspect"), contents) +
     card(t("history"), history.length ? history.map(item => '<div class="row"><div><b>' + escape(statusLabel(item.decision)) +
       '</b><p class="muted">' + escape(item.actor) + (item.reason ? " · " + escape(item.reason) : "") +
       '</p></div><time>' + escape(item.occurred_at.slice(0, 16).replace("T", " ")) + ' UTC</time></div>').join("")
@@ -209,11 +251,19 @@ async function reusePage() {
     const results = [];
     results.push(await api("/reuse/check", "POST", body));
     results.push(await api("/reuse/check", "POST", body));
+    const [lesson, question] = await Promise.all([
+      api("/lessons/" + encodeURIComponent(body.node) + "/" + body.version),
+      api("/questions/" + encodeURIComponent(body.question_key))
+    ]);
+    const format = await mathPreview([lesson.text, question.prompt_latex, ...results.map(result => result.explanation.evidence)]);
     document.querySelector("#probe-result").innerHTML = results.map((result, index) =>
       '<div class="row"><div><b>' + t("requestNumber", {number: index + 1}) + '</b><p class="muted">' + t("personalText") + '' +
-      (result.personal_text_cache_hit ? t("cacheHit") : t("cacheNew")) + '</p><p>' + t("fallbackExplanation") + '</p></div></div>').join("") +
+      (result.personal_text_cache_hit ? t("cacheHit") : t("cacheNew")) + '</p><p>' + t("fallbackExplanation") + '</p><p class="math-copy">' +
+      format(result.explanation.evidence) + '</p></div></div>').join("") +
       '<p class="muted">' + t("sharedLesson") + '</p><pre>' + escape(results[0].shared_lesson_key) +
-      '</pre><p class="muted">' + t("sharedQuestion") + '</p><pre>' + escape(results[0].shared_question_key) + '</pre>';
+      '</pre><p class="math-copy">' + format(lesson.text) +
+      '</p><p class="muted">' + t("sharedQuestion") + '</p><pre>' + escape(results[0].shared_question_key) +
+      '</pre><div class="formula-panel">' + format(question.prompt_latex) + '</div>';
   });
 }
 

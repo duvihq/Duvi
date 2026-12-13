@@ -51,6 +51,12 @@ the editable JSON before import. An unresolved transcription cannot be
 approved: verify the scoring reference and replace the placeholder
 Knowledge Nodes and validation records before reimporting as a new edition.
 
+The console renders math locally as native MathML for intake, review, and
+published reuse previews. For prose, enclose inline LaTeX in `$...$` or
+`\(...\)`, and display LaTeX in `$$...$$` or `\[...\]`. A standalone
+line containing LaTeX commands can also be rendered without delimiters.
+Unsupported or malformed formulas are shown as plain text with a warning.
+
 ## Integration and decisions
 
 - The main FastAPI app already exposes the content router and console. For
