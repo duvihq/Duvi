@@ -4,6 +4,14 @@ The **white page on black with a prismatic edge** is the primary identity.
 The dark page is an alternate for large dark surfaces. Both share the same
 silhouette, bookmark, and four-point star.
 
+## Client development
+
+- [UI and interaction guidelines](ui-ux.md) cover adaptive layouts, navigation,
+  accessibility and the assessment states.
+- [Interface icons](icons.md) define the Kubai color preset and semantic mappings.
+- [Motion guidelines](motion.md) cover timing, gesture cancellation, reduced
+  motion, profiling and the Telegram iOS source references.
+
 ## Build and review
 
 From the repository root, use Node.js 22 or newer, npm and ImageMagick 7
