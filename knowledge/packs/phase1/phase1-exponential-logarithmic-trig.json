@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "package": "phase1-exponential-logarithmic-trig",
+  "version": 1,
+  "title": "高中数学第一阶段：指数对数与三角函数基础",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "exponential-and-logarithmic-ops",
+      "title": "指数与对数的运算性质及函数单调性",
+      "text": "对数与指数互为逆运算：$a^b = N \\Leftrightarrow b = \\log_a N$（$a > 0, a \\ne 1, N > 0$）。运算律包括 $\\log_a(MN) = \\log_a M + \\log_a N$、$\\log_a M^k = k\\log_a M$ 以及换底公式 $\\log_a b = \\frac{\\ln b}{\\ln a}$。指数函数 $y = a^x$ 恒过 $(0, 1)$，对数函数 $y = \\log_a x$ 恒过 $(1, 0)$；当 $a > 1$ 时单调递增，当 $0 < a < 1$ 时单调递减。",
+      "prerequisites": [
+        "function-domain-and-monotonicity"
+      ],
+      "error_causes": [
+        {
+          "tag": "log-argument-nonpositive",
+          "label": "忽略对数真数大于零",
+          "cause": "解对数方程或不等式时未限定真数 $N > 0$，产生增根或多余解区间。"
+        },
+        {
+          "tag": "base-monotonicity-reversed",
+          "label": "底数在 (0,1) 时不等号未反向",
+          "cause": "底数 $0 < a < 1$ 的指对数函数单调递减，去掉函数符号时忘记反转不等号。"
+        },
+        {
+          "tag": "log-sum-formula-confused",
+          "label": "误把真数相加拆成对数相加",
+          "cause": "将 $\\log_a(M + N)$ 错误写成 $\\log_a M + \\log_a N$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/exp-log-symmetry.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "exp-log-same-base-conversion",
+      "node": "exponential-and-logarithmic-ops",
+      "title": "化同底与换底公式化简求值模型",
+      "common_features": "对数或指数运算式中出现不同底数（如 $2, 4, 8$ 或 $3, 9$），要求化简或解方程。",
+      "general_procedure": [
+        "先写出所有对数真数大于 $0$ 的隐含定义域。",
+        "将底数化为同一素数底（如 $\\log_{a^m} b^n = \\frac{n}{m}\\log_a b$），或用换底公式统一成常用/自然对数。",
+        "化为同底等式或不等式后求解，并与定义域取交验根。"
+      ],
+      "applicability_conditions": "底数满足 $a > 0$ 且 $a \\ne 1$，真数严格为正。",
+      "boundary_cases": "将 $\\log_a x^2$ 化为 $2\\log_a x$ 时会缩小定义域（丢掉 $x < 0$）；正确写法应为 $2\\log_a |x|$。",
+      "linked_question_ids": [
+        "explog-q1-simplify",
+        "explog-q3-log-inequality"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "exp-log-monotonicity-comparison",
+      "node": "exponential-and-logarithmic-ops",
+      "title": "中间值 0 与 1 比较指对数大小模型",
+      "common_features": "比较三个不同底、不同真数（或指数）的实数 $a, b, c$ 的大小。",
+      "general_procedure": [
+        "先用 $0$ 区分正负数（如底数与真数同在 $(1, +\\infty)$ 或同在 $(0, 1)$ 时对数为正，否则为负）。",
+        "再用 $1$ 区分大于 $1$ 与介于 $(0, 1)$ 之间的数。",
+        "对落在同一区间的数，利用同底单调性或换底作商进一步比较。"
+      ],
+      "applicability_conditions": "待比较的数分别属于不同单调区间或与 $0, 1$ 有明显界限。",
+      "boundary_cases": "当两个数都大于 $1$ 且底与真数均不同时，不能仅靠与 $1$ 比较，需要引入 $\\frac{1}{2}$ 或同幂次（如同时平方）比较。",
+      "linked_question_ids": [
+        "explog-q2-compare-abc",
+        "explog-q3-log-inequality"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "explog-q1-simplify",
+      "nodes": [
+        "exponential-and-logarithmic-ops"
+      ],
+      "prompt_latex": "计算化简：$\\log_2 12 - \\log_2 3 + 27^{\\frac{2}{3}} - \\log_4 8$。",
+      "worked_solution_latex": "$\\log_2 12 - \\log_2 3 = \\log_2 \\frac{12}{3} = \\log_2 4 = 2$。\n$27^{\\frac{2}{3}} = (3^3)^{\\frac{2}{3}} = 3^2 = 9$。\n$\\log_4 8 = \\log_{2^2} 2^3 = \\frac{3}{2}$。\n因此原式 $= 2 + 9 - \\frac{3}{2} = \\frac{19}{2}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "log-sum-formula-confused"
+      ],
+      "rubric": [
+        {
+          "id": "log-and-power",
+          "description": "正确化简 $\\log_2 12 - \\log_2 3 = 2$ 与 $27^{2/3} = 9$。",
+          "evidence": "得出 $2$ 与 $9$。",
+          "points": 2
+        },
+        {
+          "id": "change-base-sum",
+          "description": "正确化简 $\\log_4 8 = \\frac{3}{2}$ 并合并得 $\\frac{19}{2}$。",
+          "evidence": "得出 $\\frac{19}{2}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/exp-log-symmetry.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "explog-q2-compare-abc",
+      "nodes": [
+        "exponential-and-logarithmic-ops"
+      ],
+      "prompt_latex": "设 $a = 2^{0.3}$，$b = \\log_3 2$，$c = \\log_{0.5} 3$。试比较 $a, b, c$ 的大小，并说明理由。",
+      "worked_solution_latex": "因为 $y = 2^x$ 单调递增，所以 $a = 2^{0.3} > 2^0 = 1$。\n因为 $y = \\log_3 x$ 单调递增且 $1 < 2 < 3$，所以 $0 = \\log_3 1 < b = \\log_3 2 < \\log_3 3 = 1$。\n因为 $y = \\log_{0.5} x$ 单调递减且 $3 > 1$，所以 $c = \\log_{0.5} 3 < \\log_{0.5} 1 = 0$。\n综上，$c < b < a$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "base-monotonicity-reversed"
+      ],
+      "rubric": [
+        {
+          "id": "bound-each",
+          "description": "分别确定 $a > 1$、$0 < b < 1$、$c < 0$。",
+          "evidence": "说明 $a>1$，$0<b<1$，$c<0$。",
+          "points": 3
+        },
+        {
+          "id": "order-abc",
+          "description": "给出正确大小顺序 $c < b < a$。",
+          "evidence": "得出 $c < b < a$。",
+          "points": 1
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/exp-log-symmetry.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "explog-q3-log-inequality",
+      "nodes": [
+        "exponential-and-logarithmic-ops",
+        "function-domain-and-monotonicity"
+      ],
+      "prompt_latex": "解对数不等式 $\\log_{\\frac{1}{2}}(2x - 1) > -1$。",
+      "worked_solution_latex": "先写定义域：$2x - 1 > 0$，即 $x > \\frac{1}{2}$。\n把右侧改写为同底对数：$-1 = \\log_{\\frac{1}{2}} 2$。\n因为底数 $\\frac{1}{2} \\in (0, 1)$，对数函数单调递减，所以 $2x - 1 < 2$，解得 $x < \\frac{3}{2}$。\n与定义域取交，得解集为 $\\left(\\frac{1}{2}, \\frac{3}{2}\\right)$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "log-argument-nonpositive",
+        "base-monotonicity-reversed"
+      ],
+      "rubric": [
+        {
+          "id": "domain-check",
+          "description": "列出真数大于零条件 $x > \\frac{1}{2}$。",
+          "evidence": "写出 $2x - 1 > 0$。",
+          "points": 1
+        },
+        {
+          "id": "reverse-and-solve",
+          "description": "化同底并反号解得 $x < \\frac{3}{2}$，与定义域取交。",
+          "evidence": "得出解集 $\\left(\\frac{1}{2}, \\frac{3}{2}\\right)$。",
+          "points": 3
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/exp-log-symmetry.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "arbitrary-angles-and-radians",
+      "title": "任意角、弧度制与三角函数的单位圆定义",
+      "text": "角度与弧度换算满足 $180^\\circ = \\pi$ rad；半径为 $r$、圆心角为 $\\alpha$（弧度）的扇形弧长 $l = |\\alpha| r$，面积 $S = \\frac{1}{2} l r = \\frac{1}{2} |\\alpha| r^2$。设角 $\\alpha$ 终边上异于原点的任一点为 $P(x, y)$，到原点距离 $r = \\sqrt{x^2 + y^2} > 0$，则 $\\sin\\alpha = \\frac{y}{r}$，$\\cos\\alpha = \\frac{x}{r}$，$\\tan\\alpha = \\frac{y}{x}$（$x \\ne 0$）。",
+      "prerequisites": [
+        "function-domain-and-monotonicity"
+      ],
+      "error_causes": [
+        {
+          "tag": "quadrant-sign-error",
+          "label": "象限三角函数符号判断出错",
+          "cause": "在第二、三、四象限忘记 $x$ 或 $y$ 为负，把 $\\cos\\alpha$ 或 $\\sin\\alpha$ 错算成正值。"
+        },
+        {
+          "tag": "degree-radian-mixed",
+          "label": "角度制与弧度制混用",
+          "cause": "在扇形弧长公式 $l = \\alpha r$ 中直接代入角度数（如 $60$）而未换算成弧度 $\\frac{\\pi}{3}$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/unit-circle-quadrants.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "unit-circle-trig-definition",
+      "node": "arbitrary-angles-and-radians",
+      "title": "终边坐标法求任意角三角函数值模型",
+      "common_features": "已知角 $\\alpha$ 终边过点 $P(x, y)$ 或在某条直线上，求 $\\sin\\alpha, \\cos\\alpha, \\tan\\alpha$。",
+      "general_procedure": [
+        "先求点 $P(x, y)$ 到原点的距离 $r = \\sqrt{x^2 + y^2}$。",
+        "严格保留 $x, y$ 的正负号，代入 $\\sin\\alpha = \\frac{y}{r}$、$\\cos\\alpha = \\frac{x}{r}$、$\\tan\\alpha = \\frac{y}{x}$。",
+        "若只知终边在某直线上（未指明象限），分两个相对象限分类讨论。"
+      ],
+      "applicability_conditions": "给出终边上非原点坐标或终边所在直线方程。",
+      "boundary_cases": "若终边在直线 $y = kx$ 上，终边可能是两条相反射线之一，$\\sin\\alpha, \\cos\\alpha$ 有两组相反符号的解，不可只取第一象限。",
+      "linked_question_ids": [
+        "rad-q1-terminal-point",
+        "rad-q3-line-two-quadrants"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "sector-arc-area-radian-model",
+      "node": "arbitrary-angles-and-radians",
+      "title": "弧度制扇形周长与面积最值模型",
+      "common_features": "已知扇形周长 $C = 2r + l$ 为定值求面积最大值，或已知面积为定值求周长最小值。",
+      "general_procedure": [
+        "用弧度制写出周长 $C = 2r + l$ 与面积 $S = \\frac{1}{2} l r$。",
+        "消去 $l$ 化为关于 $r$ 的二次函数（或直接对 $2r + l$ 用基本不等式）。",
+        "求出极值点处的 $r$ 与 $l$，并由 $\\alpha = \\frac{l}{r}$ 得出圆心角弧度数（常为 $2$ rad）。"
+      ],
+      "applicability_conditions": "圆心角 $0 < \\alpha < 2\\pi$ 且以弧度为单位。",
+      "boundary_cases": "周长一定时最大面积对应的圆心角恒为 $2$ 弧度（约 $114.6^\\circ$），不是 $2^\\circ$；切勿混用角度制。",
+      "linked_question_ids": [
+        "rad-q2-sector-max-area",
+        "rad-q3-line-two-quadrants"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "rad-q1-terminal-point",
+      "nodes": [
+        "arbitrary-angles-and-radians"
+      ],
+      "prompt_latex": "已知角 $\\alpha$ 的终边经过点 $P(-3, 4)$，求 $\\sin\\alpha$、$\\cos\\alpha$ 和 $\\tan\\alpha$ 的值。",
+      "worked_solution_latex": "点 $P(-3, 4)$ 到原点的距离 $r = \\sqrt{(-3)^2 + 4^2} = 5$。\n由定义得 $\\sin\\alpha = \\frac{4}{5}$，$\\cos\\alpha = -\\frac{3}{5}$，$\\tan\\alpha = -\\frac{4}{3}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "quadrant-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "find-r",
+          "description": "求得 $r = 5$。",
+          "evidence": "算出 $r = \\sqrt{(-3)^2 + 4^2} = 5$。",
+          "points": 1
+        },
+        {
+          "id": "three-ratios",
+          "description": "准确写出三个三角函数值及负号。",
+          "evidence": "得出 $\\sin\\alpha=\\frac{4}{5}$，$\\cos\\alpha=-\\frac{3}{5}$，$\\tan\\alpha=-\\frac{4}{3}$。",
+          "points": 3
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-circle-quadrants.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "rad-q2-sector-max-area",
+      "nodes": [
+        "arbitrary-angles-and-radians",
+        "inequality-properties-and-am-gm"
+      ],
+      "prompt_latex": "已知一个扇形的周长为 $8$，当其半径 $r$ 和圆心角 $\\alpha$（弧度）各取何值时，扇形面积 $S$ 最大？最大值是多少？",
+      "worked_solution_latex": "设扇形弧长为 $l$，则 $2r + l = 8$（$r > 0, l > 0$）。\n面积 $S = \\frac{1}{2}lr = \\frac{1}{4}(2r)l \\le \\frac{1}{4}\\left(\\frac{2r + l}{2}\\right)^2 = \\frac{1}{4} \\times 16 = 4$。\n当且仅当 $2r = l = 4$，即 $r = 2$，$\\alpha = \\frac{l}{r} = 2$（弧度）时，面积取得最大值 $4$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "degree-radian-mixed"
+      ],
+      "rubric": [
+        {
+          "id": "area-expr",
+          "description": "列出周长与面积关系并化为可求最值形式。",
+          "evidence": "写出 $2r+l=8$ 及 $S = \\frac{1}{2}lr$。",
+          "points": 2
+        },
+        {
+          "id": "max-and-angle",
+          "description": "求出最大值 $4$ 及对应的 $r=2$、$\\alpha=2$ rad。",
+          "evidence": "得出 $r=2$，$\\alpha=2$，最大面积 $4$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-circle-quadrants.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "rad-q3-line-two-quadrants",
+      "nodes": [
+        "arbitrary-angles-and-radians"
+      ],
+      "prompt_latex": "已知角 $\\alpha$ 的终边在直线 $y = -2x$ 上，求 $\\sin\\alpha$ 的全部可能值。",
+      "worked_solution_latex": "终边在第二象限时，可取点 $P_1(-1, 2)$，$r = \\sqrt{5}$，得 $\\sin\\alpha = \\frac{2\\sqrt{5}}{5}$。\n终边在第四象限时，可取点 $P_2(1, -2)$，$r = \\sqrt{5}$，得 $\\sin\\alpha = -\\frac{2\\sqrt{5}}{5}$。\n故 $\\sin\\alpha = \\pm\\frac{2\\sqrt{5}}{5}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "quadrant-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "two-cases",
+          "description": "分别讨论第二象限和第四象限终边。",
+          "evidence": "取 $(-1, 2)$ 与 $(1, -2)$ 两组点。",
+          "points": 2
+        },
+        {
+          "id": "both-values",
+          "description": "写出两个结果 $\\pm\\frac{2\\sqrt{5}}{5}$。",
+          "evidence": "得出 $\\sin\\alpha = \\pm\\frac{2\\sqrt{5}}{5}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-circle-quadrants.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "trig-identities-and-graphs",
+      "title": "同角三角函数关系、诱导公式与正弦型函数图像",
+      "text": "同角基本关系为 $\\sin^2\\alpha + \\cos^2\\alpha = 1$ 与 $\\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha}$。诱导公式遵循“奇变偶不变，符号看象限”（将 $\\alpha$ 视为锐角判断原函数符号）。对于正弦型函数 $y = A\\sin(\\omega x + \\varphi)$（$A > 0, \\omega > 0$），周期 $T = \\frac{2\\pi}{\\omega}$；求单调区间或对称轴时把 $\\omega x + \\varphi$ 看作整体 $u$ 代入标准正弦函数性质，图像平移遵循“左加右减（针对 $x$ 本身）”。",
+      "prerequisites": [
+        "arbitrary-angles-and-radians"
+      ],
+      "error_causes": [
+        {
+          "tag": "phase-shift-factor-missed",
+          "label": "图像平移未提出系数 omega",
+          "cause": "把 $y = \\sin(2x + \\frac{\\pi}{3})$ 误认为由 $y = \\sin 2x$ 向左平移 $\\frac{\\pi}{3}$，实际应平移 $\\frac{\\pi}{6}$。"
+        },
+        {
+          "tag": "induction-sign-wrong",
+          "label": "诱导公式符号判断出错",
+          "cause": "使用诱导公式时按变换后的函数判断符号，未按原函数在对应象限的符号判定。"
+        },
+        {
+          "tag": "omega-negative-monotonicity",
+          "label": "omega 为负时单调区间未翻转",
+          "cause": "当 $\\omega < 0$ 时直接令 $\\omega x + \\varphi \\in [-\\frac{\\pi}{2}+2k\\pi, \\frac{\\pi}{2}+2k\\pi]$ 求解，未先用诱导公式化 $\\omega > 0$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/sinusoidal-wave-shift.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "trig-homogeneous-tangent-substitution",
+      "node": "trig-identities-and-graphs",
+      "title": "齐次式弦化切与知一求二模型",
+      "common_features": "已知 $\\tan\\alpha$，求关于 $\\sin\\alpha, \\cos\\alpha$ 的一次或二次齐次分式（或整式）的值。",
+      "general_procedure": [
+        "若为二次整式，先添分母 $1 = \\sin^2\\alpha + \\cos^2\\alpha$ 构造二次齐次分式。",
+        "确认 $\\cos\\alpha \\ne 0$，分子分母同除以 $\\cos\\alpha$ 或 $\\cos^2\\alpha$ 化为仅含 $\\tan\\alpha$ 的代数式。",
+        "代入 $\\tan\\alpha$ 的数值计算结果。"
+      ],
+      "applicability_conditions": "待求式为 $\\sin\\alpha, \\cos\\alpha$ 的齐次式（或添 $1$ 后齐次），且 $\\cos\\alpha \\ne 0$。",
+      "boundary_cases": "若式子非齐次（如 $\\sin\\alpha + \\cos^2\\alpha$），不能直接除以 $\\cos^2\\alpha$ 弦化切；需先结合象限求出 $\\sin\\alpha, \\cos\\alpha$ 具体值。",
+      "linked_question_ids": [
+        "trig-id-q1-homogeneous",
+        "trig-id-q2-induction-eval"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "sinusoidal-phase-shift-analysis",
+      "node": "trig-identities-and-graphs",
+      "title": "整体代换求正弦型与余弦型函数周期与单调区间模型",
+      "common_features": "给定 $f(x) = A\\sin(\\omega x + \\varphi) + B$ 或 $f(x) = A\\cos(\\omega x + \\varphi) + B$（$A \\ne 0, \\omega \\ne 0$），求最小正周期、单调增区间或平移量。",
+      "general_procedure": [
+        "先确认 $A \\ne 0$ 且 $\\omega \\ne 0$；若为余弦型，先用 $\\cos u = \\sin\\left(u + \\frac{\\pi}{2}\\right)$ 化为正弦型（或对余弦单调增直接令相位落在 $[-\\pi + 2k\\pi, 2k\\pi]$）；若 $\\omega < 0$，再用诱导公式化为 $\\omega > 0$。",
+        "由 $T = \\frac{2\\pi}{\\omega}$ 得最小正周期；对正弦型令 $\\omega x + \\varphi \\in \\left[-\\frac{\\pi}{2} + 2k\\pi, \\frac{\\pi}{2} + 2k\\pi\\right]$（$k \\in \\mathbb{Z}$），若 $A < 0$ 则单调增减性反转。",
+        "解出 $x$ 的范围即为单调增区间；分析平移时先统一函数名，再将相位写成 $\\omega\\left(x + \\frac{\\varphi}{\\omega}\\right)$。"
+      ],
+      "applicability_conditions": "标准正弦型 $y = A\\sin(\\omega x + \\varphi) + B$ 或余弦型 $y = A\\cos(\\omega x + \\varphi) + B$，且 $A \\ne 0$、$\\omega \\ne 0$。",
+      "boundary_cases": "若 $A = 0$ 或 $\\omega = 0$，函数退化为常函数，不存在最小正周期；若 $A < 0$，单调增减性整体反转；余弦型未转换相位时不可直接套用正弦增区间 $\\left[-\\frac{\\pi}{2}+2k\\pi, \\frac{\\pi}{2}+2k\\pi\\right]$（例如 $f(x)=\\cos x$ 在 $[-\\pi, 0]$ 单调递增而非 $\\left[-\\frac{\\pi}{2}, \\frac{\\pi}{2}\\right]$）；平移量只看 $x$ 的变化量 $\\frac{\\varphi}{\\omega}$，不是直接看 $\\varphi$。",
+      "linked_question_ids": [
+        "trig-id-q2-induction-eval",
+        "trig-id-q3-sinusoidal-interval"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-id-q1-homogeneous",
+      "nodes": [
+        "trig-identities-and-graphs"
+      ],
+      "prompt_latex": "已知 $\\tan\\alpha = 2$，求 $\\frac{3\\sin\\alpha - \\cos\\alpha}{\\sin\\alpha + 2\\cos\\alpha}$ 以及 $\\sin^2\\alpha + \\sin\\alpha\\cos\\alpha$ 的值。",
+      "worked_solution_latex": "由 $\\tan\\alpha = 2$ 知 $\\cos\\alpha \\ne 0$。\n第一式分子分母同除以 $\\cos\\alpha$：$\\frac{3\\tan\\alpha - 1}{\\tan\\alpha + 2} = \\frac{6 - 1}{2 + 2} = \\frac{5}{4}$。\n第二式添分母 $\\sin^2\\alpha + \\cos^2\\alpha$ 后同除以 $\\cos^2\\alpha$：$\\frac{\\tan^2\\alpha + \\tan\\alpha}{\\tan^2\\alpha + 1} = \\frac{4 + 2}{4 + 1} = \\frac{6}{5}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "induction-sign-wrong"
+      ],
+      "rubric": [
+        {
+          "id": "first-ratio",
+          "description": "一次齐次式弦化切求得 $\\frac{5}{4}$。",
+          "evidence": "得出 $\\frac{5}{4}$。",
+          "points": 2
+        },
+        {
+          "id": "second-ratio",
+          "description": "添分母 $1$ 化二次齐次式求得 $\\frac{6}{5}$。",
+          "evidence": "得出 $\\frac{6}{5}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sinusoidal-wave-shift.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-id-q2-induction-eval",
+      "nodes": [
+        "trig-identities-and-graphs",
+        "arbitrary-angles-and-radians"
+      ],
+      "prompt_latex": "已知 $\\sin\\left(\\frac{\\pi}{2} + \\alpha\\right) = -\\frac{3}{5}$ 且 $\\alpha \\in \\left(\\frac{\\pi}{2}, \\pi\\right)$，求 $\\cos\\alpha$ 与 $\\sin(\\pi - \\alpha)$ 的值。",
+      "worked_solution_latex": "由诱导公式 $\\sin\\left(\\frac{\\pi}{2} + \\alpha\\right) = \\cos\\alpha$，直接得 $\\cos\\alpha = -\\frac{3}{5}$。\n因为 $\\alpha \\in \\left(\\frac{\\pi}{2}, \\pi\\right)$，所以 $\\sin\\alpha = \\sqrt{1 - \\cos^2\\alpha} = \\frac{4}{5}$。\n再由诱导公式 $\\sin(\\pi - \\alpha) = \\sin\\alpha = \\frac{4}{5}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "induction-sign-wrong"
+      ],
+      "rubric": [
+        {
+          "id": "cos-alpha",
+          "description": "用诱导公式得出 $\\cos\\alpha = -\\frac{3}{5}$。",
+          "evidence": "写出 $\\cos\\alpha = -\\frac{3}{5}$。",
+          "points": 2
+        },
+        {
+          "id": "sin-pi-minus",
+          "description": "结合第二象限求得 $\\sin(\\pi - \\alpha) = \\frac{4}{5}$。",
+          "evidence": "得出 $\\sin(\\pi-\\alpha) = \\frac{4}{5}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sinusoidal-wave-shift.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "trig-id-q3-sinusoidal-interval",
+      "nodes": [
+        "trig-identities-and-graphs"
+      ],
+      "prompt_latex": "已知函数 $f(x) = 2\\sin\\left(2x + \\frac{\\pi}{3}\\right)$。求 $f(x)$ 的最小正周期与单调递增区间，并说明如何由 $y = 2\\sin 2x$ 平移得到 $f(x)$。",
+      "worked_solution_latex": "最小正周期 $T = \\frac{2\\pi}{2} = \\pi$。\n令 $-\\frac{\\pi}{2} + 2k\\pi \\le 2x + \\frac{\\pi}{3} \\le \\frac{\\pi}{2} + 2k\\pi$（$k \\in \\mathbb{Z}$），解得 $-\\frac{5\\pi}{12} + k\\pi \\le x \\le \\frac{\\pi}{12} + k\\pi$。\n又 $f(x) = 2\\sin\\left[2\\left(x + \\frac{\\pi}{6}\\right)\\right]$，故由 $y = 2\\sin 2x$ 向左平移 $\\frac{\\pi}{6}$ 个单位得到。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "phase-shift-factor-missed",
+        "omega-negative-monotonicity"
+      ],
+      "rubric": [
+        {
+          "id": "period-and-inc",
+          "description": "求出 $T = \\pi$ 及单调递增区间。",
+          "evidence": "得出 $T=\\pi$，增区间 $\\left[-\\frac{5\\pi}{12}+k\\pi, \\frac{\\pi}{12}+k\\pi\\right]$（$k \\in \\mathbb{Z}$）。",
+          "points": 2
+        },
+        {
+          "id": "phase-shift",
+          "description": "提公因式 $2$ 正确说明向左平移 $\\frac{\\pi}{6}$ 个单位。",
+          "evidence": "指出向左平移 $\\frac{\\pi}{6}$ 个单位。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sinusoidal-wave-shift.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

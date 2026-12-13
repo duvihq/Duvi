@@ -1,0 +1,526 @@
+{
+  "schema_version": 1,
+  "package": "phase1-plane-vectors",
+  "version": 1,
+  "title": "高中数学第一阶段：平面向量的线性运算、坐标与数量积",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "plane-vector-linear-operations",
+      "title": "平面向量的概念、线性运算与共线定理",
+      "text": "向量既有大小又有方向，零向量方向任意且与任意向量平行。加法满足三角形法则（首尾相接）与平行四边形法则（共起点）；减法满足 $\\overrightarrow{AB} = \\overrightarrow{OB} - \\overrightarrow{OA}$（共起点，指向被减向量终点）。三点 $A, B, P$ 共线的充要条件是存在实数 $t$ 使 $\\overrightarrow{OP} = (1-t)\\overrightarrow{OA} + t\\overrightarrow{OB}$（系数和为 $1$）。",
+      "prerequisites": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "error_causes": [
+        {
+          "tag": "subtraction-direction-reversed",
+          "label": "向量减法方向写反",
+          "cause": "误将 $\\overrightarrow{OB} - \\overrightarrow{OA}$ 写成 $\\overrightarrow{BA}$，记错指向被减向量的规则。"
+        },
+        {
+          "tag": "section-ratio-swapped",
+          "label": "定比分点系数交叉写反",
+          "cause": "在 $\\overrightarrow{AD} = \\frac{n}{m+n}\\overrightarrow{AB} + \\frac{m}{m+n}\\overrightarrow{AC}$ 中未交叉配系数，导致分点偏向错误一侧。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/vector-parallelogram-rule.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-parallelogram-triangle-rule",
+      "node": "plane-vector-linear-operations",
+      "title": "基底分解与三角形/平行四边形法则模型",
+      "common_features": "在三角形或平行四边形中，用已知基底 $\\overrightarrow{AB} = \\vec{a}$、$\\overrightarrow{AC} = \\vec{b}$ 表示中线、分点或对角线向量。",
+      "general_procedure": [
+        "选定共起点的两个不共线向量作为基底。",
+        "沿已知线段从目标向量的起点走到终点，用三角形法则逐步拆解。",
+        "将各步向量用基底线性组合并合并同类项。"
+      ],
+      "applicability_conditions": "平面内两基底向量不共线，几何图形中各分段比例已知。",
+      "boundary_cases": "若两基底向量共线，则不能唯一表示平面内任意向量；用减法拆分时务必确认共起点。",
+      "linked_question_ids": [
+        "vec-lin-q1-midpoint-section",
+        "vec-lin-q3-collinear-coeff"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-collinearity-section-point",
+      "node": "plane-vector-linear-operations",
+      "title": "三点共线系数和为 1 模型",
+      "common_features": "已知 $\\overrightarrow{OP} = x\\overrightarrow{OA} + y\\overrightarrow{OB}$ 且 $P, A, B$ 共线，或两条直线交点用基底表示求参数。",
+      "general_procedure": [
+        "将目标向量分别沿两条含交点的共线三点展开为同一组基底的线性组合。",
+        "对每组共线三点列出系数之和等于 $1$ 的方程。",
+        "依据平面向量基本定理对比基底系数，解出参数。"
+      ],
+      "applicability_conditions": "基底 $\\overrightarrow{OA}, \\overrightarrow{OB}$ 不共线，且点 $P$ 在直线 $AB$ 上。",
+      "boundary_cases": "若 $P$ 在直线 $AB$ 上但不在射线或线段 $AB$ 内部，系数 $x, y$ 之一可为负；不可误以为所有共线点系数都必须大于 $0$。",
+      "linked_question_ids": [
+        "vec-lin-q2-parallelogram-diag",
+        "vec-lin-q3-collinear-coeff"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-lin-q1-midpoint-section",
+      "nodes": [
+        "plane-vector-linear-operations",
+        "triangle-similarity-and-area-ratio"
+      ],
+      "prompt_latex": "在 $\\triangle ABC$ 中，点 $D$ 在边 $BC$ 上且 $BD = 2DC$。设 $\\overrightarrow{AB} = \\vec{a}$，$\\overrightarrow{AC} = \\vec{b}$，用 $\\vec{a}, \\vec{b}$ 表示 $\\overrightarrow{AD}$。",
+      "worked_solution_latex": "因为 $BD = 2DC$，所以 $\\overrightarrow{BD} = \\frac{2}{3}\\overrightarrow{BC} = \\frac{2}{3}(\\overrightarrow{AC} - \\overrightarrow{AB})$。\n因此 $\\overrightarrow{AD} = \\overrightarrow{AB} + \\overrightarrow{BD} = \\vec{a} + \\frac{2}{3}(\\vec{b} - \\vec{a}) = \\frac{1}{3}\\vec{a} + \\frac{2}{3}\\vec{b}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "section-ratio-swapped",
+        "subtraction-direction-reversed"
+      ],
+      "rubric": [
+        {
+          "id": "express-bd",
+          "description": "正确写出 $\\overrightarrow{BD} = \\frac{2}{3}(\\vec{b} - \\vec{a})$。",
+          "evidence": "写出 $\\overrightarrow{BD} = \\frac{2}{3}(\\vec{b} - \\vec{a})$。",
+          "points": 2
+        },
+        {
+          "id": "combine-ad",
+          "description": "合并同类项得出最终基底表示。",
+          "evidence": "求得 $\\overrightarrow{AD} = \\frac{1}{3}\\vec{a} + \\frac{2}{3}\\vec{b}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-parallelogram-rule.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-lin-q2-parallelogram-diag",
+      "nodes": [
+        "plane-vector-linear-operations"
+      ],
+      "prompt_latex": "在平行四边形 $ABCD$ 中，$M$ 为 $BC$ 的中点，$\\overrightarrow{AB} = \\vec{a}$，$\\overrightarrow{AD} = \\vec{b}$。用 $\\vec{a}, \\vec{b}$ 表示 $\\overrightarrow{AM}$ 与 $\\overrightarrow{MD}$。",
+      "worked_solution_latex": "由平行四边形性质，$\\overrightarrow{BC} = \\overrightarrow{AD} = \\vec{b}$，故 $\\overrightarrow{BM} = \\frac{1}{2}\\vec{b}$。\n因此 $\\overrightarrow{AM} = \\overrightarrow{AB} + \\overrightarrow{BM} = \\vec{a} + \\frac{1}{2}\\vec{b}$。\n又 $\\overrightarrow{MD} = \\overrightarrow{AD} - \\overrightarrow{AM} = \\vec{b} - \\left(\\vec{a} + \\frac{1}{2}\\vec{b}\\right) = -\\vec{a} + \\frac{1}{2}\\vec{b}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "subtraction-direction-reversed"
+      ],
+      "rubric": [
+        {
+          "id": "find-am",
+          "description": "用平行四边形性质求出 $\\overrightarrow{AM}$。",
+          "evidence": "得出 $\\overrightarrow{AM} = \\vec{a} + \\frac{1}{2}\\vec{b}$。",
+          "points": 2
+        },
+        {
+          "id": "find-md",
+          "description": "用减法法则求出 $\\overrightarrow{MD}$。",
+          "evidence": "得出 $\\overrightarrow{MD} = -\\vec{a} + \\frac{1}{2}\\vec{b}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-parallelogram-rule.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-lin-q3-collinear-coeff",
+      "nodes": [
+        "plane-vector-linear-operations"
+      ],
+      "prompt_latex": "已知不共线向量 $\\overrightarrow{OA}, \\overrightarrow{OB}$，点 $P$ 满足 $\\overrightarrow{OP} = \\frac{1}{4}\\overrightarrow{OA} + \\lambda \\overrightarrow{OB}$。若 $A, B, P$ 三点共线，求实数 $\\lambda$ 的值，并求 $AP : PB$。",
+      "worked_solution_latex": "因为 $A, B, P$ 三点共线，所以系数之和 $\\frac{1}{4} + \\lambda = 1$，解得 $\\lambda = \\frac{3}{4}$。\n由此 $\\overrightarrow{AP} = \\overrightarrow{OP} - \\overrightarrow{OA} = \\frac{3}{4}(\\overrightarrow{OB} - \\overrightarrow{OA}) = \\frac{3}{4}\\overrightarrow{AB}$。\n故 $P$ 在线段 $AB$ 上，且 $AP : PB = 3 : 1$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "section-ratio-swapped"
+      ],
+      "rubric": [
+        {
+          "id": "sum-to-one",
+          "description": "利用三点共线系数和为 $1$ 求得 $\\lambda = \\frac{3}{4}$。",
+          "evidence": "由 $\\frac{1}{4} + \\lambda = 1$ 得 $\\lambda = \\frac{3}{4}$。",
+          "points": 2
+        },
+        {
+          "id": "ratio-ap-pb",
+          "description": "推出 $\\overrightarrow{AP} = \\frac{3}{4}\\overrightarrow{AB}$ 并求得 $AP : PB = 3 : 1$。",
+          "evidence": "得出 $AP : PB = 3 : 1$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-parallelogram-rule.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "plane-vector-coordinate-operations",
+      "title": "平面向量的坐标表示、线性运算与共线判定",
+      "text": "若 $\\vec{a} = (x_1, y_1)$，$\\vec{b} = (x_2, y_2)$，则 $\\vec{a} \\pm \\vec{b} = (x_1 \\pm x_2, y_1 \\pm y_2)$，$\\lambda\\vec{a} = (\\lambda x_1, \\lambda y_1)$。由两点 $A(x_1, y_1), B(x_2, y_2)$ 确定的向量 $\\overrightarrow{AB} = (x_2 - x_1, y_2 - y_1)$（终点减起点）。两向量共线（平行）的充要条件是 $x_1 y_2 - x_2 y_1 = 0$，无需分母非零限制。",
+      "prerequisites": [
+        "plane-vector-linear-operations"
+      ],
+      "error_causes": [
+        {
+          "tag": "coord-sign-error",
+          "label": "坐标加减或终点减起点符号出错",
+          "cause": "计算 $\\vec{a} - \\vec{b}$ 或 $\\overrightarrow{AB}$ 时纵坐标忘变号或误用起点减终点。"
+        },
+        {
+          "tag": "parallel-vs-perp-formula",
+          "label": "共线与垂直坐标公式混淆",
+          "cause": "把平行条件 $x_1 y_2 - x_2 y_1 = 0$ 错写成 $x_1 x_2 + y_1 y_2 = 0$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/vector-coordinate-grid.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-coordinate-linear-combination",
+      "node": "plane-vector-coordinate-operations",
+      "title": "坐标法求解向量线性组合与未知点坐标",
+      "common_features": "已知若干点或向量坐标，求 $\\vec{a} \\pm k\\vec{b}$ 或由向量等式求未知点坐标。",
+      "general_procedure": [
+        "先按“终点坐标减起点坐标”把所有有向线段化为自由向量坐标。",
+        "分别对横坐标和纵坐标执行加减与数乘运算。",
+        "若求未知点 $P(x, y)$，令对应坐标相等解一元一次方程。"
+      ],
+      "applicability_conditions": "题目直接给出直角坐标，或图形为矩形、正方形、直角梯形等易建系图形。",
+      "boundary_cases": "坐标写法 $(x, y)$ 仅在正交单位基底下直接适用；若给定斜交基底，不能直接用 $x^2+y^2$ 算模长。",
+      "linked_question_ids": [
+        "vec-coord-q1-sub-and-norm",
+        "vec-coord-q3-fourth-vertex"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-coordinate-parallel-criterion",
+      "node": "plane-vector-coordinate-operations",
+      "title": "交叉相乘判向量共线模型",
+      "common_features": "已知含参数向量的坐标，条件给出两向量共线（平行）或三点共线，求参数值。",
+      "general_procedure": [
+        "先写出两个待判定向量的完整坐标 $(x_1, y_1)$ 和 $(x_2, y_2)$。",
+        "列出交叉相乘方程 $x_1 y_2 - x_2 y_1 = 0$。",
+        "解方程并按题意检查是否要求同向、反向或排除零向量。"
+      ],
+      "applicability_conditions": "任意两平面向量已知直角坐标，包括某一坐标分量为 $0$ 的情形。",
+      "boundary_cases": "避免写成 $\\frac{x_1}{x_2} = \\frac{y_1}{y_2}$，以免分母为 $0$ 时漏解或无意义；若题目要求“同向共线”，需额外验证比例系数 $\\lambda > 0$。",
+      "linked_question_ids": [
+        "vec-coord-q2-parallel-param",
+        "vec-coord-q3-fourth-vertex"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-coord-q1-sub-and-norm",
+      "nodes": [
+        "plane-vector-coordinate-operations"
+      ],
+      "prompt_latex": "已知向量 $\\vec{a} = (3, 1)$，$\\vec{b} = (1, 4)$。求 $\\vec{a} - \\vec{b}$ 与 $2\\vec{a} + \\vec{b}$ 的坐标。",
+      "worked_solution_latex": "对应坐标相减：$\\vec{a} - \\vec{b} = (3 - 1, 1 - 4) = (2, -3)$。\n数乘后相加：$2\\vec{a} + \\vec{b} = (6, 2) + (1, 4) = (7, 6)$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "coord-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "vec-sub",
+          "description": "准确求得 $\\vec{a} - \\vec{b}$ 坐标。",
+          "evidence": "得出 $(2, -3)$。",
+          "points": 2
+        },
+        {
+          "id": "vec-comb",
+          "description": "准确求得 $2\\vec{a} + \\vec{b}$ 坐标。",
+          "evidence": "得出 $(7, 6)$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-coordinate-grid.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-coord-q2-parallel-param",
+      "nodes": [
+        "plane-vector-coordinate-operations"
+      ],
+      "prompt_latex": "已知向量 $\\vec{a} = (2, 1)$，$\\vec{b} = (k, -3)$。若 $\\vec{a} + \\vec{b}$ 与 $\\vec{a} - 2\\vec{b}$ 共线，求实数 $k$ 的值。",
+      "worked_solution_latex": "先求坐标：$\\vec{a} + \\vec{b} = (2 + k, -2)$，$\\vec{a} - 2\\vec{b} = (2 - 2k, 7)$。\n由共线充要条件得 $7(2 + k) - (-2)(2 - 2k) = 0$。\n展开得 $14 + 7k + 4 - 4k = 0$，即 $3k + 18 = 0$，解得 $k = -6$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "parallel-vs-perp-formula",
+        "coord-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "both-coords",
+          "description": "正确写出两个组合向量的坐标。",
+          "evidence": "得出 $(2+k, -2)$ 与 $(2-2k, 7)$。",
+          "points": 2
+        },
+        {
+          "id": "cross-mult",
+          "description": "列交叉相乘方程并解出 $k = -6$。",
+          "evidence": "由 $7(2+k)+2(2-2k)=0$ 得 $k = -6$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-coordinate-grid.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-coord-q3-fourth-vertex",
+      "nodes": [
+        "plane-vector-coordinate-operations",
+        "plane-vector-linear-operations"
+      ],
+      "prompt_latex": "在平面直角坐标系中，已知三点 $A(1, 2)$，$B(4, 3)$，$C(3, 6)$。若四边形 $ABCD$ 为平行四边形，求顶点 $D$ 的坐标。",
+      "worked_solution_latex": "设 $D(x, y)$。因为 $ABCD$ 按顺序为平行四边形，所以 $\\overrightarrow{AB} = \\overrightarrow{DC}$。\n计算得 $\\overrightarrow{AB} = (4 - 1, 3 - 2) = (3, 1)$，$\\overrightarrow{DC} = (3 - x, 6 - y)$。\n令对应坐标相等：$3 - x = 3$ 且 $6 - y = 1$，解得 $x = 0, y = 5$，故 $D(0, 5)$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "coord-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "vector-eq",
+          "description": "写出平行四边形对应的相等向量关系 $\\overrightarrow{AB} = \\overrightarrow{DC}$。",
+          "evidence": "列出 $\\overrightarrow{AB} = (3, 1)$ 且 $\\overrightarrow{DC} = (3-x, 6-y)$。",
+          "points": 2
+        },
+        {
+          "id": "solve-d",
+          "description": "解出顶点 $D(0, 5)$。",
+          "evidence": "得出 $D(0, 5)$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/vector-coordinate-grid.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "plane-vector-dot-product-and-unit",
+      "title": "平面向量的数量积、模长与单位向量角平分线",
+      "text": "数量积定义为 $\\vec{a} \\cdot \\vec{b} = |\\vec{a}||\\vec{b}|\\cos\\theta = x_1 x_2 + y_1 y_2$，结果是实数而非向量。非零向量 $\\vec{a} \\perp \\vec{b} \\Leftrightarrow \\vec{a} \\cdot \\vec{b} = 0$；求模长常用 $|\\vec{a} + \\vec{b}|^2 = |\\vec{a}|^2 + 2\\vec{a}\\cdot\\vec{b} + |\\vec{b}|^2$。将非零向量 $\\overrightarrow{AB}, \\overrightarrow{AC}$ 分别单位化为 $\\vec{u} = \\frac{\\overrightarrow{AB}}{|\\overrightarrow{AB}|}$ 与 $\\vec{v} = \\frac{\\overrightarrow{AC}}{|\\overrightarrow{AC}|}$，二者构成菱形邻边，因此 $\\vec{u} + \\vec{v}$ 的方向严格沿 $\\angle BAC$ 的内角平分线；直接相加原向量则指向中线。",
+      "prerequisites": [
+        "plane-vector-coordinate-operations",
+        "angle-bisector-theorem",
+        "law-of-sines-and-cosines"
+      ],
+      "error_causes": [
+        {
+          "tag": "acute-angle-collinear-not-excluded",
+          "label": "夹角为锐角漏排除同向共线",
+          "cause": "认为 $\\vec{a} \\cdot \\vec{b} > 0$ 等价于夹角为锐角，忘记排除 $\\theta = 0$（同向共线）。"
+        },
+        {
+          "tag": "unit-vector-unnormalized",
+          "label": "未单位化直接相加求角平分线",
+          "cause": "直接把 $\\overrightarrow{AB} + \\overrightarrow{AC}$ 当成角平分线方向，实际它指向 $BC$ 中点。"
+        },
+        {
+          "tag": "norm-square-cross-term-missed",
+          "label": "求模平方漏写交叉项",
+          "cause": "把 $|\\vec{a} + \\vec{b}|^2$ 错算成 $|\\vec{a}|^2 + |\\vec{b}|^2$，遗漏 $2\\vec{a}\\cdot\\vec{b}$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/unit-vector-bisector.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-dot-perpendicular-angle",
+      "node": "plane-vector-dot-product-and-unit",
+      "title": "数量积判垂直与求夹角余弦模型",
+      "common_features": "已知两向量坐标或模与数量积，要求判断是否垂直、求垂直参数或求夹角 $\\theta$。",
+      "general_procedure": [
+        "计算数量积 $\\vec{a} \\cdot \\vec{b} = x_1 x_2 + y_1 y_2$，并核验两向量均非零。",
+        "若判断垂直，列 $\\vec{a} \\cdot \\vec{b} = 0$；若求夹角，算 $|\\vec{a}|, |\\vec{b}|$ 后代 $\\cos\\theta = \\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{a}||\\vec{b}|}$。",
+        "结合 $\\theta \\in [0, \\pi]$ 写出唯一夹角。"
+      ],
+      "applicability_conditions": "两个平面向量均为非零向量，已知坐标或模与数量积。",
+      "boundary_cases": "若题目要求夹角为“锐角”，除 $\\vec{a}\\cdot\\vec{b} > 0$ 外必须排除同向共线（$\\theta=0$）；同理“钝角”须排除反向共线（$\\theta=\\pi$）。",
+      "linked_question_ids": [
+        "vec-dot-q1-perp-and-angle",
+        "vec-dot-q2-norm-square"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "vector-projection-and-norm-square",
+      "node": "plane-vector-dot-product-and-unit",
+      "title": "平方展开求向量模长与投影模型",
+      "common_features": "已知 $|\\vec{a}|, |\\vec{b}|$ 与夹角（或数量积），求 $|\\vec{a} + k\\vec{b}|$ 或 $\\vec{a}$ 在 $\\vec{b}$ 上的投影。",
+      "general_procedure": [
+        "将所求模长先平方，利用 $|\\vec{w}|^2 = \\vec{w} \\cdot \\vec{w}$ 展开。",
+        "代入已知模平方与 $\\vec{a} \\cdot \\vec{b} = |\\vec{a}||\\vec{b}|\\cos\\theta$ 计算数值。",
+        "开算术平方根得到模长（求投影时用 $\\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{b}|}$）。"
+      ],
+      "applicability_conditions": "已知模长与数量积（或坐标），无需建立坐标系也可直接计算。",
+      "boundary_cases": "投影数量 $\\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{b}|}$ 可正可负可为零，不可随意加绝对值；开方后模长必须非负。",
+      "linked_question_ids": [
+        "vec-dot-q1-perp-and-angle",
+        "vec-dot-q2-norm-square"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "unit-vector-bisector-rhombus",
+      "node": "plane-vector-dot-product-and-unit",
+      "title": "单位向量菱形法表征内角平分线模型",
+      "common_features": "题干出现 $\\frac{\\overrightarrow{AB}}{|\\overrightarrow{AB}|} + \\frac{\\overrightarrow{AC}}{|\\overrightarrow{AC}|}$ 或要求用向量求出内角平分线方向。",
+      "general_procedure": [
+        "先确认 $\\overrightarrow{AB}, \\overrightarrow{AC}$ 非零且不反向共线。",
+        "分别除以各自模长得到等长单位向量 $\\vec{u}, \\vec{v}$。",
+        "以 $\\vec{u}, \\vec{v}$ 为邻边构成菱形，其对角线向量 $\\vec{u} + \\vec{v}$ 即沿 $\\angle BAC$ 的内角平分线。"
+      ],
+      "applicability_conditions": "$\\overrightarrow{AB}, \\overrightarrow{AC}$ 为不共线的非零向量。",
+      "boundary_cases": "零向量不能单位化；若两向量反向共线（$\\vec{u} + \\vec{v} = \\vec{0}$），和为零向量无法指示方向；若未除以模长直接相加，得到的是中线方向而非角平分线。",
+      "linked_question_ids": [
+        "vec-dot-q2-norm-square",
+        "vec-dot-q3-unit-bisector"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-dot-q1-perp-and-angle",
+      "nodes": [
+        "plane-vector-dot-product-and-unit",
+        "plane-vector-coordinate-operations"
+      ],
+      "prompt_latex": "已知向量 $\\vec{a} = (3, 1)$，$\\vec{b} = (1, -3)$。先求 $\\vec{a} \\cdot \\vec{b}$ 并判断两向量是否垂直；再求 $\\vec{a}$ 与 $\\vec{c} = (2, 1)$ 夹角的余弦值。",
+      "worked_solution_latex": "计算数量积：$\\vec{a} \\cdot \\vec{b} = 3 \\times 1 + 1 \\times (-3) = 0$。两向量均非零，故 $\\vec{a} \\perp \\vec{b}$。\n对于 $\\vec{a}$ 与 $\\vec{c}$：$\\vec{a} \\cdot \\vec{c} = 3 \\times 2 + 1 \\times 1 = 7$，$|\\vec{a}| = \\sqrt{10}$，$|\\vec{c}| = \\sqrt{5}$。\n因此 $\\cos\\theta = \\frac{7}{\\sqrt{10}\\sqrt{5}} = \\frac{7\\sqrt{2}}{10}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "acute-angle-collinear-not-excluded"
+      ],
+      "rubric": [
+        {
+          "id": "dot-perp",
+          "description": "算出 $\\vec{a}\\cdot\\vec{b}=0$ 并说明非零垂直。",
+          "evidence": "得出 $\\vec{a}\\cdot\\vec{b}=0$ 且 $\\vec{a}\\perp\\vec{b}$。",
+          "points": 2
+        },
+        {
+          "id": "cos-theta",
+          "description": "求出模长并算得夹角余弦。",
+          "evidence": "得出 $\\cos\\theta = \\frac{7\\sqrt{2}}{10}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-vector-bisector.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-dot-q2-norm-square",
+      "nodes": [
+        "plane-vector-dot-product-and-unit"
+      ],
+      "prompt_latex": "已知 $|\\vec{a}| = 2$，$|\\vec{b}| = 3$，且 $\\vec{a}$ 与 $\\vec{b}$ 的夹角为 $60^\\circ$。求 $\\vec{a} \\cdot \\vec{b}$ 以及 $|2\\vec{a} - \\vec{b}|$。",
+      "worked_solution_latex": "由定义得 $\\vec{a} \\cdot \\vec{b} = 2 \\times 3 \\times \\cos 60^\\circ = 3$。\n平方展开：$|2\\vec{a} - \\vec{b}|^2 = 4|\\vec{a}|^2 - 4\\vec{a}\\cdot\\vec{b} + |\\vec{b}|^2 = 4 \\times 4 - 4 \\times 3 + 9 = 13$。\n开方得 $|2\\vec{a} - \\vec{b}| = \\sqrt{13}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "norm-square-cross-term-missed"
+      ],
+      "rubric": [
+        {
+          "id": "dot-val",
+          "description": "利用数量积定义求得 $\\vec{a}\\cdot\\vec{b}=3$。",
+          "evidence": "得出 $\\vec{a}\\cdot\\vec{b} = 3$。",
+          "points": 2
+        },
+        {
+          "id": "norm-val",
+          "description": "展开模的平方并开方求得 $\\sqrt{13}$。",
+          "evidence": "算出 $|2\\vec{a}-\\vec{b}|^2 = 13$，故模为 $\\sqrt{13}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-vector-bisector.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "vec-dot-q3-unit-bisector",
+      "nodes": [
+        "plane-vector-dot-product-and-unit",
+        "angle-bisector-theorem"
+      ],
+      "prompt_latex": "在平面直角坐标系中，已知 $A(0, 0)$，$B(3, 0)$，$C(3, 4)$。求 $\\overrightarrow{AB}$ 与 $\\overrightarrow{AC}$ 各自的单位向量 $\\vec{u}, \\vec{v}$，并写出沿 $\\angle BAC$ 内角平分线方向的一个向量。",
+      "worked_solution_latex": "由坐标得 $\\overrightarrow{AB} = (3, 0)$，$|\\overrightarrow{AB}| = 3$，故 $\\vec{u} = (1, 0)$。\n$\\overrightarrow{AC} = (3, 4)$，$|\\overrightarrow{AC}| = 5$，故 $\\vec{v} = \\left(\\frac{3}{5}, \\frac{4}{5}\\right)$。\n因为 $|\\vec{u}| = |\\vec{v}| = 1$ 且不共线，菱形对角线 $\\vec{u} + \\vec{v} = \\left(\\frac{8}{5}, \\frac{4}{5}\\right)$ 沿内角平分线方向，化简同向向量可得 $(2, 1)$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "unit-vector-unnormalized"
+      ],
+      "rubric": [
+        {
+          "id": "unit-uv",
+          "description": "正确求出两个单位向量 $\\vec{u}$ 与 $\\vec{v}$。",
+          "evidence": "得出 $\\vec{u}=(1,0)$，$\\vec{v}=\\left(\\frac{3}{5}, \\frac{4}{5}\\right)$。",
+          "points": 2
+        },
+        {
+          "id": "bisector-dir",
+          "description": "相加得到角平分线方向向量。",
+          "evidence": "得出 $\\vec{u}+\\vec{v}=\\left(\\frac{8}{5}, \\frac{4}{5}\\right)$（或同向 $(2, 1)$）。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/unit-vector-bisector.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

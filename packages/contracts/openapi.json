@@ -341,6 +341,35 @@
         "title": "Edition",
         "type": "object"
       },
+      "ErrorCause": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Cause",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "tag": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "label",
+          "cause"
+        ],
+        "title": "ErrorCause",
+        "type": "object"
+      },
       "GradingBands": {
         "additionalProperties": false,
         "properties": {
@@ -596,6 +625,27 @@
         "title": "IncompleteTask",
         "type": "object"
       },
+      "LinkedQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "question_key": {
+            "pattern": "^[a-f0-9]{64}:[a-z0-9-]{1,64}$",
+            "title": "Question Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question_key"
+        ],
+        "title": "LinkedQuestion",
+        "type": "object"
+      },
       "LinkedStudentDto": {
         "properties": {
           "consent": {
@@ -656,6 +706,14 @@
             "title": "Assets",
             "type": "array"
           },
+          "error_causes": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorCause"
+            },
+            "maxItems": 16,
+            "title": "Error Causes",
+            "type": "array"
+          },
           "kind": {
             "const": "node_lesson",
             "title": "Kind",
@@ -666,6 +724,16 @@
             "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Prerequisites",
+            "type": "array"
           },
           "text": {
             "maxLength": 4000,
@@ -729,13 +797,17 @@
               "discriminator": {
                 "mapping": {
                   "node_lesson": "#/components/schemas/NodeLesson",
-                  "question": "#/components/schemas/Question"
+                  "question": "#/components/schemas/Question",
+                  "solution_model": "#/components/schemas/SolutionModel"
                 },
                 "propertyName": "kind"
               },
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/NodeLesson"
+                },
+                {
+                  "$ref": "#/components/schemas/SolutionModel"
                 },
                 {
                   "$ref": "#/components/schemas/Question"
@@ -835,6 +907,95 @@
           "source"
         ],
         "title": "PreviewBody",
+        "type": "object"
+      },
+      "PublishedSolutionModel": {
+        "additionalProperties": false,
+        "properties": {
+          "applicability_conditions": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Applicability Conditions",
+            "type": "string"
+          },
+          "boundary_cases": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Boundary Cases",
+            "type": "string"
+          },
+          "common_features": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Common Features",
+            "type": "string"
+          },
+          "general_procedure": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "General Procedure",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "solution_model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_question_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Question Ids",
+            "type": "array"
+          },
+          "linked_questions": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedQuestion"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Questions",
+            "type": "array"
+          },
+          "node": {
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+            "title": "Node",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "node",
+          "title",
+          "common_features",
+          "general_procedure",
+          "applicability_conditions",
+          "boundary_cases",
+          "linked_question_ids",
+          "linked_questions"
+        ],
+        "title": "PublishedSolutionModel",
         "type": "object"
       },
       "Question": {
@@ -1120,6 +1281,85 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "SolutionModel": {
+        "additionalProperties": false,
+        "properties": {
+          "applicability_conditions": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Applicability Conditions",
+            "type": "string"
+          },
+          "boundary_cases": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Boundary Cases",
+            "type": "string"
+          },
+          "common_features": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Common Features",
+            "type": "string"
+          },
+          "general_procedure": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "General Procedure",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "solution_model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_question_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Question Ids",
+            "type": "array"
+          },
+          "node": {
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+            "title": "Node",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "node",
+          "title",
+          "common_features",
+          "general_procedure",
+          "applicability_conditions",
+          "boundary_cases",
+          "linked_question_ids"
+        ],
+        "title": "SolutionModel",
+        "type": "object"
       },
       "Status": {
         "enum": [
@@ -1588,6 +1828,76 @@
           }
         ],
         "summary": "Lesson",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/models/{node}/{model_id}/{version}": {
+      "get": {
+        "operationId": "solution_model_content_models__node___model_id___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+              "title": "Node",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedSolutionModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Solution Model",
         "tags": [
           "content"
         ]

@@ -26,6 +26,10 @@ def test_math_fallback_styles_keep_source_and_warning_inline() -> None:
     assert re.search(r"\.math-warning\s*>\s*small\s*\{[^}]*\bdisplay:\s*inline\s*;", css)
 
 
+def test_preview_renders_solution_model_prerequisites_and_error_causes() -> None:
+    _check_preview("solutionModel")
+
+
 def test_docx_validation_reports_localized_or_original_detail() -> None:
     _check_preview("validation")
 

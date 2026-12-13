@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" role="img" aria-label="频率分布直方图">
+  <style>
+    .bg { fill: #FAF9F6; }
+    .grid { stroke: #E5E1D8; stroke-width: 1; }
+    .axis { stroke: #475569; stroke-width: 1.5; }
+    .ink { stroke: #1E293B; stroke-width: 2; fill: none; }
+    .teal { stroke: #0F766E; stroke-width: 2; fill: none; }
+    .bar { fill: rgba(15, 118, 110, 0.22); stroke: #0F766E; stroke-width: 2; }
+    .bar-hi { fill: rgba(180, 83, 9, 0.22); stroke: #B45309; stroke-width: 2; }
+    .label { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; fill: #1E293B; }
+    .muted { font-family: system-ui, -apple-system, sans-serif; font-size: 11px; fill: #64748B; }
+  </style>
+  <rect class="bg" width="420" height="260" rx="10"/>
+  <line class="grid" x1="56" y1="170" x2="364" y2="170"/>
+  <line class="grid" x1="56" y1="110" x2="364" y2="110"/>
+  <line class="grid" x1="56" y1="50" x2="364" y2="50"/>
+  <line class="axis" x1="56" y1="210" x2="386" y2="210"/>
+  <line class="axis" x1="56" y1="210" x2="56" y2="26"/>
+  <rect class="bar" x="80" y="170" width="65" height="40"/>
+  <rect class="bar" x="145" y="110" width="65" height="100"/>
+  <rect class="bar-hi" x="210" y="50" width="65" height="160"/>
+  <rect class="bar" x="275" y="110" width="65" height="100"/>
+  <text class="muted" x="14" y="24">频率/组距</text>
+  <text class="muted" x="50" y="174" text-anchor="end">0.010</text>
+  <text class="muted" x="50" y="114" text-anchor="end">0.025</text>
+  <text class="muted" x="50" y="54" text-anchor="end">0.040</text>
+  <text class="muted" x="80" y="228" text-anchor="middle">60</text>
+  <text class="muted" x="145" y="228" text-anchor="middle">70</text>
+  <text class="muted" x="210" y="228" text-anchor="middle">80</text>
+  <text class="muted" x="275" y="228" text-anchor="middle">90</text>
+  <text class="muted" x="340" y="228" text-anchor="middle">100</text>
+  <text class="label" x="112.5" y="162" text-anchor="middle">0.10</text>
+  <text class="label" x="177.5" y="102" text-anchor="middle">0.25</text>
+  <text class="label" x="242.5" y="42" text-anchor="middle">0.40</text>
+  <text class="label" x="307.5" y="102" text-anchor="middle">0.25</text>
+  <text class="muted" x="210" y="248" text-anchor="middle">小矩形面积 = 组距 × (频率/组距) = 频率，面积之和为 1</text>
+</svg>
