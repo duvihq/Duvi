@@ -28,6 +28,15 @@ void main() {
     expect(day().completed, isNot(contains(StudyTask.practice)));
   });
 
+  test('an off-plan retest still consumes the daily allowance', () {
+    actions.adjust(15);
+    expect(day().cost(StudyTask.practice), 0);
+    actions.grade(20, 20);
+    expect(day().spent, 15);
+    expect(day().plan, isEmpty);
+    expect(day().week[1], isNotEmpty);
+  });
+
   test('retest gets the next slot before unrelated review or preview', () {
     actions.record(Paper(PaperSource.homework, examples()));
     actions.adjust(30);

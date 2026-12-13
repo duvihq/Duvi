@@ -72,7 +72,7 @@ class StudyController extends Notifier<StudyDay> {
     }
     state = state.change(
       score: () => score,
-      used: state.spent + state.cost(StudyTask.practice),
+      used: state.spent + StudyTask.practice.minutes,
       deferred: skipped,
       needsRepair: state.repair || score < 80,
       done: done,
