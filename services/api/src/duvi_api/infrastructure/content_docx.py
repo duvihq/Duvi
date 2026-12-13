@@ -10,7 +10,7 @@ from duvi_api.domain.content_review import ContentError
 MAX_DOCX_BYTES = 2_000_000
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _QUESTION = re.compile(r"^(\d{1,2})[.\uff0e]\s*(.*)")
-_ANSWER = re.compile(r"^【(\d{1,2})\s*题")
+_ANSWER = re.compile(r"^【(\d{1,2})\s*题[^】]*】\s*(.*)")
 _SCORING = re.compile(r"^(\d{1,2})\s*题[\uff08(](\d+)\s*分")
 _POINTS = re.compile(r"^(?:约\s*)?(\d+)\s*分$")
 _SECTION = re.compile(r"^[一二三四五六七八九十]+、")
@@ -165,6 +165,7 @@ class WordPaperAdapter:
                 )
             ],
             _ANSWER,
+            keep_marker=True,
         )
         scoring_lines = _flatten(lines[scoring_at + 1 :])
         scoring = _group(scoring_lines, _SCORING)
@@ -188,7 +189,7 @@ class WordPaperAdapter:
                 answer, row = objective[number]
                 criteria = (row,)
             else:
-                answer = "\n".join(worked[number])
+                answer = "\n".join(filter(None, worked[number]))
                 criteria = _criteria(scoring[number], totals[number])
             if not any(prompt) or not answer:
                 raise ContentError("A DOCX question or reference answer is empty.")

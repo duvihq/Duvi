@@ -82,6 +82,12 @@ def test_blank_answer_cell_cannot_consume_following_table() -> None:
         WordPaperAdapter().parse(_docx(_ORIGINAL, answer_table=table))
 
 
+def test_worked_answer_preserves_text_after_its_heading() -> None:
+    lines = (*_ORIGINAL[:13], _ORIGINAL[13] + " Subtract seven: 4x = 24.", *_ORIGINAL[15:])
+    written = WordPaperAdapter().parse(_docx(lines)).questions[1]
+    assert written.answer == "Subtract seven: 4x = 24.\nDivide by four: x = 6."
+
+
 def _client(app: FastAPI) -> Client:
     return TestClient(app)
 
