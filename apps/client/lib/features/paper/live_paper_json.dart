@@ -74,7 +74,14 @@ AttemptDiagnosis parseAttemptDiagnosis(Object? raw) {
       'Diagnosis returned more than 3 causes',
     );
   }
+  if (!available && causes.isNotEmpty) {
+    throw const PaperProtocolException(
+      'invalid_response',
+      'Unavailable diagnosis cannot contain causes',
+    );
+  }
   return AttemptDiagnosis(
+    traceId: _nonEmpty(map['trace_id'], 'trace_id'),
     available: available,
     causes: causes,
     depth: _depth(map['depth']),

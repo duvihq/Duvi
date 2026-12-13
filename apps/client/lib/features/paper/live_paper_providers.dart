@@ -154,7 +154,8 @@ Future<SingleDiagnosisOutcome> diagnoseCandidateAttempt({
   final nodeIds = inferCandidateNodeIds(candidate);
   try {
     final diagnosis = await port.diagnoseAttempt(
-      itemId: '$paperId:${candidate.candidateId}',
+      paperId: paperId,
+      candidateId: candidate.candidateId,
       questionLatex: questionLatex,
       studentStepLatex: stepLatex,
       teacherMark: candidate.teacherMark,

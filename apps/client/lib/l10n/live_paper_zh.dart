@@ -95,6 +95,7 @@ abstract final class LivePaperZh {
   static String diagnosingProgress(int done, int total) =>
       '正在逐题诊断（$done / $total）…';
 
+  static String diagnosisTrace(String traceId) => '诊断追踪号：$traceId';
   static String traceIdLabel(String traceId) => '识别追踪号：$traceId';
 
   static String consentVersionLabel(String version) => '当前协议版本：v$version';
