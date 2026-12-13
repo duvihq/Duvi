@@ -21,6 +21,7 @@ class Desk extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
     final compact = usesBottomBar(context);
+    final schoolInMain = !compact && !day.hasPlanEvidence;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
@@ -144,6 +145,7 @@ class Desk extends ConsumerWidget {
                 PlanCard(day, compact: true)
               else if (!day.awaitingQuizRecall)
                 Panel(
+                  padding: 16,
                   child: Tile(
                     'clipboard-check',
                     Zh.restart,
@@ -152,6 +154,7 @@ class Desk extends ConsumerWidget {
                     tint: const Color(0xffefedff),
                   ),
                 ),
+              if (schoolInMain) ...[gap24, _SchoolLinks(day)],
             ],
           ),
           side: Column(
@@ -161,28 +164,7 @@ class Desk extends ConsumerWidget {
                 _Review(day),
                 gap24,
               ],
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SectionHeading(Zh.school),
-                    gap8,
-                    Tile(
-                      'book-marked',
-                      Zh.chapter(day.school),
-                      day.school.next == null ? Zh.finalChapter : Zh.sync,
-                      () => context.push('/school'),
-                    ),
-                    const Divider(height: 1),
-                    Tile(
-                      'notebook-pen',
-                      PaperZh.reference,
-                      PaperZh.doc,
-                      () => context.push('/reference'),
-                    ),
-                  ],
-                ),
-              ),
+              if (!schoolInMain) _SchoolLinks(day),
             ],
           ),
         ),
@@ -250,6 +232,55 @@ class Desk extends ConsumerWidget {
       );
 }
 
+class _SchoolLinks extends StatelessWidget {
+  const _SchoolLinks(this.day);
+  final StudyDay day;
+  @override
+  Widget build(BuildContext context) {
+    final chapter = Tile(
+      'book-marked',
+      Zh.chapter(day.school),
+      day.school.next == null ? Zh.finalChapter : Zh.sync,
+      () => context.push('/school'),
+    );
+    final reference = Tile(
+      'notebook-pen',
+      PaperZh.reference,
+      PaperZh.doc,
+      () => context.push('/reference'),
+    );
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(Zh.school),
+          gap8,
+          LayoutBuilder(
+            builder: (context, box) {
+              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(560)) {
+                return Column(
+                  children: [chapter, const Divider(height: 1), reference],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(flex: 6, child: chapter),
+                  const SizedBox(
+                    width: 24,
+                    height: 48,
+                    child: VerticalDivider(),
+                  ),
+                  Expanded(flex: 5, child: reference),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class Welcome extends StatelessWidget {
   const Welcome({super.key});
   @override
@@ -259,7 +290,7 @@ class Welcome extends StatelessWidget {
           box.maxWidth > 485 && MediaQuery.textScalerOf(context).scale(16) < 21;
       final art = Image.asset(
         'assets/brand/desk.png',
-        width: wide ? box.maxWidth * .45 : 104,
+        width: wide ? box.maxWidth * .45 : 88,
         excludeFromSemantics: true,
       );
       return Container(
@@ -360,7 +391,9 @@ class _Review extends StatelessWidget {
                     ? Zh.matched
                     : reviewed
                     ? Zh.done
-                    : '1',
+                    : day.hasPlanEvidence
+                    ? '1'
+                    : Zh.example,
                 color: scanned || reviewed ? mint : sun,
               ),
             ],
