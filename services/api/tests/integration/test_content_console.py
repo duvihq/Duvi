@@ -9,7 +9,9 @@ from httpx import Client, Response
 
 from duvi_api.domain.content_reuse import LearnerCopy, LearnerTextCache
 from duvi_api.domain.content_review import Actor, Role
+from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.content_store import ContentStore
+from duvi_api.interfaces.http.app import create_app
 from duvi_api.interfaces.http.content_app import (
     create_console_app,
     create_content_router,
@@ -19,8 +21,8 @@ from duvi_api.interfaces.http.content_policies import BudgetEditors
 from duvi_api.interfaces.http.content_sample import SAMPLE
 
 
-def actor(role: str) -> dict[str, str]:
-    return {"X-Demo-Actor": role}
+def bearer(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
 
 
 def _client(app: FastAPI) -> Client:
@@ -31,12 +33,63 @@ DETAIL = "/content/packages/linear-equations/1"
 DECISIONS = DETAIL + "/decisions"
 
 
-def test_review_lifecycle_and_published_reuse(tmp_path: Path) -> None:
+def test_content_requires_trusted_identity_and_serves_chinese_catalog(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
+    settings = Settings(
+        duvi_content_db=tmp_path / "trusted.sqlite", duvi_content_credentials_file=credentials
+    )
+    with _client(create_app(settings)) as client:
+        assert (
+            client.get("/content/packages", headers={"X-Demo-Actor": "operator"}).status_code == 401
+        )
+        denied = client.get("/content/identity", headers=bearer("invalid"))
+        assert denied.status_code == 401
+        assert denied.headers["www-authenticate"] == "Bearer"
+        student = {**bearer(tokens["student"]), "X-Demo-Actor": "curriculum"}
+        assert client.get("/content/identity", headers=student).json() == {
+            "id": "student",
+            "role": "student",
+        }
+        assert client.get("/content/packages", headers=student).status_code == 403
+        response = client.get("/content/identity", headers=bearer(tokens["operator"]))
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["role"] == "operator"
+        shell = client.get("/curriculum/")
+        assert 'lang="zh-CN"' in shell.text
+        assert "form-action 'none'" in shell.headers["content-security-policy"]
+        assert 'id="actor"' not in shell.text
+        catalog = client.get("/curriculum/zh-CN.json").json()
+        assert catalog["signInTitle"] == "登录课程工作台"
+        assert catalog["importTitle"] == "导入内容包"
+        assert catalog["queue"] == "审核队列"
+    with _client(create_console_app(tmp_path / "closed.sqlite")) as standalone:
+        assert (
+            standalone.get("/content/identity", headers=bearer(tokens["operator"])).status_code
+            == 401
+        )
+    credentials.write_text("{", encoding="utf-8")
+    with _client(create_console_app(tmp_path / "invalid.sqlite", credentials)) as standalone:
+        assert (
+            standalone.get("/content/identity", headers=bearer(tokens["operator"])).status_code
+            == 401
+        )
+
+
+def test_review_lifecycle_and_published_reuse(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
+
+    def actor(role: str) -> dict[str, str]:
+        return bearer(tokens[role])
+
     database = tmp_path / "content.sqlite"
     original = SAMPLE.model_dump(mode="json")
-    with _client(create_console_app(database)) as client:
+    with _client(create_console_app(database, credentials)) as client:
         assert client.get("/").status_code == 200
-        assert client.get("/console.js").status_code == 200
+        assert client.get("/curriculum/console.js").status_code == 200
         assert client.get("/content/packages").status_code == 401
         assert (
             client.post("/content/packages", json=original, headers=actor("student")).status_code
@@ -80,7 +133,7 @@ def test_review_lifecycle_and_published_reuse(tmp_path: Path) -> None:
         assert client.get(lesson, headers=actor("student")).status_code == 404
         published = decide("publish").json()
         assert published["status"] == "published"
-        assert published["reviewer_id"] == "demo-reviewer"
+        assert published["reviewer_id"] == "curriculum"
         assert datetime.fromisoformat(published["published_at"]).tzinfo is not None
         assert client.get(lesson, headers=actor("student")).json()["title"] == "Balance both sides"
         detail = client.get(DETAIL, headers=actor("curriculum")).json()
@@ -114,7 +167,7 @@ def test_review_lifecycle_and_published_reuse(tmp_path: Path) -> None:
             client.post("/content/reuse/check", json=probe, headers=actor("student")).status_code
             == 404
         )
-    with _client(create_console_app(database)) as reopened:
+    with _client(create_console_app(database, credentials)) as reopened:
         assert (
             reopened.get(DETAIL, headers=actor("operator")).json()["review"]["status"]
             == "deprecated"
@@ -138,8 +191,15 @@ def test_storage_rejects_bypassing_approval(tmp_path: Path) -> None:
             )
 
 
-def test_policy_matrix_and_strict_values(tmp_path: Path) -> None:
-    with _client(create_console_app(tmp_path / "content.sqlite")) as client:
+def test_policy_matrix_and_strict_values(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
+
+    def actor(role: str) -> dict[str, str]:
+        return bearer(tokens[role])
+
+    with _client(create_console_app(tmp_path / "content.sqlite", credentials)) as client:
         settings = "/content/policies"
         expected: dict[str, set[str]] = {
             "guardian": {"daily_study_time_budget"},
@@ -210,7 +270,10 @@ def test_configurable_budget_and_weekly_triage(tmp_path: Path) -> None:
         assert [row["sla"] for row in client.get(reports).json()["reports"]] == ["met", "pending"]
 
 
-def test_text_cache_expiry_and_preview(tmp_path: Path) -> None:
+def test_text_cache_expiry_and_preview(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
     now = datetime(2026, 8, 7, tzinfo=UTC)
     cache = LearnerTextCache()
     copy = LearnerCopy("Check the operation.", "x = 12", "trace-1")
@@ -218,9 +281,11 @@ def test_text_cache_expiry_and_preview(tmp_path: Path) -> None:
     assert cache.get("b", "question", now) is None
     assert cache.get("a", "question", now + timedelta(minutes=14)) == copy
     assert cache.get("a", "question", now + timedelta(minutes=15)) is None
-    with _client(create_console_app(tmp_path / "content.sqlite")) as client:
+    with _client(create_console_app(tmp_path / "content.sqlite", credentials)) as client:
         preview = client.post(
-            "/content/preview", json={"source": "  Solve 3x + 5 = 17.  "}, headers=actor("operator")
+            "/content/preview",
+            json={"source": "  Solve 3x + 5 = 17.  "},
+            headers=bearer(tokens["operator"]),
         )
         assert preview.json() == {
             "transcript": "Solve 3x + 5 = 17.",

@@ -1,13 +1,12 @@
 import json
-import os
-from collections.abc import AsyncGenerator, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import cache
 from hashlib import sha256
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -29,10 +28,12 @@ from duvi_api.domain.content_review import (
     Role,
     require_role,
 )
+from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.content_docx import WordPaperAdapter
 from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
 from duvi_api.infrastructure.content_store import ContentStore
 from duvi_api.interfaces.http.content_docx import preview_docx
+from duvi_api.interfaces.http.content_identity import ContentIdentity
 from duvi_api.interfaces.http.content_overview import OversightReport, record, triage, weekly
 from duvi_api.interfaces.http.content_package import Line, Package, Prose, Question, Slug, Version
 from duvi_api.interfaces.http.content_policies import (
@@ -65,19 +66,8 @@ class ReuseProbe(StrictBody):
     wrong_answer: Line
 
 
-def _demo_actor(x_demo_actor: Annotated[str, Header()] = "") -> Actor:
-    actors = {
-        "operator": Actor("demo-operator", Role.OPERATOR),
-        "curriculum": Actor("demo-reviewer", Role.CURRICULUM),
-        "guardian": Actor("demo-guardian", Role.GUARDIAN),
-        "student": Actor("demo-student-a", Role.STUDENT),
-        "student-b": Actor("demo-student-b", Role.STUDENT),
-        "support": Actor("demo-support", Role.SUPPORT),
-    }
-    actor = actors.get(x_demo_actor)
-    if actor is None:
-        raise HTTPException(401, "Choose a local demo identity.")
-    return actor
+def _no_store(response: Response) -> None:
+    response.headers["Cache-Control"] = "no-store"
 
 
 def _error_response(_: Request, error: Exception) -> JSONResponse:
@@ -88,7 +78,9 @@ def _error_response(_: Request, error: Exception) -> JSONResponse:
         code = 404
     elif isinstance(error, Conflict):
         code = 409
-    return JSONResponse({"detail": str(error)}, status_code=code)
+    return JSONResponse(
+        {"detail": str(error)}, status_code=code, headers={"Cache-Control": "no-store"}
+    )
 
 
 def install_content_errors(app: FastAPI) -> None:
@@ -105,11 +97,15 @@ def create_content_router(
     previewer: IntakePreview | None = None,
     document_importer: DocumentImporter | None = None,
 ) -> APIRouter:
-    router = APIRouter(prefix="/content", tags=["content"])
+    router = APIRouter(prefix="/content", tags=["content"], dependencies=[Depends(_no_store)])
     identity = Depends(actor_provider)
     intake = previewer or IntakePreview(PastedTextRecognition(), KeywordTagging())
     documents = document_importer or WordPaperAdapter()
     text_cache = LearnerTextCache()
+
+    @router.get("/identity")
+    def current_identity(actor: Actor = identity) -> Actor:
+        return actor
 
     @router.get("/sample")
     def sample(actor: Actor = identity) -> Package:
@@ -231,9 +227,12 @@ def create_content_router(
         return triage(get_store(), report_id, clock())
 
     @router.get("/lessons/{node}/{version}")
-    def lesson(node: Slug, version: Version, actor: Actor = identity) -> JSONResponse:
+    def lesson(node: Slug, version: Version, actor: Actor = identity) -> dict[str, object]:
         require_role(actor, {Role.STUDENT, *STAFF})
-        return JSONResponse(json.loads(get_store().published_payload(1, f"{node}:{version}")))
+        lesson_content: dict[str, object] = json.loads(
+            get_store().published_payload(1, f"{node}:{version}")
+        )
+        return lesson_content
 
     @router.get("/questions/{key}")
     def question_prompt(key: str, actor: Actor = identity) -> dict[str, object]:
@@ -272,40 +271,52 @@ def create_content_router(
     return router
 
 
-def create_console_app(database: Path) -> FastAPI:
-    @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
-        database.parent.mkdir(parents=True, exist_ok=True)
-        store = ContentStore(database)
-        instance.state.content_store = store
-        yield
-
-    instance = FastAPI(title="Duvi Content Console", lifespan=lifespan)
-    instance.add_middleware(
-        TrustedHostMiddleware,
-        allowed_hosts=["localhost", "127.0.0.1", "testserver"],
-    )
-
+def install_content(app: FastAPI, database: Path, credentials_file: Path | None) -> None:
+    @cache
     def get_store() -> ContentStore:
-        store: ContentStore = instance.state.content_store
-        return store
+        database.parent.mkdir(parents=True, exist_ok=True)
+        return ContentStore(database)
 
-    instance.include_router(create_content_router(get_store, _demo_actor))
-    install_content_errors(instance)
+    app.include_router(create_content_router(get_store, ContentIdentity(credentials_file)))
+    install_content_errors(app)
 
-    @instance.get("/", include_in_schema=False)
-    def index() -> FileResponse:
-        return FileResponse(CONSOLE / "index.html")
+    app.add_api_route("/curriculum/", _console_index, include_in_schema=False)
 
-    @instance.get("/console.css", include_in_schema=False)
+    @app.get("/curriculum/console.css", include_in_schema=False)
     def css() -> FileResponse:
         return FileResponse(CONSOLE / "console.css")
 
-    @instance.get("/console.js", include_in_schema=False)
+    @app.get("/curriculum/console.js", include_in_schema=False)
     def script() -> FileResponse:
         return FileResponse(CONSOLE / "console.js")
 
+    @app.get("/curriculum/zh-CN.json", include_in_schema=False)
+    def catalog() -> FileResponse:
+        return FileResponse(CONSOLE / "zh-CN.json")
+
+
+def _console_index() -> FileResponse:
+    return FileResponse(
+        CONSOLE / "index.html",
+        headers={
+            "Content-Security-Policy": (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+            ),
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+def create_console_app(database: Path, credentials_file: Path | None = None) -> FastAPI:
+    instance = FastAPI(title="Duvi Content Console")
+    instance.add_middleware(
+        TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+    )
+    install_content(instance, database, credentials_file)
+    instance.add_api_route("/", _console_index, include_in_schema=False)
     return instance
 
 
-app = create_console_app(Path(os.environ.get("DUVI_CONTENT_DB", ".local/content-console.sqlite3")))
+_settings = Settings()
+app = create_console_app(_settings.duvi_content_db, _settings.duvi_content_credentials_file)

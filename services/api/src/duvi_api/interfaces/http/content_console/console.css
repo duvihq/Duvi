@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 :root {
   --ink: #101d45; --muted: #506082; --paper: #f6f8ff; --line: #dce3f1;
   --black: #090a0d; --mint: #d1faec; --white: #fff;

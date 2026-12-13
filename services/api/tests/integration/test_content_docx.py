@@ -57,11 +57,14 @@ def _client(app: FastAPI) -> Client:
     return TestClient(app)
 
 
-def test_docx_transcription_follows_json_review_path(tmp_path: Path) -> None:
+def test_docx_transcription_follows_json_review_path(
+    tmp_path: Path, content_credentials: tuple[Path, dict[str, str]]
+) -> None:
+    credentials, tokens = content_credentials
     media_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    operator = {"X-Demo-Actor": "operator"}
-    reviewer = {"X-Demo-Actor": "curriculum"}
-    with _client(create_console_app(tmp_path / "docx.sqlite")) as client:
+    operator = {"Authorization": "Bearer " + tokens["operator"]}
+    reviewer = {"Authorization": "Bearer " + tokens["curriculum"]}
+    with _client(create_console_app(tmp_path / "docx.sqlite", credentials)) as client:
         path = "/content/documents/original-practice/1/preview"
         headers = {**operator, "content-type": media_type}
         assert client.post(path, content=b"not a document", headers=headers).status_code == 422
@@ -77,7 +80,7 @@ def test_docx_transcription_follows_json_review_path(tmp_path: Path) -> None:
                 content=_docx(_ORIGINAL),
                 headers={
                     **headers,
-                    "X-Demo-Actor": "student",
+                    "Authorization": "Bearer " + tokens["student"],
                 },
             ).status_code
             == 403

@@ -1,20 +1,38 @@
 # Duvi Curriculum Console
 
-Run from `services/api` after `uv sync --dev`:
+Run from `services/api` after `uv sync --dev`. Provision a high-entropy
+token per actor with a password manager and give it to that actor privately.
+Create a git-ignored `.local/content-credentials.json` with mode 0600.
+It holds only token digests, not plaintext tokens. Each entry has
+`actor_id`, `role` (`operator`, `curriculum`, `support`, `student` or
+`guardian`), and the lowercase SHA-256 hex string `token_sha256`. To obtain
+the digest without putting the token in shell history:
 
 ```sh
-DUVI_CONTENT_DB=.local/content.sqlite3 uv run uvicorn duvi_api.interfaces.http.content_app:app --host 127.0.0.1 --port 8091
+uv run python -c 'from getpass import getpass; from hashlib import sha256; print(sha256(getpass("Token: ").encode()).hexdigest())'
 ```
 
-Open <http://127.0.0.1:8091>. Start as Content operator, load the original
-sample, import it, and submit it for review. Switch to Curriculum reviewer and
-approve it, then publish it. The Content reuse screen compares two demo
-learners against the published keys. Role policies shows the permissions for
-the selected identity. The Weekly oversight screen accepts trace-linked
+```sh
+DUVI_CONTENT_CREDENTIALS_FILE=.local/content-credentials.json \
+  uv run uvicorn duvi_api.interfaces.http.app:app --host 127.0.0.1 --port 8091
+```
+
+Open <http://127.0.0.1:8091/curriculum/> for the Simplified Chinese console.
+The standalone `duvi_api.interfaces.http.content_app:app` entry also serves
+the console at `/`. Log in with an authorized Content operator token, load the
+original sample, import it, and submit it for review. Sign out and log in
+with an authorized Curriculum reviewer token to approve and publish.
+With an authorized student token, the Content reuse screen checks the same
+published keys twice. Role policies shows permissions for the authenticated
+identity. Weekly oversight accepts trace-linked
 disagreements and overrides as a student; Support can mark reports triaged.
 
-The console stores demo data in a local SQLite file. The role picker is
-**not authentication**. Bind to loopback and do not use real student data.
+The console keeps the access token only in page memory until sign-out or
+reload. The API requires `Authorization: Bearer <token>`; the server derives
+the role from the credentials file. Unconfigured, malformed or incorrect
+credentials fail closed. Delete a digest to revoke that token. The console
+stores content data in local SQLite; bind to loopback and do not use real
+student data. Use TLS and a managed identity provider for a shared deployment.
 Pasted text stands in for OCR, keyword tagging is deterministic, and the
 sample rubric is illustrative. The sample's figure is a logical reference,
 not a hosted asset. The reuse comparison only does lookups: it reports a miss
@@ -33,10 +51,12 @@ Knowledge Nodes and validation records before reimporting as a new edition.
 
 ## Integration and decisions
 
-- Include `create_content_router(get_store, actor_provider)` and call
-  `install_content_errors(app)` from the host FastAPI app. Pass a trusted
-  authenticated dependency that supplies the actor ID and role, not the local
-  demo header. Configure `BudgetEditors` at the organization boundary.
+- The main FastAPI app already exposes the content router and console. For
+  an alternate host with managed identity, use
+  `create_content_router(get_store, actor_provider)` and
+  `install_content_errors(app)`. The provider must verify identity and derive
+  the actor ID and role server-side. Configure `BudgetEditors` at the
+  organization boundary.
 - `POST /content/packages` is the one versioned JSON import path in all local
   environments. Import identical bytes after schema normalization to retry
   safely; changed content requires a new version. Reviews apply to an
