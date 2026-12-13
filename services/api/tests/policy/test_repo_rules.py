@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from duvi_api.interfaces.http.app import create_app
+from duvi_api.interfaces.http.persistence_schemas import persistence_json_schema
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 API_SRC = REPO_ROOT / "services" / "api" / "src" / "duvi_api"
@@ -171,6 +172,11 @@ def test_openapi_contract_matches_live_app() -> None:
     committed = json.loads(contract_path.read_text(encoding="utf-8"))
     live = create_app().openapi()
     assert committed == live, "packages/contracts/openapi.json is out of date; re-run export script"
+
+
+def test_persistence_contract_matches_dto_schemas() -> None:
+    path = REPO_ROOT / "packages" / "contracts" / "persistence.schema.json"
+    assert json.loads(path.read_text(encoding="utf-8")) == persistence_json_schema()
 
 
 def test_github_workflows_enforce_security_and_timeout_invariants() -> None:

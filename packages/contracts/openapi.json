@@ -302,7 +302,8 @@
             "type": "string"
           },
           "node": {
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
           },
@@ -509,7 +510,8 @@
           },
           "nodes": {
             "items": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "type": "string"
             },
             "maxItems": 12,
@@ -602,7 +604,8 @@
         "additionalProperties": false,
         "properties": {
           "node": {
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
           },
@@ -694,6 +697,57 @@
           "decision"
         ],
         "title": "ReviewAction",
+        "type": "object"
+      },
+      "ReviewSummary": {
+        "properties": {
+          "digest": {
+            "title": "Digest",
+            "type": "string"
+          },
+          "edition": {
+            "$ref": "#/components/schemas/Edition"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "reviewer_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "edition",
+          "digest",
+          "status",
+          "title"
+        ],
+        "title": "ReviewSummary",
         "type": "object"
       },
       "Role": {
@@ -1041,7 +1095,8 @@
             "name": "node",
             "required": true,
             "schema": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "title": "Node",
               "type": "string"
             }
@@ -1236,7 +1291,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Review"
+                    "$ref": "#/components/schemas/ReviewSummary"
                   },
                   "title": "Response Reviews Content Packages Get",
                   "type": "array"

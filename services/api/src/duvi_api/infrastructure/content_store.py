@@ -128,11 +128,15 @@ class ContentStore:
                 )
             return _review(row)
 
-    def list_reviews(self) -> list[Review]:
+    def list_reviews(self) -> list[tuple[Review, str]]:
         with self.connection() as db:
             return [
-                _review(row)
-                for row in db.execute("SELECT * FROM editions ORDER BY package, version DESC")
+                (_review(row), row["title"])
+                for row in db.execute(
+                    "SELECT package, version, digest, status, reviewer, published, "
+                    "json_extract(payload, '$.title') AS title "
+                    "FROM editions ORDER BY package, version DESC"
+                )
             ]
 
     def detail(self, edition: Edition) -> tuple[Review, str, list[dict[str, str]]]:

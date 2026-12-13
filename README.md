@@ -26,8 +26,7 @@ targeted course recommendations, and edge-cached media delivery.
 │   └── api/                    # Python 3.13 + FastAPI hexagonal modular monolith (uv, ruff, pyright, pytest)
 ├── packages/
 │   └── contracts/              # Canonical OpenAPI contract exported from services/api
-├── knowledge/
-│   └── wiki/                   # Versioned LM Wiki concept cards linked by Knowledge Node IDs
+├── knowledge/                  # LM Wiki authoring and storage conventions
 ├── evals/                      # Golden evaluation set standards for prompts, rubrics, and RAG
 ├── infra/
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
@@ -71,7 +70,7 @@ uv sync --dev
 uv run uvicorn duvi_api.interfaces.http.app:app --reload
 ```
 
-Export the OpenAPI contract whenever HTTP schemas change:
+Export the shared contracts whenever HTTP or persistence DTO schemas change:
 
 ```bash
 cd services/api && uv run python ../../scripts/export_openapi.py
@@ -82,6 +81,9 @@ cd services/api && uv run python ../../scripts/export_openapi.py
 ```bash
 docker compose -f infra/docker-compose.yml up -d
 ```
+
+See [phase-one persistence contracts](docs/api-persistence.md) for migrations,
+local integration tests, and the contracts downstream learning blocks use.
 
 ### Flutter client (`apps/client`)
 
