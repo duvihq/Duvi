@@ -1,8 +1,86 @@
+import ipaddress
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# MinIO rejects any other region shape, and the region is part of the SigV4 scope.
+_STORAGE_REGION_PATTERN = re.compile(r"^((?!_)(?!-)[a-z_\d-]{1,63}(?<!-)(?<!_))$")
+_PUBLIC_STORAGE_ENDPOINT_MESSAGE = (
+    "STORAGE_PUBLIC_ENDPOINT must be an https URL with a reachable host, "
+    "no userinfo, and no path or query"
+)
+_PUBLIC_STORAGE_REQUIRES_STORAGE_MESSAGE = (
+    "STORAGE_PUBLIC_ENDPOINT requires STORAGE_ENDPOINT, STORAGE_BUCKET, "
+    "STORAGE_ACCESS_KEY_ID, and STORAGE_SECRET_ACCESS_KEY"
+)
+_STORAGE_TOGETHER_MESSAGE = (
+    "STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID, and "
+    "STORAGE_SECRET_ACCESS_KEY must be configured together"
+)
+_STORAGE_REGION_MESSAGE = "STORAGE_REGION must be a lowercase DNS-style region name"
+
+
+def require_storage_region(region: str) -> str:
+    if _STORAGE_REGION_PATTERN.fullmatch(region) is None:
+        raise ValueError(_STORAGE_REGION_MESSAGE)
+    return region
+
+
+def normalize_public_storage_endpoint(endpoint: str) -> str:
+    if len(endpoint) > 512:
+        raise ValueError(_PUBLIC_STORAGE_ENDPOINT_MESSAGE)
+    try:
+        parsed = urlsplit(endpoint)
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError(_PUBLIC_STORAGE_ENDPOINT_MESSAGE) from exc
+    hostname = parsed.hostname
+    if (
+        parsed.scheme != "https"
+        or hostname is None
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or parsed.path not in {"", "/"}
+        or _is_unusable_public_host(hostname)
+    ):
+        raise ValueError(_PUBLIC_STORAGE_ENDPOINT_MESSAGE)
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    if port not in {None, 443}:
+        return f"https://{host}:{port}"
+    return f"https://{host}"
+
+
+def public_storage_signing_host(endpoint: str) -> str:
+    parsed = urlsplit(normalize_public_storage_endpoint(endpoint))
+    hostname = parsed.hostname
+    if hostname is None:
+        raise ValueError(_PUBLIC_STORAGE_ENDPOINT_MESSAGE)
+    host = f"[{hostname}]" if ":" in hostname else hostname
+    if parsed.port not in {None, 443}:
+        return f"{host}:{parsed.port}"
+    return host
+
+
+def _is_unusable_public_host(hostname: str) -> bool:
+    lowered = hostname.lower().rstrip(".")
+    if lowered == "localhost" or lowered.endswith(".localhost"):
+        return True
+    try:
+        address = ipaddress.ip_address(lowered)
+    except ValueError:
+        return "." not in lowered
+    return (
+        address.is_loopback
+        or address.is_unspecified
+        or address.is_link_local
+        or address.is_multicast
+        or address.is_reserved
+    )
 
 
 class Settings(BaseSettings):
@@ -16,6 +94,8 @@ class Settings(BaseSettings):
     storage_access_key_id: SecretStr | None = Field(default=None)
     storage_secret_access_key: SecretStr | None = Field(default=None)
     storage_secure: bool = Field(default=True)
+    storage_public_endpoint: str | None = Field(default=None)
+    storage_region: str = Field(default="us-east-1")
     duvi_content_db: Path = Path(".local/content-console.sqlite3")
     duvi_content_credentials_file: Path | None = None
     database_url: SecretStr | None = None
@@ -67,6 +147,11 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_storage_configuration(self) -> "Settings":
+        require_storage_region(self.storage_region)
+        if self.storage_public_endpoint is not None:
+            self.storage_public_endpoint = normalize_public_storage_endpoint(
+                self.storage_public_endpoint
+            )
         values = (
             self.storage_endpoint,
             self.storage_bucket,
@@ -74,10 +159,9 @@ class Settings(BaseSettings):
             self.storage_secret_access_key,
         )
         if all(value is None for value in values):
+            if self.storage_public_endpoint is not None:
+                raise ValueError(_PUBLIC_STORAGE_REQUIRES_STORAGE_MESSAGE)
             return self
         if any(value is None for value in values):
-            raise ValueError(
-                "STORAGE_ENDPOINT, STORAGE_BUCKET, STORAGE_ACCESS_KEY_ID, and "
-                "STORAGE_SECRET_ACCESS_KEY must be configured together"
-            )
+            raise ValueError(_STORAGE_TOGETHER_MESSAGE)
         return self

@@ -83,6 +83,9 @@ formulas) that are read-heavy and latency-sensitive across devices:
 - **Narrow storage ports:** Services interact only with `AssetUploader` and
   `AssetUrlSigner` backed by S3-compatible object storage (local MinIO in
   development; Cloudflare R2 or cloud OSS/S3 + Edge CDN in production).
+- **Paper read host:** Uploads use the internal `STORAGE_ENDPOINT`. An
+  optional `STORAGE_PUBLIC_ENDPOINT` is the HTTPS host signed into paper
+  `read_url` values. See [api-persistence.md](api-persistence.md).
 - **Client-side cache boundary:** The Flutter client accesses course media
   through a local cache state machine (`RemoteOnly -> Downloading -> Ready ->
   Stale`) so offline/weak-network playback and prefetching remain isolated

@@ -34,8 +34,10 @@ export DATABASE_URL=postgresql://duvi:duvi_dev_only@127.0.0.1:5432/duvi
 uv run python -m duvi_api.infrastructure.migrations
 ```
 
-Use the Compose-only MinIO credentials with `MinioAssets` and
-`secure=False` on loopback. The migration command is safe to rerun and rejects
+Use the Compose-only MinIO credentials with `MinioAssets`. Compose MinIO
+speaks HTTP on loopback, so the API on that machine sets `STORAGE_SECURE=false`
+for `STORAGE_ENDPOINT`. Leave `STORAGE_PUBLIC_ENDPOINT` empty unless a phone
+or browser must open `read_url`. The migration command is safe to rerun and rejects
 edits to applied files. Add the next `NNNN_short_name.sql` to
 `services/api/src/duvi_api/infrastructure/sql/` (for example,
 `0003_capture.sql` after `0002_seed_concept_card.sql`). Each file must apply after
@@ -55,3 +57,42 @@ The tests create and remove an isolated database schema and private bucket.
 If port 5432 is in use, start Compose with `DUVI_POSTGRES_PORT=55432` and
 use the same port in the database URL. Regenerate both contract artifacts via
 `uv run python ../../scripts/export_openapi.py` from `services/api`.
+
+## Paper presigned reads
+
+Paper page bytes stay in a private bucket. The database stores only
+`(asset_key, version)`. `read_url` is a short-lived SigV4 GET from
+`MinioAssets.sign_read_url`. The signature covers the host, so the URL is
+signed for the host the client will request and is never rewritten afterward.
+
+`STORAGE_ENDPOINT` is the internal S3 API used for uploads, server-side reads,
+and deletes (`host:port`, with `STORAGE_SECURE`). Compose MinIO listens on
+`127.0.0.1:9000` without TLS, so the API process on that machine must set
+`STORAGE_SECURE=false`. That flag does not turn off certificate checks. When
+`STORAGE_PUBLIC_ENDPOINT` is unset, presigned URLs keep using this internal
+endpoint, including its existing region lookup.
+
+`STORAGE_PUBLIC_ENDPOINT` is optional. Set it when a phone or browser will
+open `read_url`. It must be an `https://` URL whose host that device can
+resolve: a DNS name, or a non-loopback address such as a LAN IP. Loopback
+names (`localhost`, `127.0.0.1`, `::1`) are rejected because a phone cannot
+reach the developer machine's loopback. A single-label Docker name such as
+`minio` is also rejected. The signing client always uses HTTPS and the
+default certificate check. It does not follow `STORAGE_SECURE`.
+
+`STORAGE_REGION` (default `us-east-1`) is fixed on that signing client so
+presign does not call the network to discover a bucket region. It is part of
+the signature, so it must match the MinIO server region (`MINIO_REGION` when
+set). It does not change the internal client.
+
+Terminate TLS at a reverse proxy when phones need HTTPS. The proxy must
+preserve the original `Host` header, which is the public endpoint host.
+Replacing `Host` with the internal MinIO host makes MinIO reject the
+signature. Forward to the private `STORAGE_ENDPOINT`. Do not enable anonymous
+or public download on the bucket; a GET without the signature must fail.
+Browser clients, including Flutter web, need bucket CORS that allows `GET`
+and `HEAD` from the web app origin. Native phone apps are not subject to
+CORS. A public bucket policy does not replace CORS or a valid signature.
+
+Do not log `read_url`, `X-Amz-Signature`, storage access keys, storage secret
+keys, or `Authorization` bearer tokens. The signature is a read credential.

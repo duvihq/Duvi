@@ -28,7 +28,7 @@ from duvi_api.domain.paper_capture import (
 from duvi_api.domain.paper_recognition_schema import PaperRecognizer
 from duvi_api.domain.ports import AssetUrlSigner
 from duvi_api.domain.student_identity import IdentityPolicy
-from duvi_api.infrastructure.asset_repository import MinioAssets
+from duvi_api.infrastructure.asset_repository import configured_minio_assets
 from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.in_memory import build_seed_stores
 from duvi_api.infrastructure.keycloak import KeycloakTokenVerifier
@@ -118,23 +118,10 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
 def _build_private_paper_storage(
     settings: Settings,
 ) -> tuple[PrivatePaperAssetStore, bool]:
-    if (
-        settings.storage_endpoint is not None
-        and settings.storage_bucket is not None
-        and settings.storage_access_key_id is not None
-        and settings.storage_secret_access_key is not None
-    ):
-        return (
-            MinioAssets(
-                settings.storage_endpoint,
-                settings.storage_bucket,
-                access_key=settings.storage_access_key_id.get_secret_value(),
-                secret_key=settings.storage_secret_access_key.get_secret_value(),
-                secure=settings.storage_secure,
-            ),
-            True,
-        )
-    return UnconfiguredPrivateAssetStore(), False
+    assets = configured_minio_assets(settings)
+    if assets is None:
+        return UnconfiguredPrivateAssetStore(), False
+    return assets, True
 
 
 def create_app(
