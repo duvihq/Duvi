@@ -1,0 +1,82 @@
+String speakMathZh(String source) => _MathSpeech(source).read();
+
+final class _MathSpeech {
+  _MathSpeech(String source)
+    : tokens = RegExp(r'\\[A-Za-z]+|\\.|[A-Za-z]+|\d+(?:\.\d+)?|\S')
+          .allMatches(source)
+          .map((match) => match[0]!)
+          .toList();
+
+  final List<String> tokens;
+  int position = 0;
+  String? get next => position < tokens.length ? tokens[position] : null;
+
+  String read([String? closing]) {
+    final words = <String>[];
+    while (next != null && next != closing) {
+      words.add(_atom());
+    }
+    if (next != null) position++;
+    return words.join();
+  }
+
+  String _argument() {
+    if (next == null || next == '}' || next == '|') return '';
+    return _atom();
+  }
+
+  String _fraction() {
+    final numerator = _argument();
+    final denominator = _argument();
+    return '$denominator分之$numerator';
+  }
+
+  String _magnitude() {
+    final value = read('|').trim();
+    return '$value${value.startsWith('向量 ') ? '的模' : '的绝对值'}';
+  }
+
+  String _atom() {
+    final token = tokens[position++];
+    return switch (token) {
+      '{' => read('}'),
+      '|' => _magnitude(),
+      r'\frac' => _fraction(),
+      r'\vec' || r'\overrightarrow' => '向量 ${_argument()} ',
+      r'\sqrt' => '根号 ${_argument()} ',
+      '^' => '的 ${_argument()} 次方',
+      '_' => '下标 ${_argument()} ',
+      r'\left' || r'\right' || r'\,' || r'\!' || '}' => '',
+      r'\quad' || r'\qquad' => '；',
+      _ =>
+        _symbols[token] ??
+            (token.startsWith(r'\') ? token.substring(1) : token),
+    };
+  }
+
+  static const _symbols = {
+    '=': '等于',
+    '≠': '不等于',
+    r'\ne': '不等于',
+    r'\neq': '不等于',
+    '⇒': '推出',
+    r'\Rightarrow': '推出',
+    r'\parallel': '平行于',
+    r'\angle': '角',
+    r'\triangle': '三角形',
+    '+': '加',
+    '-': '减',
+    '*': '乘',
+    r'\times': '乘',
+    '/': '除以',
+    r'\div': '除以',
+    ':': '比',
+    '<': '小于',
+    '>': '大于',
+    r'\le': '小于等于',
+    r'\ge': '大于等于',
+    r'\{': '左花括号',
+    r'\}': '右花括号',
+    ',': '，',
+  };
+}

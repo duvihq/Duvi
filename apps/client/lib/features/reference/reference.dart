@@ -64,7 +64,7 @@ class _ReferenceState extends State<Reference> {
       main: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(GuideZh.subtitle, style: heading),
+          const SectionHeading(GuideZh.subtitle),
           gap8,
           const Text(GuideZh.scope, style: caption),
           gap24,
@@ -92,7 +92,7 @@ class _ReferenceState extends State<Reference> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(GuideZh.total, style: strong),
+                  const SectionHeading(GuideZh.total, style: strong),
                   Text('$total / 150', style: title),
                   gap16,
                   for (final (n, p) in items.indexed)
@@ -120,7 +120,7 @@ class _ReferenceState extends State<Reference> {
                   gap16,
                   LinearProgressIndicator(value: scores.length / 19),
                   gap16,
-                  Text('${GuideZh.grade}  $total / 150', style: heading),
+                  SectionHeading('${GuideZh.grade}  $total / 150'),
                   if (scores.length != 19)
                     const Text(GuideZh.unanswered, style: caption),
                   gap16,

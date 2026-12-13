@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 
 import 'l10n/quiz_zh.dart';
@@ -57,7 +58,8 @@ class QuizScaffold extends StatelessWidget {
         leading: BackButton(
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
         ),
-        title: Text(title),
+        title: SectionHeading(title, style: null, level: 1),
+        excludeHeaderSemantics: true,
         backgroundColor: Colors.white,
         foregroundColor: quizInk,
         scrolledUnderElevation: 0,
@@ -142,12 +144,21 @@ class QuizSurface extends StatelessWidget {
 }
 
 class QuizHeading extends StatelessWidget {
-  const QuizHeading(this.text, {super.key, this.large = false});
+  const QuizHeading(
+    this.text, {
+    super.key,
+    this.large = false,
+    this.liveRegion = false,
+  });
   final String text;
   final bool large;
+  final bool liveRegion;
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     header: true,
+    headingLevel: 2,
+    liveRegion: liveRegion,
     child: StudyText(
       text,
       style: TextStyle(

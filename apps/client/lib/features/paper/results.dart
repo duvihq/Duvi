@@ -6,6 +6,7 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/plan.dart';
@@ -60,20 +61,15 @@ class Results extends ConsumerWidget {
             main: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  PaperZh.summary(paper.entries.length, wrong),
-                  style: heading,
-                ),
+                SectionHeading(PaperZh.summary(paper.entries.length, wrong)),
                 gap16,
                 for (final (i, e) in paper.indexed) ...[
                   Panel(
                     padding: 16,
-                    child: ExpansionTile(
+                    child: Accordion(
                       title: Text(PaperZh.question(i + 1), style: strong),
                       subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
-                      tilePadding: EdgeInsets.zero,
                       shape: const Border(),
-                      collapsedShape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
                       children: [_Finding(e, i)],

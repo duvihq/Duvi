@@ -11,6 +11,7 @@ const sun = Color(0xffffd345);
 const edge = Color(0xffe2e8f4);
 const teal = Color(0xff076d64);
 const violet = Color(0xff5747c6);
+const focusSide = BorderSide(width: 3, color: teal);
 const body = TextStyle(
   fontFamily: 'Duvi Sans',
   fontSize: 16,
@@ -83,9 +84,7 @@ ThemeData studioTheme() {
             textStyle: body.copyWith(fontWeight: FontWeight.w700),
           ).copyWith(
             side: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.focused)
-                  ? const BorderSide(width: 3, color: mint)
-                  : null,
+              (s) => s.contains(WidgetState.focused) ? focusSide : null,
             ),
           ),
     ),
@@ -185,6 +184,27 @@ class Label extends StatelessWidget {
   );
 }
 
+class SectionHeading extends StatelessWidget {
+  const SectionHeading(
+    this.text, {
+    super.key,
+    this.style = heading,
+    this.level = 2,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final int level;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    header: true,
+    headingLevel: level,
+    child: Text(text, style: style),
+  );
+}
+
 class Pair extends StatelessWidget {
   const Pair({super.key, required this.main, required this.side});
   final Widget main, side;
@@ -237,13 +257,17 @@ class Detail extends StatelessWidget {
     this.actions,
     this.bottom,
   });
-  final Widget? bottom;
   final String name;
   final Widget child;
   final List<Widget>? actions;
+  final Widget? bottom;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(name), actions: actions),
+    appBar: AppBar(
+      title: SectionHeading(name, style: null, level: 1),
+      excludeHeaderSemantics: true,
+      actions: actions,
+    ),
     bottomNavigationBar: bottom,
     body: SafeArea(child: child),
   );

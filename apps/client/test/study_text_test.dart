@@ -9,6 +9,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets('rendered equations speak as one labeled Chinese formula', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              Equation(LessonZh.formula.first),
+              const StudyText(
+                r'单位向量 $\vec{u} = \frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}$',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    for (final label in ['AB不等于AC推出D不等于M', '向量 u 等于向量 AB的模分之向量 AB']) {
+      final node = tester.getSemantics(find.bySemanticsLabel(label));
+      expect(node, matchesSemantics(label: label));
+      expect(node.hasChildren, isFalse);
+    }
+    expect(find.bySemanticsLabel(RegExp(r'[\uE000-\uF8FF]')), findsNothing);
+    semantics.dispose();
+  });
+
   testWidgets('top-level comma keeps a literal set separate from bare math', (
     tester,
   ) async {

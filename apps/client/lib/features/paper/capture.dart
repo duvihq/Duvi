@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/study_plan.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
@@ -111,7 +112,7 @@ class _CaptureState extends ConsumerState<Capture> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(PaperZh.choose, style: heading),
+                    const SectionHeading(PaperZh.choose),
                     gap8,
                     const Text(PaperZh.hint, style: caption),
                     gap16,
@@ -184,7 +185,7 @@ class _CaptureState extends ConsumerState<Capture> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(PaperZh.source, style: strong),
+                    const SectionHeading(PaperZh.source, style: strong),
                     gap8,
                     Wrap(
                       spacing: 8,
@@ -202,6 +203,15 @@ class _CaptureState extends ConsumerState<Capture> {
                     Text(PaperZh.transcribed(entries.length), style: caption),
                     if (entries.length > 1)
                       const Text(PaperZh.blank, style: caption),
+                    if (split) ...[
+                      gap16,
+                      const Text(PaperZh.review, style: strong),
+                      gap8,
+                      FilledButton(
+                        onPressed: submit,
+                        child: const Text(PaperZh.confirm),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -254,16 +264,6 @@ class _CaptureState extends ConsumerState<Capture> {
                   MediaQuery.sizeOf(context).width >= 840)
                 Photos(pages),
             ],
-            if (review && split) ...[
-              gap24,
-              const Text(PaperZh.review, style: strong),
-              gap8,
-              FilledButton(
-                onPressed: submit,
-                child: const Text(PaperZh.confirm),
-              ),
-              if (error != null) Text(error!),
-            ],
           ],
         ),
       ),
@@ -302,10 +302,8 @@ class _EditorState extends State<_Editor> {
   @override
   Widget build(BuildContext context) => Panel(
     padding: 16,
-    child: ExpansionTile(
-      tilePadding: EdgeInsets.zero,
+    child: Accordion(
       shape: const Border(),
-      collapsedShape: const Border(),
       initiallyExpanded: widget.index == 0,
       maintainState: true,
       title: Text(
