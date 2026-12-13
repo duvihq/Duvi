@@ -1,0 +1,311 @@
+import json
+import os
+from collections.abc import AsyncGenerator, Callable
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime
+from hashlib import sha256
+from pathlib import Path
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
+from pydantic import Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import ExceptionHandler
+
+from duvi_api.application.content_documents import DocumentImporter
+from duvi_api.application.content_import import ContentImporter
+from duvi_api.application.content_intake import IntakePreview
+from duvi_api.domain.content_reuse import LearnerCopy, LearnerTextCache
+from duvi_api.domain.content_review import (
+    Actor,
+    Conflict,
+    ContentError,
+    Decision,
+    Edition,
+    Forbidden,
+    Missing,
+    Review,
+    Role,
+    require_role,
+)
+from duvi_api.infrastructure.content_docx import WordPaperAdapter
+from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
+from duvi_api.infrastructure.content_store import ContentStore
+from duvi_api.interfaces.http.content_docx import preview_docx
+from duvi_api.interfaces.http.content_overview import OversightReport, record, triage, weekly
+from duvi_api.interfaces.http.content_package import Line, Package, Prose, Question, Slug, Version
+from duvi_api.interfaces.http.content_policies import (
+    DEFAULTS,
+    BudgetEditors,
+    Policy,
+    StrictBody,
+    authorize_edit,
+    policy_roles,
+)
+from duvi_api.interfaces.http.content_sample import SAMPLE
+
+STAFF = {Role.OPERATOR, Role.CURRICULUM, Role.SUPPORT}
+CONSOLE = Path(__file__).with_name("content_console")
+
+
+class ReviewAction(StrictBody):
+    decision: str
+    reason: str = ""
+
+
+class PreviewBody(StrictBody):
+    source: Prose
+
+
+class ReuseProbe(StrictBody):
+    node: Slug
+    version: Version
+    question_key: Annotated[str, Field(pattern=r"^[a-f0-9]{64}:[a-z0-9-]{1,64}$")]
+    wrong_answer: Line
+
+
+def _demo_actor(x_demo_actor: Annotated[str, Header()] = "") -> Actor:
+    actors = {
+        "operator": Actor("demo-operator", Role.OPERATOR),
+        "curriculum": Actor("demo-reviewer", Role.CURRICULUM),
+        "guardian": Actor("demo-guardian", Role.GUARDIAN),
+        "student": Actor("demo-student-a", Role.STUDENT),
+        "student-b": Actor("demo-student-b", Role.STUDENT),
+        "support": Actor("demo-support", Role.SUPPORT),
+    }
+    actor = actors.get(x_demo_actor)
+    if actor is None:
+        raise HTTPException(401, "Choose a local demo identity.")
+    return actor
+
+
+def _error_response(_: Request, error: Exception) -> JSONResponse:
+    code = 422
+    if isinstance(error, Forbidden):
+        code = 403
+    elif isinstance(error, Missing):
+        code = 404
+    elif isinstance(error, Conflict):
+        code = 409
+    return JSONResponse({"detail": str(error)}, status_code=code)
+
+
+def install_content_errors(app: FastAPI) -> None:
+    handler: ExceptionHandler = _error_response
+    app.add_exception_handler(ContentError, handler)
+
+
+def create_content_router(
+    get_store: Callable[[], ContentStore],
+    actor_provider: Callable[..., Actor],
+    *,
+    budget_editors: BudgetEditors = BudgetEditors.SHARED,
+    clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+    previewer: IntakePreview | None = None,
+    document_importer: DocumentImporter | None = None,
+) -> APIRouter:
+    router = APIRouter(prefix="/content", tags=["content"])
+    identity = Depends(actor_provider)
+    intake = previewer or IntakePreview(PastedTextRecognition(), KeywordTagging())
+    documents = document_importer or WordPaperAdapter()
+    text_cache = LearnerTextCache()
+
+    @router.get("/sample")
+    def sample(actor: Actor = identity) -> Package:
+        require_role(actor, STAFF)
+        return SAMPLE
+
+    @router.post("/preview")
+    def preview(body: PreviewBody, actor: Actor = identity) -> dict[str, object]:
+        require_role(actor, {Role.OPERATOR, Role.CURRICULUM})
+        transcript, tags = intake.preview(body.source)
+        return {"transcript": transcript, "suggested_tags": tags}
+
+    @router.post("/packages")
+    def import_package(package: Package, actor: Actor = identity) -> Review:
+        return ContentImporter(get_store()).import_package(
+            actor,
+            Edition(package.package, package.version),
+            package.model_dump_json(),
+            package.entries(),
+        )
+
+    @router.post("/documents/{package}/{version}/preview")
+    async def document_preview(
+        request: Request,
+        package: Slug,
+        version: Version,
+        actor: Actor = identity,
+    ) -> Package:
+        require_role(actor, {Role.OPERATOR, Role.CURRICULUM})
+        return await preview_docx(request, documents, package, version)
+
+    @router.get("/packages")
+    def reviews(actor: Actor = identity) -> list[Review]:
+        require_role(actor, STAFF)
+        return get_store().list_reviews()
+
+    @router.get("/packages/{package}/{version}")
+    def detail(package: Slug, version: Version, actor: Actor = identity) -> dict[str, object]:
+        require_role(actor, STAFF)
+        review, payload, history = get_store().detail(Edition(package, version))
+        manifest = Package.model_validate_json(payload)
+        return {
+            "review": review,
+            "manifest": manifest,
+            "history": history,
+            "reuse_keys": [{"tier": item.tier, "key": item.key} for item in manifest.entries()],
+        }
+
+    @router.post("/packages/{package}/{version}/decisions")
+    def decide(
+        package: Slug,
+        version: Version,
+        body: ReviewAction,
+        actor: Actor = identity,
+    ) -> Review:
+        try:
+            decision = Decision(body.decision)
+        except ValueError as error:
+            raise ContentError("Unknown review decision.") from error
+        if len(body.reason) > 500:
+            raise ContentError("Decision reason must be 500 characters or fewer.")
+        store = get_store()
+        edition = Edition(package, version)
+        if decision == Decision.APPROVE:
+            require_role(actor, {Role.CURRICULUM})
+            _, payload, _ = store.detail(edition)
+            if any(
+                isinstance(item, Question)
+                and (
+                    "unmapped" in item.nodes
+                    or item.validation_record == "docx-pending-verification"
+                )
+                for item in Package.model_validate_json(payload).artifacts
+            ):
+                raise ContentError(
+                    "Resolve node mappings and validation records in a new edition before approval."
+                )
+        return store.decide(edition, decision, actor, body.reason, clock())
+
+    @router.get("/policies")
+    def policies(actor: Actor = identity) -> list[dict[str, object]]:
+        with get_store().connection() as db:
+            values: dict[str, str] = dict(db.execute("SELECT key, payload FROM policy_values"))
+        return [
+            {
+                "setting": json.loads(values[policy.key])
+                if policy.key in values
+                else policy.model_dump(),
+                "editors": sorted(policy_roles(policy.key, budget_editors)),
+                "editable": actor.role in policy_roles(policy.key, budget_editors),
+            }
+            for policy in DEFAULTS
+        ]
+
+    @router.put("/policies")
+    def change_policy(policy: Policy, actor: Actor = identity) -> Policy:
+        authorize_edit(actor, policy, budget_editors)
+        with get_store().connection() as db:
+            db.execute(
+                "INSERT INTO policy_values VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET "
+                "payload = excluded.payload",
+                (policy.key, policy.model_dump_json()),
+            )
+        return policy
+
+    @router.get("/oversight")
+    def reports(actor: Actor = identity) -> dict[str, object]:
+        require_role(actor, STAFF)
+        return weekly(get_store(), clock())
+
+    @router.post("/oversight")
+    def submit_report(body: OversightReport, actor: Actor = identity) -> dict[str, int | str]:
+        require_role(actor, {Role.STUDENT} if body.kind == "override" else {Role.STUDENT, *STAFF})
+        return record(get_store(), actor, body, clock())
+
+    @router.post("/oversight/{report_id}/triage")
+    def triage_report(report_id: int, actor: Actor = identity) -> dict[str, str]:
+        require_role(actor, {Role.SUPPORT})
+        return triage(get_store(), report_id, clock())
+
+    @router.get("/lessons/{node}/{version}")
+    def lesson(node: Slug, version: Version, actor: Actor = identity) -> JSONResponse:
+        require_role(actor, {Role.STUDENT, *STAFF})
+        return JSONResponse(json.loads(get_store().published_payload(1, f"{node}:{version}")))
+
+    @router.get("/questions/{key}")
+    def question_prompt(key: str, actor: Actor = identity) -> dict[str, object]:
+        require_role(actor, {Role.STUDENT, *STAFF})
+        question = json.loads(get_store().published_payload(2, key))
+        return {name: question[name] for name in ("id", "nodes", "prompt_latex", "figures")}
+
+    @router.post("/reuse/check")
+    def reuse_check(body: ReuseProbe, actor: Actor = identity) -> dict[str, object]:
+        require_role(actor, {Role.STUDENT})
+        store = get_store()
+        lesson_key = f"{body.node}:{body.version}"
+        store.published_payload(1, lesson_key)
+        question = json.loads(store.published_payload(2, body.question_key))
+        if body.node not in question["nodes"]:
+            raise ContentError("The published question does not reference this node.")
+        now = clock()
+        context = f"{body.question_key}:{body.wrong_answer}"
+        copy = text_cache.get(actor.id, context, now)
+        hit = copy is not None
+        if copy is None:
+            trace = sha256(context.encode()).hexdigest()
+            copy = LearnerCopy(
+                "Check which inverse operation preserves the equation.",
+                body.wrong_answer,
+                trace,
+            )
+            text_cache.put(actor.id, context, copy, now)
+        return {
+            "shared_lesson_key": lesson_key,
+            "shared_question_key": body.question_key,
+            "personal_text_cache_hit": hit,
+            "explanation": copy,
+        }
+
+    return router
+
+
+def create_console_app(database: Path) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
+        database.parent.mkdir(parents=True, exist_ok=True)
+        store = ContentStore(database)
+        instance.state.content_store = store
+        yield
+
+    instance = FastAPI(title="Duvi Content Console", lifespan=lifespan)
+    instance.add_middleware(
+        TrustedHostMiddleware,
+        allowed_hosts=["localhost", "127.0.0.1", "testserver"],
+    )
+
+    def get_store() -> ContentStore:
+        store: ContentStore = instance.state.content_store
+        return store
+
+    instance.include_router(create_content_router(get_store, _demo_actor))
+    install_content_errors(instance)
+
+    @instance.get("/", include_in_schema=False)
+    def index() -> FileResponse:
+        return FileResponse(CONSOLE / "index.html")
+
+    @instance.get("/console.css", include_in_schema=False)
+    def css() -> FileResponse:
+        return FileResponse(CONSOLE / "console.css")
+
+    @instance.get("/console.js", include_in_schema=False)
+    def script() -> FileResponse:
+        return FileResponse(CONSOLE / "console.js")
+
+    return instance
+
+
+app = create_console_app(Path(os.environ.get("DUVI_CONTENT_DB", ".local/content-console.sqlite3")))

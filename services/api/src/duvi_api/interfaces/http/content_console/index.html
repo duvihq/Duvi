@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Duvi · Curriculum Console</title>
+<link rel="stylesheet" href="/console.css">
+<script defer src="/console.js"></script>
+</head>
+<body>
+<div class="frame">
+<aside class="rail">
+  <a class="brand" href="#import"><span class="mark" aria-hidden="true">◆</span><span>Duvi<small>CURRICULUM STUDIO</small></span></a>
+  <p class="nav-caption">WORKSPACE</p>
+  <nav aria-label="Workspace">
+    <a href="#import"><span aria-hidden="true">01</span> Import package</a>
+    <a href="#queue"><span aria-hidden="true">02</span> Review queue</a>
+    <a href="#policies"><span aria-hidden="true">03</span> Role policies</a>
+    <a href="#reuse"><span aria-hidden="true">04</span> Content reuse</a>
+    <a href="#oversight"><span aria-hidden="true">05</span> Weekly oversight</a>
+  </nav>
+  <div class="workspace"><b>Local workspace</b><small>Original examples only</small></div>
+</aside>
+<div class="main">
+  <header><span><span class="dot"></span> CONTENT OPERATIONS</span>
+  <label>Demo identity <select id="actor"><option value="operator">Content operator</option><option value="curriculum">Curriculum reviewer</option><option value="guardian">Guardian</option><option value="student">Student A</option><option value="student-b">Student B</option><option value="support">Support</option></select></label></header>
+  <main id="view" tabindex="-1"></main>
+  <p id="notice" role="status" aria-live="polite"></p>
+  <footer>Duvi Curriculum Studio <span>LOCAL DEMO · NOT FOR STUDENT DATA</span></footer>
+</div>
+</div>
+</body>
+</html>
