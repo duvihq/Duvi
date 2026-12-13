@@ -45,7 +45,8 @@ _ORIGINAL = (
 
 
 def _p(line: str) -> str:
-    return f"<w:p><w:r><w:t>{escape(line)}</w:t></w:r></w:p>"
+    text = "</w:t><w:br/><w:t>".join(map(escape, line.split("\n")))
+    return f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p>"
 
 
 def _table(*rows: tuple[str, ...]) -> str:
@@ -86,6 +87,12 @@ def test_worked_answer_preserves_text_after_its_heading() -> None:
     lines = (*_ORIGINAL[:13], _ORIGINAL[13] + " Subtract seven: 4x = 24.", *_ORIGINAL[15:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]
     assert written.answer == "Subtract seven: 4x = 24.\nDivide by four: x = 6."
+
+
+def test_manual_line_break_separates_equations() -> None:
+    lines = (*_ORIGINAL[:6], _ORIGINAL[6] + "\nx = 3\ny = 4", *_ORIGINAL[7:])
+    written = WordPaperAdapter().parse(_docx(lines)).questions[1]
+    assert "x = 3\ny = 4" in written.prompt
 
 
 def _client(app: FastAPI) -> Client:

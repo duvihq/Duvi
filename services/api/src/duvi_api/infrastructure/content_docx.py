@@ -9,8 +9,8 @@ from duvi_api.domain.content_review import ContentError
 
 MAX_DOCX_BYTES = 2_000_000
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-_QUESTION = re.compile(r"^(\d{1,2})[.\uff0e]\s*(.*)")
-_ANSWER = re.compile(r"^【(\d{1,2})\s*题[^】]*】\s*(.*)")
+_QUESTION = re.compile(r"^(\d{1,2})[.\uff0e][ \t]*(.*)", re.DOTALL)
+_ANSWER = re.compile(r"^【(\d{1,2})\s*题[^】]*】[ \t]*(.*)", re.DOTALL)
 _SCORING = re.compile(r"^(\d{1,2})\s*题[\uff08(](\d+)\s*分")
 _POINTS = re.compile(r"^(?:约\s*)?(\d+)\s*分$")
 _SECTION = re.compile(r"^[一二三四五六七八九十]+、")
@@ -22,7 +22,12 @@ type Block = str | Table
 
 
 def _paragraph_text(paragraph: ElementTree.Element) -> str:
-    return "".join(node.text or "" for node in paragraph.iter() if node.tag.endswith("}t")).strip()
+    separators = {f"{_W}br", f"{_W}cr"}
+    return "".join(
+        "\n" if node.tag in separators else node.text or ""
+        for node in paragraph.iter()
+        if node.tag.endswith("}t") or node.tag in separators
+    ).strip()
 
 
 def _paragraphs(source: bytes) -> Iterator[Block]:
