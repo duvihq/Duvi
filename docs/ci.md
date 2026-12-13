@@ -79,8 +79,10 @@ release project does neither, so a packaged client could not reach the API.
 Optional public client settings are the repository variables
 `DUVI_API_ORIGIN`, `DUVI_KEYCLOAK_ISSUER`, and `DUVI_KEYCLOAK_CLIENT_ID`.
 The workflow forwards them as `--dart-define` values only when all three
-are set. URLs must be https without credentials, a query, or a fragment.
-http is accepted only for `localhost`, `127.0.0.1`, and `::1`. The client
+are set. Use an API origin without a path because the client resolves
+routes from the root. The Keycloak issuer can include its realm path.
+Use HTTPS without credentials, a query, or a fragment.
+HTTP is accepted only for `localhost`, `127.0.0.1`, and `::1`. The client
 id is a public identifier, not a secret. Omit all three to keep the
 offline client, which leaves sign-in unconfigured. Do not store secrets
 in these variables.

@@ -12,7 +12,8 @@ import tempfile
 import zipfile
 from pathlib import Path
 from typing import NamedTuple
-from urllib.parse import urlsplit
+
+from release_network import public_client_defines
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "apps" / "client"
@@ -34,13 +35,6 @@ DESKTOP_BUNDLES = {
     "windows": ("runner/Release", "zip"),
 }
 _RELEASE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-beta)?")
-_PUBLIC_CLIENT_SETTINGS = (
-    "DUVI_API_ORIGIN",
-    "DUVI_KEYCLOAK_ISSUER",
-    "DUVI_KEYCLOAK_CLIENT_ID",
-)
-_LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-_PUBLIC_CLIENT_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _INTERNET_PERMISSION = re.compile(
     r"^[ \t]*<uses-permission\b[^>]*"
     r"""android:name\s*=\s*["']android\.permission\.INTERNET["']"""
@@ -76,58 +70,6 @@ def flutter_version_args(release, build_number):
 
 def pubspec_version(release, build_number):
     return f"{release.native}+{build_number}"
-
-
-def public_client_defines(env=None):
-    """Return dart-defines for the public client, or none when all three are omitted.
-
-    Names match DuviRuntimeEndpoints.fromEnvironment. Partial configuration is
-    rejected. URLs must be https, or http only for a loopback host, with no
-    credentials, query, or fragment. The client id is a public identifier.
-    """
-    source = os.environ if env is None else env
-    values = [str(source.get(name, "")).strip() for name in _PUBLIC_CLIENT_SETTINGS]
-    if not any(values):
-        return []
-    if not all(values):
-        raise ValueError(
-            "DUVI_API_ORIGIN, DUVI_KEYCLOAK_ISSUER, and DUVI_KEYCLOAK_CLIENT_ID "
-            "must be configured together"
-        )
-    origin, issuer, client_id = values
-    _require_public_endpoint(origin, "DUVI_API_ORIGIN")
-    _require_public_endpoint(issuer, "DUVI_KEYCLOAK_ISSUER")
-    _require_public_client_id(client_id)
-    return [
-        f"--dart-define={name}={value}"
-        for name, value in zip(_PUBLIC_CLIENT_SETTINGS, values, strict=True)
-    ]
-
-
-def _require_public_endpoint(value, name):
-    if any(character.isspace() for character in value) or "?" in value or "#" in value:
-        raise ValueError(
-            f"{name} must be an https URL without credentials, a query, or a fragment"
-        )
-    try:
-        parts = urlsplit(value)
-        host = parts.hostname
-    except ValueError as error:
-        raise ValueError(
-            f"{name} must be an https URL without credentials, a query, or a fragment"
-        ) from error
-    if not host or parts.username is not None or parts.password is not None or not parts.scheme:
-        raise ValueError(
-            f"{name} must be an https URL without credentials, a query, or a fragment"
-        )
-    if parts.scheme == "https" or (parts.scheme == "http" and host in _LOOPBACK_HOSTS):
-        return
-    raise ValueError(f"{name} must use https, or http only for a loopback host")
-
-
-def _require_public_client_id(value):
-    if not _PUBLIC_CLIENT_ID.fullmatch(value) or "secret" in value.casefold():
-        raise ValueError("DUVI_KEYCLOAK_CLIENT_ID must be a public client id, not a secret")
 
 
 def flutter_build_command(flutter, target, release, build_number, client_defines=()):

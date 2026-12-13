@@ -6,6 +6,7 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/build-release.sh'
       - 'scripts/build_release.py'
+      - 'scripts/release_network.py'
   workflow_dispatch:
     inputs:
       version:

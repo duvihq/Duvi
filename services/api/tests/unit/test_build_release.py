@@ -45,7 +45,9 @@ def _module() -> _BuildRelease:
     if spec is None:
         raise RuntimeError(f"Cannot load {SCRIPT}")
     module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "path", [str(SCRIPT.parent), *sys.path])
+        loader.exec_module(module)
     return cast(_BuildRelease, module)
 
 
@@ -426,6 +428,10 @@ _ISSUER = "https://auth.example.org/realms/duvi"
 @pytest.mark.parametrize(
     ("origin", "issuer", "client_id", "match"),
     [
+        (f"{_ORIGIN}/v1", _ISSUER, "duvi-app", "path"),
+        (f"{_ORIGIN}:bad", _ISSUER, "duvi-app", "https"),
+        (_ORIGIN, "https://auth.example.org:65536/realm", "duvi-app", "https"),
+        (_ORIGIN, "https://auth.example.org:0/realm", "duvi-app", "https"),
         ("http://example.com", _ISSUER, "duvi-app", "https"),
         ("http://10.0.0.8", _ISSUER, "duvi-app", "https"),
         ("http://127.0.0.2", _ISSUER, "duvi-app", "https"),
