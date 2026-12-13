@@ -62,7 +62,12 @@ def weekly(store: ContentStore, now: datetime) -> dict[str, object]:
             )
             if kind == "disagreement":
                 query += " LIMIT 20"
-            for row in db.execute(query, (kind, start.isoformat())):
+            for row in db.execute(
+                "SELECT * FROM oversight WHERE kind = ? AND triaged_at IS NULL "
+                "UNION SELECT * FROM (" + query + ") "
+                "ORDER BY occurred_at DESC, id DESC",
+                (kind, kind, start.isoformat()),
+            ):
                 due = _deadline(datetime.fromisoformat(row["occurred_at"]))
                 handled = row["triaged_at"]
                 reports.append(

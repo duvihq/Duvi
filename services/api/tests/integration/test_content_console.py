@@ -17,6 +17,7 @@ from duvi_api.interfaces.http.content_app import (
     create_content_router,
     install_content_errors,
 )
+from duvi_api.interfaces.http.content_overview import OversightReport, record, triage, weekly
 from duvi_api.interfaces.http.content_policies import BudgetEditors
 from duvi_api.interfaces.http.content_sample import SAMPLE
 
@@ -320,3 +321,32 @@ def test_text_cache_expiry_and_preview(
             "transcript": "Solve 3x + 5 = 17.",
             "suggested_tags": ["inverse-operation"],
         }
+
+
+def test_friday_disagreement_remains_triageable_on_monday(tmp_path: Path) -> None:
+    store = ContentStore(tmp_path / "oversight.sqlite")
+    friday = datetime(2026, 8, 7, 9, tzinfo=UTC)
+    monday = friday + timedelta(days=3)
+    report = record(
+        store,
+        Actor("student-1", Role.STUDENT),
+        OversightReport(kind="disagreement", trace="trace-1", detail="Recheck sign"),
+        friday,
+    )
+    report_id = report["id"]
+    assert isinstance(report_id, int)
+    assert weekly(store, monday)["reports"] == [
+        {
+            "id": report_id,
+            "kind": "disagreement",
+            "actor": "student-1",
+            "trace": "trace-1",
+            "detail": "Recheck sign",
+            "occurred_at": friday.isoformat(),
+            "triaged_at": None,
+            "triage_due": monday.isoformat(),
+            "sla": "pending",
+        }
+    ]
+    triage(store, report_id, monday)
+    assert weekly(store, monday)["reports"] == []
