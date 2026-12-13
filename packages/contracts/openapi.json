@@ -295,6 +295,27 @@
         "title": "IncompleteTask",
         "type": "object"
       },
+      "LinkedQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "question_key": {
+            "pattern": "^[a-f0-9]{64}:[a-z0-9-]{1,64}$",
+            "title": "Question Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question_key"
+        ],
+        "title": "LinkedQuestion",
+        "type": "object"
+      },
       "NextQuestionResponse": {
         "properties": {
           "question": {
@@ -346,7 +367,8 @@
           },
           "prerequisites": {
             "items": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "type": "string"
             },
             "maxItems": 12,
@@ -525,6 +547,95 @@
           "source"
         ],
         "title": "PreviewBody",
+        "type": "object"
+      },
+      "PublishedSolutionModel": {
+        "additionalProperties": false,
+        "properties": {
+          "applicability_conditions": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Applicability Conditions",
+            "type": "string"
+          },
+          "boundary_cases": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Boundary Cases",
+            "type": "string"
+          },
+          "common_features": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Common Features",
+            "type": "string"
+          },
+          "general_procedure": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "General Procedure",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "solution_model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_question_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Question Ids",
+            "type": "array"
+          },
+          "linked_questions": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedQuestion"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Questions",
+            "type": "array"
+          },
+          "node": {
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+            "title": "Node",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "node",
+          "title",
+          "common_features",
+          "general_procedure",
+          "applicability_conditions",
+          "boundary_cases",
+          "linked_question_ids",
+          "linked_questions"
+        ],
+        "title": "PublishedSolutionModel",
         "type": "object"
       },
       "Question": {
@@ -864,7 +975,8 @@
             "type": "array"
           },
           "node": {
-            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
           },
@@ -1285,7 +1397,8 @@
             "name": "node",
             "required": true,
             "schema": {
-              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
               "title": "Node",
               "type": "string"
             }
@@ -1317,9 +1430,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Solution Model Content Models  Node   Model Id   Version  Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PublishedSolutionModel"
                 }
               }
             },

@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from hashlib import sha256
 from typing import Annotated, Literal
 
@@ -11,9 +12,14 @@ ContentNodeKey = Annotated[
     str,
     Field(pattern=r"^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\.[a-z0-9_]+)+)$", max_length=128),
 ]
+QuestionKey = Annotated[str, Field(pattern=r"^[a-f0-9]{64}:[a-z0-9-]{1,64}$")]
 Version = Annotated[int, Field(ge=1, le=2_147_483_647)]
 Line = Annotated[str, Field(min_length=1, max_length=240)]
 Prose = Annotated[str, Field(min_length=1, max_length=4000)]
+
+
+def _is_empty(values: Sequence[object]) -> bool:
+    return not values
 
 
 class Asset(StrictBody):
@@ -39,9 +45,13 @@ class NodeLesson(StrictBody):
     node: ContentNodeKey
     title: Line
     text: Prose
-    prerequisites: Annotated[list[Slug], Field(max_length=12)] = Field(default_factory=list[Slug])
+    # Omit empty optional lists on serialization so legacy lesson digests and
+    # Tier 1 reuse payloads remain byte-identical across schema upgrades.
+    prerequisites: Annotated[list[ContentNodeKey], Field(max_length=12)] = Field(
+        default_factory=list[ContentNodeKey], exclude_if=_is_empty
+    )
     error_causes: Annotated[list[ErrorCause], Field(max_length=16)] = Field(
-        default_factory=list[ErrorCause]
+        default_factory=list[ErrorCause], exclude_if=_is_empty
     )
     assets: Annotated[list[Asset], Field(max_length=12)] = Field(default_factory=list[Asset])
 
@@ -59,7 +69,7 @@ class NodeLesson(StrictBody):
 class SolutionModel(StrictBody):
     kind: Literal["solution_model"]
     id: Slug
-    node: Slug
+    node: ContentNodeKey
     title: Line
     common_features: Prose
     general_procedure: Annotated[list[Line], Field(min_length=1, max_length=12)]
@@ -71,6 +81,21 @@ class SolutionModel(StrictBody):
     def linked_questions_are_unique(self) -> "SolutionModel":
         if len(set(self.linked_question_ids)) != len(self.linked_question_ids):
             raise ValueError("Linked question IDs must be unique.")
+        return self
+
+
+class LinkedQuestion(StrictBody):
+    id: Slug
+    question_key: QuestionKey
+
+
+class PublishedSolutionModel(SolutionModel):
+    linked_questions: Annotated[list[LinkedQuestion], Field(min_length=2, max_length=6)]
+
+    @model_validator(mode="after")
+    def linked_question_keys_match_ids(self) -> "PublishedSolutionModel":
+        if [item.id for item in self.linked_questions] != self.linked_question_ids:
+            raise ValueError("Published linked questions must match linked_question_ids.")
         return self
 
 
@@ -108,7 +133,6 @@ class Package(StrictBody):
         nodes = [item.node for item in self.artifacts if isinstance(item, NodeLesson)]
         models = [item for item in self.artifacts if isinstance(item, SolutionModel)]
         questions = [item.id for item in self.artifacts if isinstance(item, Question)]
-        keys = [(entry.tier, entry.key) for entry in self.entries()]
         if (
             len(set(nodes)) != len(nodes)
             or len({item.id for item in models}) != len(models)
@@ -117,32 +141,53 @@ class Package(StrictBody):
             raise ValueError(
                 "Node lessons, solution models, and question IDs must be unique in a package."
             )
+        question_ids = set(questions)
+        for model in models:
+            if not set(model.linked_question_ids).issubset(question_ids):
+                raise ValueError(f"Solution model '{model.id}' references an unknown question ID.")
+        keys = [(entry.tier, entry.key) for entry in self.entries()]
         if len(set(keys)) != len(keys):
             raise ValueError("Artifact reuse keys must be unique in a package.")
-        if questions:
-            question_ids = set(questions)
-            for model in models:
-                if not set(model.linked_question_ids).issubset(question_ids):
-                    raise ValueError(
-                        f"Solution model '{model.id}' references an unknown question ID."
-                    )
         return self
 
+    @staticmethod
+    def _question_key(question: Question) -> str:
+        content = question.model_dump_json(exclude={"id", "validation_record"})
+        return f"{sha256(content.encode()).hexdigest()}:{question.validation_record}"
+
     def entries(self) -> tuple[ReuseEntry, ...]:
+        question_keys = {
+            item.id: self._question_key(item)
+            for item in self.artifacts
+            if isinstance(item, Question)
+        }
         entries: list[ReuseEntry] = []
         for item in self.artifacts:
             if isinstance(item, NodeLesson):
                 entries.append(ReuseEntry(1, f"{item.node}:{self.version}", item.model_dump_json()))
             elif isinstance(item, SolutionModel):
+                published = PublishedSolutionModel(
+                    kind=item.kind,
+                    id=item.id,
+                    node=item.node,
+                    title=item.title,
+                    common_features=item.common_features,
+                    general_procedure=item.general_procedure,
+                    applicability_conditions=item.applicability_conditions,
+                    boundary_cases=item.boundary_cases,
+                    linked_question_ids=item.linked_question_ids,
+                    linked_questions=[
+                        LinkedQuestion(id=qid, question_key=question_keys[qid])
+                        for qid in item.linked_question_ids
+                    ],
+                )
                 entries.append(
                     ReuseEntry(
                         1,
                         f"model:{item.node}:{item.id}:{self.version}",
-                        item.model_dump_json(),
+                        published.model_dump_json(),
                     )
                 )
             else:
-                content = item.model_dump_json(exclude={"id", "validation_record"})
-                key = f"{sha256(content.encode()).hexdigest()}:{item.validation_record}"
-                entries.append(ReuseEntry(2, key, item.model_dump_json()))
+                entries.append(ReuseEntry(2, question_keys[item.id], item.model_dump_json()))
         return tuple(entries)

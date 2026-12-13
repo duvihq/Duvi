@@ -34,7 +34,7 @@
   <line class="axis" x1="35" y1="135" x2="325" y2="135" marker-end="url(#arr)"/>
   <line class="axis" x1="180" y1="195" x2="180" y2="25" marker-end="url(#arr)"/>
   <path class="teal" d="M 70 42 Q 180 218 290 42"/>
-  <path class="violet" d="M 65 182 C 130 165, 230 105, 295 45"/>
+  <path class="violet" d="M 65 195 C 130 165, 230 105, 295 75"/>
   <circle class="pt-teal" cx="125" cy="96" r="3.5"/>
   <circle class="pt-teal" cx="235" cy="96" r="3.5"/>
   <line class="grid" x1="125" y1="96" x2="235" y2="96"/>

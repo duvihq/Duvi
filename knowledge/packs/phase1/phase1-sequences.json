@@ -334,7 +334,7 @@
       "kind": "node_lesson",
       "node": "sequence-summation-methods",
       "title": "数列求和：裂项相消与错位相减",
-      "text": "非基本数列的求核心在于把通项改写为可抵消或可套公式的结构。裂项相消常用于分母为等差数列相邻两项之积的分式：$\\frac{1}{a_n a_{n+1}} = \\frac{1}{d}\\left(\\frac{1}{a_n} - \\frac{1}{a_{n+1}}\\right)$，注意提公因子 $\\frac{1}{d}$。错位相减适用于“等差 $\\times$ 等比”型通项 $c_n = a_n b_n$：两边同乘公比 $q$ 后错一位相减，中间化为等比数列求和，末项符号务必细心检查。",
+      "text": "非基本数列的求和核心在于把通项改写为可抵消或可套公式的结构。裂项相消常用于分母为等差数列相邻两项之积的分式：$\\frac{1}{a_n a_{n+1}} = \\frac{1}{d}\\left(\\frac{1}{a_n} - \\frac{1}{a_{n+1}}\\right)$，注意提公因子 $\\frac{1}{d}$。错位相减适用于“等差 $\\times$ 等比”型通项 $c_n = a_n b_n$：两边同乘公比 $q$ 后错一位相减，中间化为等比数列求和，末项符号务必细心检查。",
       "prerequisites": [
         "arithmetic-sequences-core",
         "geometric-sequences-core"

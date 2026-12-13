@@ -210,10 +210,10 @@
         "利用总份数 $AB + AC$ 求出 $BD = BC \\cdot \\frac{AB}{AB + AC}$，并复核 $D$ 是否更靠近较短边。"
       ],
       "applicability_conditions": "三点 $A, B, C$ 不共线，$AD$ 平分内角 $\\angle BAC$，且 $D$ 位于边 $BC$ 内部。",
-      "boundary_cases": "若题目仅给出 $D$ 为 $BC$ 中点（中线条件），不能反推 $AD$ 平分 $\\angle BAC$；外角平分线交点在 $BC$ 延长线上，满足 $|BD - DC| = BC$ 而非 $BD + DC = BC$。",
+      "boundary_cases": "若 $AB \\ne AC$ 时仅给出 $D$ 为 $BC$ 中点（中线条件）或误作中线作为辅助线，不能套用本模型反推或当作内角平分线；外角平分线交点在 $BC$ 延长线上，满足 $|BD - DC| = BC$ 而非 $BD + DC = BC$。",
       "linked_question_ids": [
         "bisector-q1-ratio-and-length",
-        "bisector-q2-area-bisector-length"
+        "bisector-q3-distance-symmetry"
       ]
     },
     {

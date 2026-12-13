@@ -391,15 +391,15 @@
       "kind": "solution_model",
       "id": "sinusoidal-phase-shift-analysis",
       "node": "trig-identities-and-graphs",
-      "title": "整体代换求正弦型函数周期与单调区间模型",
-      "common_features": "给定 $f(x) = A\\sin(\\omega x + \\varphi)$，求最小正周期、单调增区间或平移量。",
+      "title": "整体代换求正弦型与余弦型函数周期与单调区间模型",
+      "common_features": "给定 $f(x) = A\\sin(\\omega x + \\varphi) + B$ 或 $f(x) = A\\cos(\\omega x + \\varphi) + B$（$A \\ne 0, \\omega \\ne 0$），求最小正周期、单调增区间或平移量。",
       "general_procedure": [
-        "若 $\\omega < 0$，先用奇偶性或诱导公式化为 $\\omega > 0$。",
-        "由 $T = \\frac{2\\pi}{\\omega}$ 得最小正周期；将 $\\omega x + \\varphi$ 整体夹入 $[-\\frac{\\pi}{2} + 2k\\pi, \\frac{\\pi}{2} + 2k\\pi]$（$k \\in \\mathbb{Z}$）。",
-        "解出 $x$ 的范围即为单调增区间；分析平移时先写成 $\\omega\\left(x + \\frac{\\varphi}{\\omega}\\right)$。"
+        "先确认 $A \\ne 0$ 且 $\\omega \\ne 0$；若为余弦型，先用 $\\cos u = \\sin\\left(u + \\frac{\\pi}{2}\\right)$ 化为正弦型（或对余弦单调增直接令相位落在 $[-\\pi + 2k\\pi, 2k\\pi]$）；若 $\\omega < 0$，再用诱导公式化为 $\\omega > 0$。",
+        "由 $T = \\frac{2\\pi}{\\omega}$ 得最小正周期；对正弦型令 $\\omega x + \\varphi \\in \\left[-\\frac{\\pi}{2} + 2k\\pi, \\frac{\\pi}{2} + 2k\\pi\\right]$（$k \\in \\mathbb{Z}$），若 $A < 0$ 则单调增减性反转。",
+        "解出 $x$ 的范围即为单调增区间；分析平移时先统一函数名，再将相位写成 $\\omega\\left(x + \\frac{\\varphi}{\\omega}\\right)$。"
       ],
-      "applicability_conditions": "标准正弦型或余弦型函数 $y = A\\sin(\\omega x + \\varphi) + B$。",
-      "boundary_cases": "若 $A < 0$，单调增减性整体反转；平移量永远只看 $x$ 的变化量 $\\frac{\\varphi}{\\omega}$，不是直接看 $\\varphi$。",
+      "applicability_conditions": "标准正弦型 $y = A\\sin(\\omega x + \\varphi) + B$ 或余弦型 $y = A\\cos(\\omega x + \\varphi) + B$，且 $A \\ne 0$、$\\omega \\ne 0$。",
+      "boundary_cases": "若 $A = 0$ 或 $\\omega = 0$，函数退化为常函数，不存在最小正周期；若 $A < 0$，单调增减性整体反转；余弦型未转换相位时不可直接套用正弦增区间 $\\left[-\\frac{\\pi}{2}+2k\\pi, \\frac{\\pi}{2}+2k\\pi\\right]$（例如 $f(x)=\\cos x$ 在 $[-\\pi, 0]$ 单调递增而非 $\\left[-\\frac{\\pi}{2}, \\frac{\\pi}{2}\\right]$）；平移量只看 $x$ 的变化量 $\\frac{\\varphi}{\\omega}$，不是直接看 $\\varphi$。",
       "linked_question_ids": [
         "trig-id-q2-induction-eval",
         "trig-id-q3-sinusoidal-interval"

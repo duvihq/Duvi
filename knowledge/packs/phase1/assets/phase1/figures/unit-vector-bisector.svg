@@ -31,17 +31,17 @@
     </marker>
   </defs>
   <rect class="bg" width="360" height="220" rx="12"/>
-  <polygon class="fill-soft" points="64,166 184,166 254,84 134,84"/>
+  <polygon class="fill-soft" points="64,166 184,166 256,70 136,70"/>
   <line class="grid" x1="64" y1="166" x2="316" y2="166"/>
-  <line class="grid" x1="64" y1="166" x2="188" y2="20"/>
+  <line class="grid" x1="64" y1="166" x2="172" y2="22"/>
   <line class="ink" x1="64" y1="166" x2="182" y2="166" marker-end="url(#arr)"/>
-  <line class="amber" x1="64" y1="166" x2="133" y2="85" marker-end="url(#arr-amber)"/>
-  <line class="violet" x1="184" y1="166" x2="254" y2="84"/>
-  <line class="violet" x1="134" y1="84" x2="254" y2="84"/>
-  <line class="teal" x1="64" y1="166" x2="252" y2="85" marker-end="url(#arr-teal)"/>
+  <line class="amber" x1="64" y1="166" x2="135" y2="72" marker-end="url(#arr-amber)"/>
+  <line class="violet" x1="184" y1="166" x2="256" y2="70"/>
+  <line class="violet" x1="136" y1="70" x2="256" y2="70"/>
+  <line class="teal" x1="64" y1="166" x2="254" y2="71" marker-end="url(#arr-teal)"/>
   <text class="lbl" x="48" y="182">A</text>
   <text class="lbl" x="122" y="186">u (|u|=1)</text>
-  <text class="lbl" x="72" y="112" fill="#b45309">v (|v|=1)</text>
-  <text class="lbl-teal" x="200" y="120">u + v</text>
-  <text class="lbl-muted" x="258" y="84">bisector</text>
+  <text class="lbl" x="72" y="106" fill="#b45309">v (|v|=1)</text>
+  <text class="lbl-teal" x="200" y="114">u + v</text>
+  <text class="lbl-muted" x="262" y="72">bisector</text>
 </svg>
