@@ -212,7 +212,14 @@ def test_cli_rejects_other_prereleases_and_non_positive_build_numbers() -> None:
 
 def test_pull_request_workflow_exercises_beta_without_extra_privileges() -> None:
     workflow = WORKFLOW.read_text(encoding="utf-8")
-    assert "github.event_name == 'pull_request' && '0.1.0-beta'" in workflow
+    root = WORKFLOW.parents[2]
+    manifest = (root / "apps/client/pubspec.yaml").read_text(encoding="utf-8")
+    version = next(line for line in manifest.splitlines() if line.startswith("version: "))
+    native, build = version.removeprefix("version: ").split("+")
+    assert _module().parse_release_version(native).native == native
+    assert f"github.event_name == 'pull_request' && '{native}-beta'" in workflow
+    assert f"inputs.build_number || '{build}'" in workflow
+    assert f"## {native}-beta" in (root / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta" in workflow
     assert "permissions: {}" in workflow
     assert "contents: read" in workflow
@@ -222,3 +229,15 @@ def test_pull_request_workflow_exercises_beta_without_extra_privileges() -> None
     assert "id-token:" not in workflow
     assert "softprops/action-gh-release" not in workflow
     assert "gh release create" not in workflow
+
+
+@pytest.mark.parametrize("version", ["0.1.1-beta", "0.1.1"])
+def test_release_label_reaches_the_client_without_changing_native_version(version: str) -> None:
+    release = _module()
+    for target in ("web", "android", "ios", "macos", "linux", "windows"):
+        command = release.flutter_build_command(
+            "flutter", target, release.parse_release_version(version), "2"
+        )
+        assert f"--dart-define=DUVI_RELEASE_VERSION={version}" in command
+        assert command[command.index("--build-name") + 1] == "0.1.1"
+        assert command[command.index("--build-number") + 1] == "2"

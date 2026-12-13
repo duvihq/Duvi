@@ -142,6 +142,7 @@ pull requests, tags, and manual runs choose that version.
 
 ## Documentation
 
+- [Changelog](CHANGELOG.md) — Beta changes and known limitations
 - [Design guide](design/README.md) — Brand usage, asset generation and GitHub imagery
 - [AGENTS.md](AGENTS.md) — Core repository rules and commit conventions
 - [GLOSSARY.md](GLOSSARY.md) — Canonical domain terms and anti-synonyms
