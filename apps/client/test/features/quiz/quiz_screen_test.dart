@@ -177,6 +177,31 @@ void main() {
     expect(await store.read(), isEmpty);
   });
 
+  testWidgets('returning from history refreshes the original quiz intro', (
+    tester,
+  ) async {
+    final store = MemoryQuizHistoryStore();
+    final router = mountRouter(store, (_, _) {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await activate(tester, QuizZh.history);
+    expect(find.text(QuizZh.emptyTitle), findsOneWidget);
+    await activate(tester, QuizZh.start);
+    await completeQuiz(tester);
+    expect((await store.read()).single.sequence, 0);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text(QuizZh.emptyTitle), findsNothing);
+    expect(find.text(QuizZh.points(20, 20)), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    await activate(tester, QuizZh.start);
+    const source = DemoQuizQuestionSource();
+    expect(find.text(source.questions(1).first.prompt), findsOneWidget);
+    expect(find.text(source.questions(0).first.prompt), findsNothing);
+  });
+
   for (final width in [320.0, 839.0, 840.0, 1024.0]) {
     testWidgets('readable at $width pixels with 200% text and RTL', (
       tester,
