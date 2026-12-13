@@ -6,10 +6,19 @@ from fastapi.testclient import TestClient
 from httpx import Client
 
 from duvi_api.interfaces.http.content_app import create_console_app
+from duvi_api.interfaces.http.content_math import render_math
 
 
 def _client(app: FastAPI) -> Client:
     return TestClient(app)
+
+
+def test_escaped_dollars_do_not_shift_inline_math_delimiters() -> None:
+    parts = render_math(r"Price $\$5$ and ratio $\frac{1}{2}$.")
+    assert [part.kind for part in parts] == ["text", "math", "text", "math", "text"]
+    assert parts[2].value == " and ratio "
+    assert "$" in "".join(ElementTree.fromstring(parts[1].value).itertext())
+    assert "<mfrac>" in parts[3].value
 
 
 def test_console_math_renders_and_sanitizes_local_preview(

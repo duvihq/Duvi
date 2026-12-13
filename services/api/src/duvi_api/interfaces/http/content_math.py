@@ -6,7 +6,8 @@ from xml.etree.ElementTree import tostring
 from latex2mathml.converter import Converter
 
 _DELIMITED = re.compile(
-    r"(?<!\\)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)|\$([^$\n]+?)(?<!\\)\$)"
+    r"(?<!\\)(?:\$\$([\s\S]+?)(?<!\\)\$\$|\\\[([\s\S]+?)\\\]|\\\(([^\n]+?)\\\)"
+    r"|(?<!\$)\$(?!\$)((?:\\[^\n]|[^\\$\n])+)\$(?!\$))"
 )
 _COMMAND = re.compile(r"\\[a-zA-Z]+")
 _MACRO = re.compile(r"\\(?:def|newcommand|newenvironment|DeclareMathOperator)(?![a-zA-Z])")
