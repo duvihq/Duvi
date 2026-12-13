@@ -52,11 +52,32 @@ them.
 
 ## Backend, Database & Storage
 
-*(No entries yet.)*
+- **Symptom:** `pyright` strict reports dozens of `reportUnknown*` errors on
+  `payload.get(...)` after validating an untyped JSON payload with
+  `isinstance(payload, dict)`.
+  - **Root cause:** `isinstance` narrows `object` to `dict[Unknown, Unknown]`,
+    so every access stays unknown under strict mode.
+  - **Guard / Check:** Narrow once through small helpers that `cast` to
+    `dict[str, object]` / `list[object]` after the `isinstance` check. Enforced
+    by `uv run pyright` in `./scripts/verify.sh`.
 
 ## AI, Retrieval & Evaluation
 
-*(No entries yet.)*
+- **Symptom:** A model call that exhausts its retries or fails schema
+  validation is recorded with `degraded=False` in the trace sink.
+  - **Root cause:** `ModelGateway.invoke_structured` records the raw failed
+    trace; only `invoke_structured_with_fallback` rewrites it with
+    `degraded=True` and the failure kind.
+  - **Guard / Check:** Use `invoke_structured_with_fallback` for any feature
+    that has a deterministic fallback, and assert the recorded trace in its
+    unit test.
+
+- **Symptom:** A test expecting a schema-validation failure instead sees a
+  provider error.
+  - **Root cause:** `FakeModelProvider(responses=[...])` is consumed one item
+    per attempt; gateway retries run out of scripted responses.
+  - **Guard / Check:** Use `FakeModelProvider(default_response=...)` when every
+    retry must return the same invalid payload.
 
 ## Tooling, Git & CI
 
