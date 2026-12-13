@@ -61,7 +61,11 @@ def _table(*rows: tuple[str, ...]) -> str:
 
 
 def _docx(
-    lines: tuple[str, ...], answer_table: str | None = None, *, numbered: bool = False
+    lines: tuple[str, ...],
+    answer_table: str | None = None,
+    *,
+    numbered: bool = False,
+    worked_table: str = "",
 ) -> bytes:
     start = lines.index("题号")
     paragraphs = (
@@ -69,6 +73,9 @@ def _docx(
         + (answer_table or _table(lines[start : start + 2], lines[start + 2 : start + 4]))
         + "".join(map(_p, lines[start + 4 :]))
     )
+    if worked_table:
+        heading = _p("四、解答题评分标准")
+        paragraphs = paragraphs.replace(heading, worked_table + heading, 1)
     namespace = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
     source = BytesIO()
     with ZipFile(source, "w") as archive:
@@ -104,6 +111,12 @@ def test_worked_answer_preserves_text_after_its_heading() -> None:
     lines = (*_ORIGINAL[:14], _ORIGINAL[14] + " Subtract seven: 4x = 24.", *_ORIGINAL[16:])
     written = WordPaperAdapter().parse(_docx(lines)).questions[1]
     assert written.answer == "Subtract seven: 4x = 24.\nDivide by four: x = 6."
+
+
+def test_worked_answer_keeps_multi_cell_table_steps() -> None:
+    table = _table(("Check the result", "Substitute 6."), ("Simplify", "31 = 31."))
+    written = WordPaperAdapter().parse(_docx(_ORIGINAL, worked_table=table)).questions[1]
+    assert written.answer.endswith("Check the result\nSubstitute 6.\nSimplify\n31 = 31.")
 
 
 def test_manual_line_break_separates_equations() -> None:

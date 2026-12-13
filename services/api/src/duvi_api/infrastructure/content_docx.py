@@ -148,10 +148,14 @@ def _point_values(lines: list[str]) -> dict[int, int]:
     return values
 
 
+def _is_objective_table(block: Block) -> bool:
+    return not isinstance(block, str) and bool(block and block[0] and block[0][0] == "题号")
+
+
 def _objective(lines: list[Block], points: dict[int, int]) -> dict[int, tuple[str, ScoringPoint]]:
     points_by_number: dict[int, tuple[str, ScoringPoint]] = {}
     for table in lines:
-        if isinstance(table, str) or not table or not table[0] or table[0][0] != "题号":
+        if isinstance(table, str) or not _is_objective_table(table):
             continue
         if len(table) != 2 or not table[1] or table[1][0] != "答案":
             raise ContentError("A DOCX answer table is incomplete.")
@@ -177,6 +181,16 @@ def _flatten(blocks: list[Block]) -> list[str]:
         for block in blocks
         for cell in ([block] if isinstance(block, str) else [cell for row in block for cell in row])
     ]
+
+
+def _worked_lines(blocks: list[Block]) -> Iterator[str]:
+    for block in blocks:
+        if isinstance(block, str):
+            yield block
+        elif not _is_objective_table(block):
+            for row in block:
+                for cell in row:
+                    yield from cell.splitlines()
 
 
 def _criteria(lines: list[str], total: int) -> tuple[ScoringPoint, ...]:
@@ -206,17 +220,7 @@ class WordPaperAdapter:
         answers = lines[answers_at + 1 : scoring_at]
         objective = _objective(answers, _point_values(prompts))
         worked = _group(
-            [
-                line
-                for block in answers
-                for line in (
-                    [block]
-                    if isinstance(block, str)
-                    else block[0][0].splitlines()
-                    if len(block) == 1 and len(block[0]) == 1
-                    else []
-                )
-            ],
+            list(_worked_lines(answers)),
             _ANSWER,
             keep_marker=True,
         )
