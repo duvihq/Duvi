@@ -22,13 +22,12 @@ class FixedMastery:
 def _client(provider: FakeModelProvider) -> httpx.Client:
     service = DiagnosisService(gateway=ModelGateway(provider=provider), mastery=FixedMastery())
     app = FastAPI()
-    app.include_router(build_diagnosis_router(service))
+    app.include_router(build_diagnosis_router(service, lambda: LearnerId("student-1")))
     return TestClient(app)
 
 
 def _body(teacher_mark: str = "incorrect") -> dict[str, object]:
     return {
-        "learner_id": "student-1",
         "item_id": "q-bisector-01",
         "question_latex": QUESTION,
         "student_step_latex": STEP,

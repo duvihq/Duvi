@@ -94,6 +94,73 @@
         "title": "CauseDto",
         "type": "object"
       },
+      "ConsentDecision": {
+        "enum": [
+          "granted",
+          "withdrawn"
+        ],
+        "title": "ConsentDecision",
+        "type": "string"
+      },
+      "ConsentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ConsentDecision"
+          },
+          "version": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "decision"
+        ],
+        "title": "ConsentInput",
+        "type": "object"
+      },
+      "ConsentRecordDto": {
+        "properties": {
+          "binding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Id"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ConsentDecision"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/IdentityRole"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "decision",
+          "role",
+          "binding_id",
+          "recorded_at"
+        ],
+        "title": "ConsentRecordDto",
+        "type": "object"
+      },
       "CourseRecommendationDto": {
         "properties": {
           "course_id": {
@@ -174,6 +241,7 @@
         "type": "object"
       },
       "DiagnoseAttemptRequest": {
+        "additionalProperties": false,
         "properties": {
           "item_id": {
             "maxLength": 128,
@@ -181,14 +249,10 @@
             "title": "Item Id",
             "type": "string"
           },
-          "learner_id": {
-            "maxLength": 128,
-            "minLength": 1,
-            "title": "Learner Id",
-            "type": "string"
-          },
           "node_ids": {
             "items": {
+              "maxLength": 128,
+              "minLength": 1,
               "type": "string"
             },
             "maxItems": 12,
@@ -220,7 +284,6 @@
           }
         },
         "required": [
-          "learner_id",
           "item_id",
           "question_latex",
           "student_step_latex",
@@ -328,6 +391,61 @@
         "title": "GradingBands",
         "type": "object"
       },
+      "GuardianInviteDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "GuardianInviteDto",
+        "type": "object"
+      },
+      "GuardianInviteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 43,
+            "minLength": 43,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "GuardianInviteInput",
+        "type": "object"
+      },
+      "GuardianLinkDto": {
+        "properties": {
+          "binding_id": {
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "bound_at": {
+            "format": "date-time",
+            "title": "Bound At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "binding_id",
+          "bound_at"
+        ],
+        "title": "GuardianLinkDto",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -359,6 +477,100 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IdentityDeletionDto": {
+        "properties": {
+          "deleted_at": {
+            "format": "date-time",
+            "title": "Deleted At",
+            "type": "string"
+          },
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted_at"
+        ],
+        "title": "IdentityDeletionDto",
+        "type": "object"
+      },
+      "IdentityExportDto": {
+        "properties": {
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentProfileDto"
+          }
+        },
+        "required": [
+          "exported_at",
+          "student"
+        ],
+        "title": "IdentityExportDto",
+        "type": "object"
+      },
+      "IdentityPolicyDto": {
+        "properties": {
+          "consent_purpose": {
+            "const": "paper_processing",
+            "default": "paper_processing",
+            "title": "Consent Purpose",
+            "type": "string"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "data_scope": {
+            "const": "duvi_student_identity",
+            "default": "duvi_student_identity",
+            "title": "Data Scope",
+            "type": "string"
+          },
+          "guardian_consent_age": {
+            "title": "Guardian Consent Age",
+            "type": "integer"
+          },
+          "guardian_invite_minutes": {
+            "title": "Guardian Invite Minutes",
+            "type": "integer"
+          },
+          "identity_retention_days": {
+            "title": "Identity Retention Days",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "guardian_consent_age",
+          "consent_version",
+          "guardian_invite_minutes",
+          "identity_retention_days"
+        ],
+        "title": "IdentityPolicyDto",
+        "type": "object"
+      },
+      "IdentityRole": {
+        "enum": [
+          "student",
+          "guardian"
+        ],
+        "title": "IdentityRole",
+        "type": "string"
+      },
       "IncompleteTask": {
         "additionalProperties": false,
         "properties": {
@@ -382,6 +594,36 @@
           "key"
         ],
         "title": "IncompleteTask",
+        "type": "object"
+      },
+      "LinkedStudentDto": {
+        "properties": {
+          "consent": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordDto"
+            },
+            "title": "Consent",
+            "type": "array"
+          },
+          "consent_required": {
+            "title": "Consent Required",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "link": {
+            "$ref": "#/components/schemas/GuardianLinkDto"
+          }
+        },
+        "required": [
+          "link",
+          "display_name",
+          "consent_required",
+          "consent"
+        ],
+        "title": "LinkedStudentDto",
         "type": "object"
       },
       "NextQuestionResponse": {
@@ -890,6 +1132,86 @@
         "title": "Status",
         "type": "string"
       },
+      "StudentProfileDto": {
+        "properties": {
+          "birthdate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "consent": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordDto"
+            },
+            "title": "Consent",
+            "type": "array"
+          },
+          "consent_current": {
+            "title": "Consent Current",
+            "type": "boolean"
+          },
+          "consent_required_from": {
+            "$ref": "#/components/schemas/IdentityRole"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/GuardianLinkDto"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "invitation_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitation Expires At"
+          }
+        },
+        "required": [
+          "display_name",
+          "birthdate",
+          "guardians",
+          "invitation_expires_at",
+          "consent_required_from",
+          "consent_current",
+          "consent",
+          "expires_at"
+        ],
+        "title": "StudentProfileDto",
+        "type": "object"
+      },
+      "StudentProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "StudentProfileInput",
+        "type": "object"
+      },
       "SubjectWeights": {
         "additionalProperties": false,
         "properties": {
@@ -1097,6 +1419,11 @@
     },
     "securitySchemes": {
       "ContentBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "HTTPBearer": {
+        "bearerFormat": "JWT",
         "scheme": "bearer",
         "type": "http"
       }
@@ -2061,6 +2388,15 @@
             },
             "description": "Successful Response"
           },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Student profile unavailable"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -2072,9 +2408,541 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "summary": "Diagnose Attempt",
         "tags": [
           "diagnosis"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students": {
+      "get": {
+        "operationId": "get_linked_students_v1_identity_guardian_students_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedStudentDto"
+                  },
+                  "title": "Response Get Linked Students V1 Identity Guardian Students Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Linked Students",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "operationId": "accept_invitation_v1_identity_guardian_students_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianInviteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedStudentDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Invitation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students/{binding_id}": {
+      "delete": {
+        "operationId": "revoke_student_v1_identity_guardian_students__binding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Student",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students/{binding_id}/consent": {
+      "put": {
+        "operationId": "set_guardian_consent_v1_identity_guardian_students__binding_id__consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedStudentDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Guardian Consent",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me": {
+      "delete": {
+        "operationId": "delete_identity_v1_identity_me_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityDeletionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Identity",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "get_profile_v1_identity_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile",
+        "tags": [
+          "identity"
+        ]
+      },
+      "put": {
+        "operationId": "put_profile_v1_identity_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Profile",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/consent": {
+      "put": {
+        "operationId": "set_student_consent_v1_identity_me_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Student Consent",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/export": {
+      "get": {
+        "operationId": "export_identity_v1_identity_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityExportDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Identity",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/guardian-invite": {
+      "delete": {
+        "operationId": "cancel_invitation_v1_identity_me_guardian_invite_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Invitation",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "operationId": "create_invitation_v1_identity_me_guardian_invite_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardianInviteDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Invitation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/guardians/{binding_id}": {
+      "delete": {
+        "operationId": "revoke_guardian_v1_identity_me_guardians__binding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Guardian",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/policy": {
+      "get": {
+        "operationId": "get_policy_v1_identity_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityPolicyDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Policy",
+        "tags": [
+          "identity"
         ]
       }
     }

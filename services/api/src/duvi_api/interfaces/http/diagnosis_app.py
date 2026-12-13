@@ -1,7 +1,8 @@
+from collections.abc import Callable
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 
 from duvi_api.application.diagnosis_service import DiagnosisRequest, DiagnosisService
 from duvi_api.domain.diagnosis import AttemptEvidence, TeacherMark
@@ -9,12 +10,16 @@ from duvi_api.domain.models import KnowledgeNodeId, LearnerId
 
 
 class DiagnoseAttemptRequest(BaseModel):
-    learner_id: Annotated[str, Field(min_length=1, max_length=128)]
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
     item_id: Annotated[str, Field(min_length=1, max_length=128)]
     question_latex: Annotated[str, Field(min_length=1, max_length=4000)]
     student_step_latex: Annotated[str, Field(min_length=1, max_length=4000)]
     teacher_mark: Literal["correct", "incorrect", "unmarked"] = "unmarked"
-    node_ids: Annotated[list[str], Field(min_length=1, max_length=12)]
+    node_ids: Annotated[
+        list[Annotated[str, Field(min_length=1, max_length=128)]],
+        Field(min_length=1, max_length=12),
+    ]
 
 
 class CauseDto(BaseModel):
@@ -31,15 +36,27 @@ class DiagnosisDto(BaseModel):
     depth_reason: str
 
 
-def build_diagnosis_router(service: DiagnosisService) -> APIRouter:
-    router = APIRouter(prefix="/v1/diagnosis", tags=["diagnosis"])
+def build_diagnosis_router(
+    service: DiagnosisService, paper_access: Callable[..., LearnerId]
+) -> APIRouter:
+    router = APIRouter(
+        prefix="/v1/diagnosis",
+        tags=["diagnosis"],
+        responses={
+            401: {"description": "Student authentication required"},
+            403: {"description": "Student role and current consent required"},
+            404: {"description": "Student profile unavailable"},
+        },
+    )
 
     @router.post("/attempts", response_model=DiagnosisDto)
-    def diagnose_attempt(payload: DiagnoseAttemptRequest) -> DiagnosisDto:
+    def diagnose_attempt(
+        payload: DiagnoseAttemptRequest, learner_id: Annotated[LearnerId, Depends(paper_access)]
+    ) -> DiagnosisDto:
         try:
             result = service.diagnose(
                 DiagnosisRequest(
-                    learner_id=LearnerId(payload.learner_id),
+                    learner_id=learner_id,
                     attempt=AttemptEvidence(
                         item_id=payload.item_id,
                         question_latex=payload.question_latex,
