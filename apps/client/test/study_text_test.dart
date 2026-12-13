@@ -1,5 +1,6 @@
 import 'package:duvi_client/features/quiz/quiz_widgets.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
+import 'package:duvi_client/l10n/math_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
 import 'package:duvi_client/l10n/reference_zh.dart';
 import 'package:duvi_client/ui/study_text.dart';
@@ -9,6 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test(
+    'fraction speech distinguishes compound operands from outside terms',
+    () {
+      expect(speakMathZh(r'\frac{1+2}{3}'), '分母3，分子1加2，分数结束');
+      expect(speakMathZh(r'\frac{1}{3}+2'), '3分之1加2');
+      expect(speakMathZh(r'\frac{1}{2+3}'), '分母2加3，分子1，分数结束');
+      expect(speakMathZh(r'\frac{\frac{1}{2}}{3}'), '分母3，分子2分之1，分数结束');
+    },
+  );
+
   testWidgets('rendered equations speak as one labeled Chinese formula', (
     tester,
   ) async {

@@ -26,10 +26,17 @@ final class _MathSpeech {
   }
 
   String _fraction() {
-    final numerator = _argument();
-    final denominator = _argument();
+    final numerator = _argument().trim();
+    final denominator = _argument().trim();
+    if (_compound.hasMatch(numerator) || _compound.hasMatch(denominator)) {
+      return '分母$denominator，分子$numerator，分数结束';
+    }
     return '$denominator分之$numerator';
   }
+
+  static final _compound = RegExp(
+    r'加|减|乘|除以|比|等于|小于|大于|推出|平行于|分之|分数结束|，|；|[()]',
+  );
 
   String _magnitude() {
     final value = read('|').trim();
