@@ -22,3 +22,4 @@ Each ADR includes:
 | ADR | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-hybrid-adaptive-retrieval-and-knowledge-hub.md) | Knowledge Node hub, hybrid adaptive retrieval, and decoupled edge media storage | Accepted |
+| [0002](0002-tech-stack-flutter-and-python-fastapi.md) | Multi-platform Flutter/Dart client and Python FastAPI modular monolith | Accepted |

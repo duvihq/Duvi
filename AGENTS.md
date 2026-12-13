@@ -8,12 +8,15 @@ when a review pattern keeps recurring.
 ## Project
 
 Duvi is a multi-platform AI adaptive learning platform built around a
-Flutter/Dart client, a structured knowledge and question bank, an LM Wiki /
-RAG knowledge base, adaptive assessment and scoring, and edge-cached course
-media delivery.
+Flutter/Dart client (`apps/client`), a Python FastAPI modular monolith
+(`services/api`), a shared OpenAPI contract (`packages/contracts`), an LM
+Wiki / RAG knowledge base (`knowledge/`), and local Postgres+pgvector /
+MinIO infrastructure (`infra/`).
 
-See [README.md](README.md) for current repository state and
-[docs/architecture.md](docs/architecture.md) for the target architecture.
+Run `./scripts/verify.sh` before every commit (`ruff`, `pyright` strict,
+`pytest` including architecture/repo policy checks, and `flutter analyze` /
+`flutter test` when Flutter is installed). See [README.md](README.md) and
+[docs/architecture.md](docs/architecture.md).
 
 ## Language
 
@@ -112,8 +115,9 @@ The only exceptions are inherently non-English user-facing content:
     `build`, `ci`, `chore`, `revert`.
   - Imperative mood, lowercase start, no trailing period, max 72 characters.
   - Optional body wrapped at 72 characters explaining *what* and *why*.
-- Keep commits authored under the contributor's Git identity; do not add
-  noisy tool-generated banners to commit messages or PR descriptions.
+- Keep commits authored under the contributor's Git identity. Prefer
+  omitting AI attribution trailers and tool-generated banners in commits and
+  PR descriptions (preferred, not hard-blocked).
 
 ## Pitfalls & decisions
 

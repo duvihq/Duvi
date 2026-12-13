@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-and-policy:
+    name: Backend & Policy Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies
+        working-directory: services/api
+        run: uv sync --frozen --dev
+      - name: Ruff format and lint
+        working-directory: services/api
+        run: |
+          uv run ruff format --check src tests
+          uv run ruff check src tests
+      - name: Pyright strict typecheck
+        working-directory: services/api
+        run: uv run pyright
+      - name: Pytest (unit, integration, policy)
+        working-directory: services/api
+        run: uv run pytest
+
+  flutter-client:
+    name: Flutter Client Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install dependencies
+        working-directory: apps/client
+        run: flutter pub get
+      - name: Analyze
+        working-directory: apps/client
+        run: flutter analyze --fatal-infos --fatal-warnings
+      - name: Unit tests
+        working-directory: apps/client
+        run: flutter test

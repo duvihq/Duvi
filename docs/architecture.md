@@ -5,7 +5,8 @@ and target monorepo layout. It distinguishes **decided boundaries** from
 **open stack choices** so early scaffolding stays clean without over-committing
 volatile details.
 
-> **Status:** Foundation blueprint (pre-scaffold). Update this document in the
+> **Status:** Walking-skeleton scaffolded (`apps/client`, `services/api`,
+> `packages/contracts`, `knowledge/`, `infra/`). Update this document in the
 > same change whenever module boundaries, data ownership, or storage contracts
 > evolve.
 
@@ -84,28 +85,31 @@ formulas) that are read-heavy and latency-sensitive across devices:
 
 ---
 
-## 3. Target Monorepo Layout (Planned)
+## 3. Monorepo Layout & Dependency Rules
 
-Application code will be scaffolded into a modular monorepo with strict
-unidirectional dependencies:
+Application code lives in a modular monorepo with strict unidirectional
+dependencies enforced by automated tests (`services/api/tests/policy/test_repo_rules.py`):
 
 ```text
 Duvi/
 ├── apps/
-│   └── client/                # Flutter (Dart 3): iOS, Android, iPad, Web, Desktop
+│   └── client/                # Flutter (Dart 3.5+): Riverpod + go_router
 │       └── lib/
-│           ├── core/          # Narrow ports, error/result types, storage/network adapters
-│           └── features/      # Feature-first: assessment, diagnosis, courses, tutor
+│           ├── core/
+│           │   ├── domain/    # Sealed state machines (assessment, media cache)
+│           │   └── ports/     # Narrow consumer-defined interfaces
+│           └── features/      # Feature-first: assessment (courses, tutor next)
 ├── services/
-│   └── api/                   # Modular monolith backend (no premature microservices)
-│       ├── domain/            # Pure logic: state machines, adaptive selector, grading rules
-│       ├── application/       # Use cases orchestrating ports
-│       ├── infrastructure/    # Postgres/pgvector, S3 storage, LLM provider adapters
-│       └── interfaces/        # Thin HTTP/WebSocket handlers + DTO validation
+│   └── api/                   # Python 3.13 + FastAPI modular monolith (uv)
+│       └── src/duvi_api/
+│           ├── domain/        # Pure logic: state machines, adaptive selector, grading, narrow ports
+│           ├── application/   # Use cases orchestrating ports
+│           ├── infrastructure/# Storage URL signer, config, in-memory/Postgres adapters
+│           └── interfaces/    # Thin FastAPI routes + explicit Pydantic DTOs
 ├── packages/
-│   └── contracts/             # Shared OpenAPI / JSON Schemas (single source of truth)
-├── knowledge/                 # Versioned LM Wiki cards & seed curricula
-├── infra/                     # Local docker-compose (Postgres + pgvector + MinIO)
+│   └── contracts/             # Canonical OpenAPI contract (openapi.json)
+├── knowledge/                 # Versioned LM Wiki concept cards
+├── infra/                     # docker-compose (Postgres 16 + pgvector + MinIO)
 └── docs/                      # Architecture, engineering standards, ADRs, pitfalls
 ```
 
@@ -123,15 +127,15 @@ Duvi/
 
 ---
 
-## 4. Open Decisions (Pending ADRs)
+## 4. Decided Stack & Remaining Open Decisions
 
-The following choices are intentionally deferred until the walking skeleton
-is initialized and will be recorded in `docs/adr/` once decided:
+See [ADR-0002](adr/0002-tech-stack-flutter-and-python-fastapi.md) for the
+accepted Flutter/Dart + Python FastAPI stack. Remaining open choices to record
+as ADRs before production launch:
 
-1. **Backend runtime & language** (e.g., Python FastAPI vs. TypeScript).
-2. **Primary target region & edge vendor** (Cloudflare R2 + Edge CDN vs.
+1. **Primary target region & edge vendor** (Cloudflare R2 + Edge CDN vs.
    domestic OSS/COS + CDN).
-3. **Initial curriculum vertical & question modality** (math/STEM formulas,
+2. **Initial curriculum vertical & question modality** (math/STEM formulas,
    language audio/speech, coding exercises, or general assessment).
-4. **Flutter state management & local persistence stack** (e.g., Riverpod +
-   `go_router` + Drift/SQLite).
+3. **Client local persistence package** (e.g., Drift/SQLite for offline course
+   and question caching).

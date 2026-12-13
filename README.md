@@ -1,52 +1,78 @@
 # Duvi
 
-Duvi is a multi-platform AI adaptive learning platform built on Flutter/Dart.
-It combines a structured knowledge bank and LM Wiki / RAG layer with
-adaptive question delivery, hybrid scoring, personalized course
-recommendations, and edge-cached media delivery.
-
-> **Status:** Early initialization. Repository governance, engineering
-> standards, and foundational architecture decisions are established;
-> application scaffolding is next.
-
-## Core capabilities (planned)
-
-- **Multi-platform client (Flutter / Dart):** Responsive learning experience
-  across mobile, tablet, web, and desktop with local caching.
-- **Knowledge hub & LM Wiki / RAG:** Canonical knowledge graph connecting
-  questions, structured LM Wiki concept cards, learner mastery state, and
-  course lessons.
-- **Hybrid adaptive assessment:** Deterministic adaptive selection for low
-  latency and precision difficulty control, paired with LLM + RAG for
-  semantic search, tagging, error diagnosis, and tutoring.
-- **Layered scoring & course recommendation:** Deterministic grading for
-  objective items, rubric-guided LLM grading for subjective work, feeding a
-  unified mastery model that recommends targeted lessons.
-- **Decoupled media & edge delivery:** Metadata separated from binary course
-  assets via S3-compatible object storage and CDN edge caching.
+Duvi is a multi-platform AI adaptive learning platform built on Flutter/Dart
+and a Python FastAPI modular monolith. It combines a canonical Knowledge Node
+hub, LM Wiki / RAG corpus, deterministic adaptive assessment, layered scoring,
+targeted course recommendations, and edge-cached media delivery.
 
 ## Repository layout
 
-Current structure:
-
 ```text
 .
-├── AGENTS.md                 # Universal rules for humans and coding agents
-├── CONTRIBUTING.md           # Contributor workflow and review standards
-├── README.md                 # Project overview
-├── .env.example              # Environment variable contract (placeholders only)
-├── .editorconfig             # Cross-editor formatting defaults
-├── .gitattributes            # Line-ending and diff normalization
+├── AGENTS.md                   # Universal rules for humans and coding agents
+├── CONTRIBUTING.md             # Contributor workflow and review standards
+├── apps/
+│   └── client/                 # Flutter (Dart 3) client: sealed state machines, Riverpod, go_router
+├── services/
+│   └── api/                    # Python 3.13 + FastAPI hexagonal modular monolith (uv, ruff, pyright, pytest)
+├── packages/
+│   └── contracts/              # Canonical OpenAPI contract exported from services/api
+├── knowledge/
+│   └── wiki/                   # Versioned LM Wiki concept cards linked by Knowledge Node IDs
+├── infra/
+│   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
+├── scripts/
+│   ├── export_openapi.py       # Regenerates packages/contracts/openapi.json
+│   └── verify.sh               # Unified verification entrypoint
 └── docs/
-    ├── architecture.md       # System boundaries and planned monorepo layout
-    ├── engineering.md        # Engineering standards (interfaces, state machines, AI, testing)
-    ├── adr/                  # Architecture Decision Records
+    ├── architecture.md         # System boundaries and dependency rules
+    ├── engineering.md          # Engineering standards (interfaces, state machines, AI, testing)
+    ├── adr/                    # Architecture Decision Records
     └── agents/
-        └── pitfalls.md       # Real mistakes and traps recorded once
+        └── pitfalls.md         # Real mistakes and traps recorded once
 ```
 
-See [docs/architecture.md](docs/architecture.md) for the planned application
-monorepo layout (`apps/`, `services/`, `packages/`, `knowledge/`, `infra/`).
+## Quickstart
+
+### Verify everything
+
+```bash
+./scripts/verify.sh
+```
+
+### Backend (`services/api`)
+
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12–3.13.
+
+```bash
+cd services/api
+uv sync --dev
+uv run uvicorn duvi_api.interfaces.http.app:app --reload
+```
+
+Export the OpenAPI contract whenever HTTP schemas change:
+
+```bash
+cd services/api && uv run python ../../scripts/export_openapi.py
+```
+
+### Local infrastructure (`infra/`)
+
+```bash
+docker compose -f infra/docker-compose.yml up -d
+```
+
+### Flutter client (`apps/client`)
+
+Requires Flutter 3.24+ / Dart 3.5+. Generate native platform runners once on
+first local setup:
+
+```bash
+cd apps/client
+flutter create . --platforms=ios,android,web,macos
+flutter pub get
+flutter test
+```
 
 ## Documentation
 
