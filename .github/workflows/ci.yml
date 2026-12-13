@@ -64,6 +64,9 @@ jobs:
           DUVI_TEST_DATABASE_URL: postgresql://duvi:duvi_dev_only@127.0.0.1:5432/duvi
           DUVI_TEST_MINIO_ENDPOINT: 127.0.0.1:9000
         run: uv run pytest
+      - name: Offline evaluation
+        working-directory: services/api/tests
+        run: uv run --frozen python -m offline_eval ../../../evals/v1
       - name: ShellCheck repository scripts
         run: shellcheck scripts/*.sh .githooks/*
 
