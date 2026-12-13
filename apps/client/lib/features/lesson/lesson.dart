@@ -10,6 +10,7 @@ import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import 'geometry.dart';
+import 'solids.dart';
 
 class Lesson extends ConsumerStatefulWidget {
   const Lesson(this.task, {super.key, this.model = false});
@@ -25,7 +26,7 @@ class _LessonState extends ConsumerState<Lesson> {
   @override
   Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
-    final recommended = (day.percent ?? 0) >= 80
+    final recommended = (day.applicableScore ?? 0) >= 80
         ? 2
         : day.repair
         ? 0
@@ -33,8 +34,9 @@ class _LessonState extends ConsumerState<Lesson> {
     final level = selected ?? recommended;
     final task = widget.task;
     final repair = task == StudyTask.repair;
+    final chapter = day.school.next ?? day.school;
     return Detail(
-      repair ? Zh.angle : Zh.tasks[task.index],
+      repair ? Zh.angle : Zh.task(task, day.school),
       child: Pair(
         main: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -106,7 +108,7 @@ class _LessonState extends ConsumerState<Lesson> {
                 ),
               )
             else
-              const ChapterCard(Chapter.solids),
+              ChapterCard(chapter),
             gap24,
             Wrap(
               spacing: 8,
@@ -119,26 +121,44 @@ class _LessonState extends ConsumerState<Lesson> {
                   },
                   child: const Text(LessonZh.finish),
                 ),
-                TextButton(
-                  onPressed: () {
-                    ref.read(studyProvider.notifier).complete(task);
-                    context.push('/quiz');
-                  },
-                  child: const Text(LessonZh.test),
-                ),
+                if (task != StudyTask.preview)
+                  TextButton(
+                    onPressed: () {
+                      ref.read(studyProvider.notifier).complete(task);
+                      context.push('/quiz');
+                    },
+                    child: const Text(LessonZh.test),
+                  ),
+                if (day.cost(task) > 0)
+                  TextButton(
+                    onPressed: () {
+                      ref.read(studyProvider.notifier).skip(task);
+                      context.go('/plan');
+                    },
+                    child: const Text(Zh.skip),
+                  ),
               ],
             ),
           ],
         ),
-        side: const Column(
-          children: [
-            Diagram(),
-            gap8,
-            Text(LessonZh.line, style: caption),
-            gap24,
-            _Practice(),
-          ],
-        ),
+        side: task == StudyTask.review
+            ? const _Practice(chapter: Chapter.vectors)
+            : task == StudyTask.preview
+            ? Column(
+                children: [
+                  if (chapter == Chapter.solids) ...[const Solids(), gap16],
+                  _Practice(chapter: chapter),
+                ],
+              )
+            : const Column(
+                children: [
+                  Diagram(),
+                  gap8,
+                  Text(LessonZh.line, style: caption),
+                  gap24,
+                  _Practice(),
+                ],
+              ),
       ),
     );
   }
@@ -179,7 +199,8 @@ class _Model extends StatelessWidget {
 }
 
 class _Practice extends StatelessWidget {
-  const _Practice();
+  const _Practice({this.chapter});
+  final Chapter? chapter;
   @override
   Widget build(BuildContext context) => Panel(
     child: Column(
@@ -187,11 +208,17 @@ class _Practice extends StatelessWidget {
       children: [
         const SectionHeading(LessonZh.linked, style: strong),
         gap8,
-        for (final (i, name) in LessonZh.examples.indexed)
+        for (final (name, answer) in [
+          if (chapter case final c?)
+            LessonZh.selfCheck[c.index]
+          else
+            for (final (i, q) in LessonZh.examples.indexed)
+              (q, LessonZh.solutions[i]),
+        ])
           Accordion(
             title: StudyText(name),
             children: [
-              StudyText(LessonZh.solutions[i], style: body),
+              StudyText(answer, style: body),
               gap16,
             ],
           ),
@@ -223,10 +250,17 @@ class ChapterCard extends StatelessWidget {
   );
 }
 
-class School extends ConsumerWidget {
+class School extends ConsumerStatefulWidget {
   const School({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<School> createState() => _SchoolState();
+}
+
+class _SchoolState extends ConsumerState<School> {
+  Chapter? draft;
+
+  @override
+  Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
     final entries = day.paper?.source == PaperSource.homework
         ? day.paper!.entries
@@ -234,7 +268,8 @@ class School extends ConsumerWidget {
     final vectors = entries
         .where((e) => e.prompt.contains(LessonZh.vectorTerm))
         .length;
-    final chapter = day.chapter ?? Chapter.vectors;
+    final chapter = draft ?? day.school;
+    final confirmed = chapter == day.chapter;
     return Detail(
       Zh.school,
       child: Pair(
@@ -250,8 +285,10 @@ class School extends ConsumerWidget {
                   SectionHeading(Zh.chapter(chapter)),
                   gap8,
                   Text(
-                    day.chapter != null
+                    confirmed
                         ? LessonZh.confirmed
+                        : draft != null
+                        ? LessonZh.browsing
                         : vectors == 0
                         ? LessonZh.example
                         : LessonZh.confidence(vectors, entries.length),
@@ -259,22 +296,36 @@ class School extends ConsumerWidget {
                   gap16,
                   Wrap(
                     spacing: 8,
+                    runSpacing: 10,
                     children: [
                       for (final c in Chapter.values)
                         ChoiceChip(
+                          showCheckmark: false,
+                          avatar: SizedBox.square(
+                            dimension: 20,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: c == chapter
+                                  ? const Icon(Icons.check, size: 18)
+                                  : Text('${c.index + 1}', style: caption),
+                            ),
+                          ),
+                          materialTapTargetSize: MaterialTapTargetSize.padded,
+                          visualDensity: VisualDensity.standard,
                           label: Text(Zh.chapters[c.index]),
                           selected: c == chapter,
                           selectedColor: mint,
-                          onSelected: (_) =>
-                              ref.read(studyProvider.notifier).confirm(c),
+                          onSelected: (_) => setState(() => draft = c),
                         ),
                     ],
                   ),
                   gap16,
                   FilledButton(
-                    onPressed: () =>
-                        ref.read(studyProvider.notifier).confirm(chapter),
-                    child: const Text(LessonZh.chapter),
+                    onPressed: confirmed
+                        ? null
+                        : () =>
+                              ref.read(studyProvider.notifier).confirm(chapter),
+                    child: Text(confirmed ? LessonZh.saved : LessonZh.chapter),
                   ),
                 ],
               ),

@@ -19,10 +19,12 @@ class QuizScaffold extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions,
+    this.bottom,
   });
   final String title;
   final Widget child;
   final List<Widget>? actions;
+  final Widget? bottom;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -54,6 +56,7 @@ class QuizScaffold extends StatelessWidget {
       ),
     ),
     child: Scaffold(
+      bottomNavigationBar: bottom,
       appBar: AppBar(
         leading: BackButton(
           onPressed: () => context.canPop() ? context.pop() : context.go('/'),
