@@ -12,6 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('a perfect first retest does not introduce new remediation', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(studyProvider.notifier).grade(20, 20);
+    expect(container.read(studyProvider).repair, isFalse);
+  });
   test('clearing a paper keeps unrelated progress', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);

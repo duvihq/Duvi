@@ -41,7 +41,7 @@ class StudyController extends Notifier<StudyDay> {
     if (score < 80) done.remove(StudyTask.repair);
     state = state.change(
       score: score,
-      needsRepair: true,
+      needsRepair: state.repair || score < 80,
       done: done,
       before: state.plan,
     );
