@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
@@ -332,20 +333,16 @@ def test_diagnose_paper_candidate_rejects_unconfigured_foreign_stale_and_unconfi
     with pytest.raises(PaperStorageUnavailableError):
         unconfigured.diagnose_paper_candidate(req)
 
-    # Defense in depth when a reader returns a foreign owner or stale enrollment.
-    foreign_paper = _confirmed_paper(owner_id="other-student")
-    foreign_service, _, _ = _service(
-        provider, papers=FixedPaperReader({foreign_paper.paper_id: foreign_paper})
-    )
-    with pytest.raises(PaperNotFoundError):
-        foreign_service.diagnose_paper_candidate(req)
-
-    stale_paper = _confirmed_paper(enrollment_id="enr-old")
-    stale_service, _, _ = _service(
-        provider, papers=FixedPaperReader({stale_paper.paper_id: stale_paper})
-    )
-    with pytest.raises(PaperNotFoundError):
-        stale_service.diagnose_paper_candidate(req)
+    for mismatched in (
+        _confirmed_paper(owner_id="other-student"),
+        _confirmed_paper(enrollment_id="enr-old"),
+        _confirmed_paper(enrollment_id=None),
+        replace(_confirmed_paper(), paper_id=PaperId("ppr_other")),
+    ):
+        service, _, _ = _service(provider, papers=FixedPaperReader({req.paper_id: mismatched}))
+        with pytest.raises(PaperNotFoundError):
+            service.diagnose_paper_candidate(req)
+    assert provider.requests == []
 
     unconfirmed = _confirmed_paper(status=PaperStatus.NEEDS_CONFIRMATION)
     unconfirmed_service, _, _ = _service(

@@ -170,12 +170,11 @@ class DiagnosisService:
         )
         # Defense in depth: never diagnose a paper that does not belong to the authenticated
         # student and current enrollment, even if an adapter fails to scope its read.
-        if paper.owner_id != request.learner_id:
-            raise PaperNotFoundError(f"Paper '{request.paper_id}' not found")
-        if request.owner_enrollment_id is not None and paper.owner_enrollment_id not in {
-            None,
-            request.owner_enrollment_id,
-        }:
+        if (
+            paper.paper_id != request.paper_id
+            or paper.owner_id != request.learner_id
+            or paper.owner_enrollment_id != request.owner_enrollment_id
+        ):
             raise PaperNotFoundError(f"Paper '{request.paper_id}' not found")
 
         candidate, attempt = derive_confirmed_candidate_attempt(
