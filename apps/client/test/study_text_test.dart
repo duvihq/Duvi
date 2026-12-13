@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:duvi_client/features/quiz/quiz_widgets.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/math_zh.dart';
@@ -38,6 +41,54 @@ void main() {
     }
     expect(speakMathZh(r'\displaystyle x\!+1'), 'x加1');
   });
+
+  test('TeX commands retain the meaning of signs, relations and degrees', () {
+    for (final (source, label) in [
+      (r'x=\pm2', 'x等于正负2'),
+      (r'x=\mp2', 'x等于负正2'),
+      (r'2\times3\div4', '2乘3除以4'),
+      (r'x\neq y\approx z', 'x不等于y约等于z'),
+      (r'x\in A', 'x属于A'),
+      (r'AB\perp BC', 'AB垂直于BC'),
+      (r'AB\parallel CD', 'AB平行于CD'),
+      (r'\angle ABC=74^\circ', '角ABC等于74度'),
+      (r'\angle ABC=74^{\circ}', '角ABC等于74度'),
+      (r'\triangle ABC', '三角形ABC'),
+      (r'\infty', '无穷'),
+      (r'\sqrt{9}', '根号 9'),
+      (r'\text{答案}\$5', '答案美元5'),
+      (r'x\unsupported y', 'x未识别的数学符号y'),
+    ]) {
+      expect(speakMathZh(source).trim(), label, reason: source);
+    }
+  });
+
+  test(
+    'shipped lesson, paper and curriculum fixtures have speech coverage',
+    () {
+      final gold = jsonDecode(
+        File('../../evals/v1/gold.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final sample = File(
+        '../../services/api/src/duvi_api/interfaces/http/content_sample.py',
+      ).readAsStringSync();
+      for (final source in [
+        ...LessonZh.formula,
+        LessonZh.vectorFormula,
+        PaperZh.samplePrompt,
+        for (final fixture in gold['recognition'] as List<dynamic>)
+          (fixture as Map<String, dynamic>)['transcript'] as String,
+        for (final rawString in RegExp(r'r"([^"]*)"').allMatches(sample))
+          rawString[1]!,
+      ]) {
+        expect(
+          speakMathZh(source),
+          isNot(contains('未识别的数学符号')),
+          reason: source,
+        );
+      }
+    },
+  );
 
   testWidgets('rendered equations speak as one labeled Chinese formula', (
     tester,
