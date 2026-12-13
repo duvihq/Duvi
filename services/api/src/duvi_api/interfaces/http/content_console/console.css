@@ -43,6 +43,8 @@ p { margin: 0 0 12px; }
 .status[data-status="in_review"] { background: #fff1bc; }
 .metric { display: block; font-size: 32px; line-height: 1.2; font-weight: 750; }
 label.field { display: block; margin: 12px 0; font-weight: 650; }
+.file-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0; }
+#file-name { color: var(--muted); overflow-wrap: anywhere; }
 input, textarea, select, button, .button { font: inherit; color: inherit; min-height: 48px; border-radius: 10px; border: 1px solid #8b9ab9; background: #fff; padding: 8px 13px; }
 textarea, input { display: block; width: 100%; margin: 4px 0 0; }
 textarea { min-height: 100px; resize: vertical; font: 13px/1.5 ui-monospace, monospace; }

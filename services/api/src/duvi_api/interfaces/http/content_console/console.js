@@ -67,11 +67,11 @@ async function api(path, method = "GET", body) {
     signInPage();
   }
   if (!response.ok) {
-    const detail = Array.isArray(value.detail)
-      ? value.detail.map(item => item.loc.slice(1).join(".") + ": " + item.msg).join("; ")
-      : value.detail;
     const key = ({401: "authRequired", 403: "forbidden", 404: "notFound", 409: "conflict", 422: "invalid"})[response.status] || "requestFailed";
-    throw new Error(t(key) + (response.status === 422 && detail ? " " + detail : ""));
+    const fields = response.status === 422 && Array.isArray(value.detail)
+      ? value.detail.map(item => item.loc.slice(1).join(".")).filter(Boolean)
+      : [];
+    throw new Error(t(key) + (fields.length ? t("invalidFields", {fields: fields.join("、")}) : ""));
   }
   return value;
 }
@@ -95,7 +95,9 @@ function importPage() {
     '<div class="grid">' + card(t("manifest"),
       '<p class="muted">' + t("manifestHelp") + '</p>' +
       '<div class="actions"><button id="sample">' + t("loadSample") + '</button></div>' +
-      '<label class="field">' + t("chooseFile") + '<input id="file" type="file" accept=".json,.docx,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>' +
+      '<div class="file-picker"><button id="choose-file" type="button" aria-describedby="file-name">' + t("chooseFile") + '</button>' +
+      '<span id="file-name" role="status">' + t("noFileChosen") + '</span>' +
+      '<input id="file" type="file" hidden accept=".json,.docx,application/json,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></div>' +
       '<form id="import"><label class="field">' + t("manifestJson") + '<textarea id="manifest" required spellcheck="false" placeholder="' + t("manifestPlaceholder") + '"></textarea></label>' +
       '<div class="actions"><button class="primary">' + t("importDraft") + '</button><button id="preview-manifest" type="button">' + t("previewManifest") + '</button></div></form>') +
     '<div>' + card(t("checklist"),
@@ -126,8 +128,11 @@ function importPage() {
     try { setManifest(pretty(await api("/sample"))); await showManifest(); report(t("sampleLoaded")); }
     catch (error) { report(error.message, true); }
   };
-  document.querySelector("#file").onchange = async event => {
-    const file = event.target.files[0];
+  const fileInput = document.querySelector("#file");
+  document.querySelector("#choose-file").onclick = () => fileInput.click();
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    document.querySelector("#file-name").textContent = file ? file.name : t("noFileChosen");
     if (!file) return;
     if (/\.docx$/i.test(file.name)) {
       if (file.size > 2_000_000) { report(t("maxDocx"), true); return; }
@@ -152,7 +157,7 @@ function importPage() {
     const result = await api("/preview", "POST", {source: data.get("source")});
     const format = await mathPreview([result.transcript]);
     document.querySelector("#transcript").innerHTML = '<div class="formula-panel">' + format(result.transcript) + '</div><p class="muted">' + t("tags") +
-      escape(result.suggested_tags.join(", ") || t("none")) + '</p>';
+      escape(result.suggested_tags.map(statusLabel).join("、") || t("none")) + '</p>';
   });
 }
 
@@ -163,7 +168,7 @@ async function queuePage() {
     '<div class="grid tiles">' + stats.map(([label, state]) =>
       card(label, '<span class="metric">' + rows.filter(row => row.status === state).length + '</span>', "soft")).join("") + '</div>' +
     card(t("versions"), rows.length ? rows.map(row => '<div class="row"><div><b>' + escape(row.edition.package) +
-      '</b><p class="muted">Version ' + row.edition.version + '</p></div>' + badge(row.status) +
+      '</b><p class="muted">' + t("version") + row.edition.version + '</p></div>' + badge(row.status) +
       '<a class="button" href="#queue/' + escape(row.edition.package) + '/' + row.edition.version + '">' + t("openReview") + '</a></div>').join("")
       : '<p class="muted">' + t("emptyQueue") + '</p><a class="button" href="#import">' + t("goImport") + '</a>');
 }
@@ -183,7 +188,7 @@ async function detailPage(path) {
     '<div class="grid"><div>' + card(t("inspect"), contents) +
     card(t("history"), history.length ? history.map(item => '<div class="row"><div><b>' + escape(statusLabel(item.decision)) +
       '</b><p class="muted">' + escape(item.actor) + (item.reason ? " · " + escape(item.reason) : "") +
-      '</p></div><time>' + escape(item.occurred_at.slice(0, 16).replace("T", " ")) + ' UTC</time></div>').join("")
+      '</p></div><time>' + t("utcTime", {time: escape(item.occurred_at.slice(0, 16).replace("T", " "))}) + '</time></div>').join("")
       : '<p class="muted">' + t("noDecisions") + '</p>', "single") + '</div><div>' +
     card(t("decision"), badge(review.status) + '<p></p><p class="muted">' + t("version") + review.edition.version +
       t("reviewer") + escape(review.reviewer_id || t("unassigned")) + '</p>' +
@@ -237,7 +242,7 @@ async function reusePage() {
       '<form id="probe"><label class="field">' + t("nodeId") + '<input name="node" required value="' + escape(node) + '"></label>' +
       '<label class="field">' + t("plainVersion") + '<input name="version" type="number" min="1" required value="' + (published?.edition.version || 1) + '"></label>' +
       '<label class="field">' + t("tierTwo") + '<input name="question_key" required value="' + escape(question) + '"></label>' +
-      '<label class="field">' + t("wrongAnswer") + '<input name="wrong_answer" maxlength="240" required value="x = 12"></label>' +
+      '<label class="field">' + t("wrongAnswer") + '<input name="wrong_answer" maxlength="240" required value="' + escape(t("wrongAnswerExample")) + '"></label>' +
       '<button class="primary">' + t("compareAction") + '</button></form>') +
     card(t("compareResult"), '<div id="probe-result" aria-live="polite"><p class="muted">' + t("compareEmpty") + '</p></div>') + '</div>';
   if (actor.role !== "student") {
@@ -283,7 +288,7 @@ async function oversightPage() {
   view.innerHTML = heading(t("oversightSection"), t("oversight"), t("weekSummary", {date: escape(data.week_start)})) +
     '<div class="grid">' + card(t("reportList"), data.reports.map(item => '<div class="row"><div><b>' +
       escape(statusLabel(item.kind)) + '</b><p>' + escape(item.detail) + '</p><p class="muted">' + t("trace") + '' + escape(item.trace) +
-      ' · SLA ' + escape(statusLabel(item.sla)) + '</p></div>' + (actor.role === "support" && !item.triaged_at ?
+      t("triageDeadline") + escape(statusLabel(item.sla)) + '</p></div>' + (actor.role === "support" && !item.triaged_at ?
         '<form data-report="' + item.id + '"><button>' + t("triage") + '</button></form>' : '') + '</div>').join("") ||
       '<p class="muted">' + t("noReports") + '</p>') +
     card(t("rejectionSample"), data.rejections.map(item => '<div class="row"><div><b>' + escape(item.package) +

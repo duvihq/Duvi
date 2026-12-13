@@ -65,6 +65,8 @@ def test_content_requires_trusted_identity_and_serves_chinese_catalog(
         assert catalog["signInTitle"] == "登录课程工作台"
         assert catalog["importTitle"] == "导入内容包"
         assert catalog["queue"] == "审核队列"
+        assert catalog["chooseFile"] == "选择 JSON 或 DOCX 文件"
+        assert catalog["noFileChosen"] == "尚未选择文件"
         sample = client.get("/content/sample", headers=bearer(tokens["operator"])).json()
         assert sample["title"] == "高中数学：等差数列的公差与通项"  # noqa: RUF001
         assert "Duvi 原创高中数学练习" in sample["provenance"]
