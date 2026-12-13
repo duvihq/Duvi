@@ -201,8 +201,9 @@ async function queuePage() {
   view.innerHTML = heading(t("governance"), t("queue"), t("queueSummary")) +
     '<div class="grid tiles">' + stats.map(([label, state]) =>
       card(label, '<span class="metric">' + rows.filter(row => row.status === state).length + '</span>', "soft")).join("") + '</div>' +
-    card(t("versions"), rows.length ? rows.map(row => '<div class="row"><div><b>' + escape(row.edition.package) +
-      '</b><p class="muted">' + t("version") + row.edition.version + '</p></div>' + badge(row.status) +
+    card(t("versions"), rows.length ? rows.map(row => '<div class="row"><div><b>' + escape(row.title) +
+      '</b><small class="internal-id">' + escape(row.edition.package) +
+      '</small><p class="muted">' + t("version") + row.edition.version + '</p></div>' + badge(row.status) +
       '<a class="button" href="#queue/' + escape(row.edition.package) + '/' + row.edition.version + '">' + t("openReview") + '</a></div>').join("")
       : '<p class="muted">' + t("emptyQueue") + '</p><a class="button" href="#import">' + t("goImport") + '</a>');
 }

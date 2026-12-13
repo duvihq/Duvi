@@ -1,5 +1,6 @@
 import json
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from hashlib import sha256
@@ -65,6 +66,11 @@ class ReuseProbe(StrictBody):
     version: Version
     question_key: Annotated[str, Field(pattern=r"^[a-f0-9]{64}:[a-z0-9-]{1,64}$")]
     wrong_answer: Line
+
+
+@dataclass(frozen=True, kw_only=True)
+class ReviewSummary(Review):
+    title: Line
 
 
 def _no_store(response: Response) -> None:
@@ -155,9 +161,19 @@ def create_content_router(
         return await preview_docx(request, documents, package, version)
 
     @router.get("/packages")
-    def reviews(actor: Actor = identity) -> list[Review]:
+    def reviews(actor: Actor = identity) -> list[ReviewSummary]:
         require_role(actor, STAFF)
-        return get_store().list_reviews()
+        return [
+            ReviewSummary(
+                review.edition,
+                review.digest,
+                review.status,
+                review.reviewer_id,
+                review.published_at,
+                title=title,
+            )
+            for review, title in get_store().list_reviews()
+        ]
 
     @router.get("/packages/{package}/{version}")
     def detail(package: Slug, version: Version, actor: Actor = identity) -> dict[str, object]:
