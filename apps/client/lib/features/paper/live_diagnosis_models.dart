@@ -37,7 +37,9 @@ final class DiagnosisCause {
 }
 
 final class AttemptDiagnosis {
+  final String traceId;
   const AttemptDiagnosis({
+    required this.traceId,
     required this.available,
     required this.causes,
     required this.depth,

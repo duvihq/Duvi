@@ -231,6 +231,11 @@ class _LiveDiagnosisCardBody extends StatelessWidget {
                 if (degraded.fallback case final fallback?) ...[
                   gap8,
                   Text(
+                    LivePaperZh.diagnosisTrace(fallback.traceId),
+                    style: caption,
+                  ),
+                  gap8,
+                  Text(
                     '${LivePaperZh.depthTitle}：${LivePaperZh.depthLabel(fallback.depth)} · ${fallback.depthReason}',
                     style: caption,
                   ),
@@ -265,6 +270,8 @@ class _ReadyDiagnosisDetails extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
+      Text(LivePaperZh.diagnosisTrace(diagnosis.traceId), style: caption),
+      gap8,
       if (diagnosis.causes.isEmpty)
         const Text(LivePaperZh.noCauseFound, style: body)
       else
