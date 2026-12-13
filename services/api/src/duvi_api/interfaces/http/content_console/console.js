@@ -63,21 +63,42 @@ async function artifactPreview(artifacts) {
     const title = nodes.map(node => nodeTitles.get(node)).find(Boolean);
     return title ? t("namedQuestion", {title, number}) : t("questionNumber", {number});
   };
-  const format = await mathPreview(artifacts.flatMap(entry => entry.kind === "question" ?
-    [entry.prompt_latex, entry.worked_solution_latex, ...entry.rubric.flatMap(item => [item.description, item.evidence])] :
-    [entry.text]));
+  const format = await mathPreview(artifacts.flatMap(entry => {
+    if (entry.kind === "question") {
+      return [entry.prompt_latex, entry.worked_solution_latex, ...entry.rubric.flatMap(item => [item.description, item.evidence])];
+    }
+    if (entry.kind === "solution_model") {
+      return [entry.common_features, ...entry.general_procedure, entry.applicability_conditions, entry.boundary_cases];
+    }
+    return [entry.text, ...(entry.error_causes ?? []).map(item => item.cause)];
+  }));
   let questionNumber = 0;
-  return artifacts.map(entry => entry.kind === "question" ?
-    '<h3>' + escape(questionTitle(entry.nodes, ++questionNumber)) + '</h3>' + displayId(entry.id) +
-    '<div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
-    '<p class="muted">' + t("worked") + '</p><div class="formula-panel">' + format(entry.worked_solution_latex) + '</div>' +
-    '<p class="muted">' + t("nodes") + entry.nodes.map(nodeName).join(t("nodeSeparator")) +
-    t("validation") + escape(entry.validation_record) + '</p>' +
-    '<p class="muted">' + t("figures") + escape((entry.figures ?? []).map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
-    '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
-      '<div class="row"><div><b>' + format(item.description) + '</b><p class="math-copy">' + format(item.evidence) +
-      '</p></div><b>' + escape(item.points) + t("pointUnit") + '</b></div>').join("") + '</details>' :
-    '<h3>' + escape(entry.title) + '</h3><p class="math-copy">' + format(entry.text) + '</p>').join("");
+  return artifacts.map(entry => {
+    if (entry.kind === "question") {
+      return '<h3>' + escape(questionTitle(entry.nodes, ++questionNumber)) + '</h3>' + displayId(entry.id) +
+        '<div class="formula-panel">' + format(entry.prompt_latex) + '</div>' +
+        '<p class="muted">' + t("worked") + '</p><div class="formula-panel">' + format(entry.worked_solution_latex) + '</div>' +
+        '<p class="muted">' + t("nodes") + entry.nodes.map(nodeName).join(t("nodeSeparator")) +
+        t("validation") + escape(entry.validation_record) + '</p>' +
+        '<p class="muted">' + t("figures") + escape((entry.figures ?? []).map(asset => asset.key + " v" + asset.version).join(", ") || t("none")) + '</p>' +
+        '<details><summary>' + t("rubric") + '</summary>' + entry.rubric.map(item =>
+          '<div class="row"><div><b>' + format(item.description) + '</b><p class="math-copy">' + format(item.evidence) +
+          '</p></div><b>' + escape(item.points) + t("pointUnit") + '</b></div>').join("") + '</details>';
+    }
+    if (entry.kind === "solution_model") {
+      return '<h3>' + escape(entry.title) + '</h3>' + displayId(entry.id) +
+        '<p class="muted">' + t("nodes") + nodeName(entry.node) + '</p>' +
+        '<p><b>' + t("modelFeatures") + '</b> ' + format(entry.common_features) + '</p>' +
+        '<p><b>' + t("modelProcedure") + '</b></p><ol>' + entry.general_procedure.map(step => '<li>' + format(step) + '</li>').join("") + '</ol>' +
+        '<p><b>' + t("modelConditions") + '</b> ' + format(entry.applicability_conditions) + '</p>' +
+        '<p><b>' + t("modelBoundaries") + '</b> ' + format(entry.boundary_cases) + '</p>' +
+        '<p class="muted">' + t("linkedQuestions") + escape(entry.linked_question_ids.join(", ")) + '</p>';
+    }
+    return '<h3>' + escape(entry.title) + '</h3><p class="math-copy">' + format(entry.text) + '</p>' +
+      ((entry.prerequisites ?? []).length ? '<p class="muted">' + t("prerequisites") + entry.prerequisites.map(nodeName).join(t("nodeSeparator")) + '</p>' : '') +
+      ((entry.error_causes ?? []).length ? '<details><summary>' + t("errorCauses") + '</summary>' + entry.error_causes.map(item =>
+        '<div class="row"><div><b>' + escape(item.label) + '</b><p class="math-copy">' + format(item.cause) + '</p></div>' + displayId(item.tag) + '</div>').join("") + '</details>' : '');
+  }).join("");
 }
 
 async function api(path, method = "GET", body) {

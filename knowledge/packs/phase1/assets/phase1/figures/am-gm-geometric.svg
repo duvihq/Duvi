@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Semicircle geometric illustration of AM-GM inequality">
+  <title>Semicircle geometric illustration of AM-GM inequality</title>
+
+  <style>
+    .bg { fill: #fffdf7; }
+    .grid { stroke: #efe7d2; stroke-width: 1; }
+    .axis { stroke: #334155; stroke-width: 1.8; }
+    .ink { stroke: #0f172a; stroke-width: 2.2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .teal { stroke: #0f766e; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+    .violet { stroke: #6d28d9; stroke-width: 2; fill: none; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .amber { stroke: #b45309; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+    .fill-soft { fill: #e6f7f2; fill-opacity: 0.65; }
+    .fill-warm { fill: #fef3c7; fill-opacity: 0.7; }
+    .pt { fill: #0f172a; }
+    .pt-teal { fill: #0f766e; }
+    .pt-violet { fill: #6d28d9; }
+    .lbl { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600; fill: #0f172a; }
+    .lbl-teal { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0f766e; }
+    .lbl-violet { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #6d28d9; }
+    .lbl-muted { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; fill: #475569; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="360" height="220" rx="12"/>
+  <line class="axis" x1="40" y1="168" x2="320" y2="168"/>
+  <path class="fill-soft" d="M 60 168 A 120 120 0 0 1 300 168 Z"/>
+  <path class="ink" d="M 60 168 A 120 120 0 0 1 300 168"/>
+  <line class="teal" x1="180" y1="168" x2="180" y2="48"/>
+  <line class="amber" x1="120" y1="168" x2="120" y2="64"/>
+  <line class="violet" x1="60" y1="168" x2="120" y2="64"/>
+  <line class="violet" x1="300" y1="168" x2="120" y2="64"/>
+  <circle class="pt" cx="60" cy="168" r="3.5"/><text class="lbl" x="48" y="186">A</text>
+  <circle class="pt" cx="120" cy="168" r="3.5"/><text class="lbl" x="115" y="186">D</text>
+  <circle class="pt" cx="180" cy="168" r="3.5"/><text class="lbl" x="175" y="186">O</text>
+  <circle class="pt" cx="300" cy="168" r="3.5"/><text class="lbl" x="296" y="186">B</text>
+  <circle class="pt-teal" cx="180" cy="48" r="3.5"/><text class="lbl-teal" x="188" y="46">(a+b)/2</text>
+  <circle fill="#b45309" cx="120" cy="64" r="3.5"/><text class="lbl" x="72" y="58" fill="#b45309">sqrt(ab)</text>
+  <text class="lbl-muted" x="84" y="160">a</text>
+  <text class="lbl-muted" x="220" y="160">b</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Exponential growth points of a geometric sequence with q>1">
+  <title>Exponential growth points of a geometric sequence with q>1</title>
+
+  <style>
+    .bg { fill: #fffdf7; }
+    .grid { stroke: #efe7d2; stroke-width: 1; }
+    .axis { stroke: #334155; stroke-width: 1.8; }
+    .ink { stroke: #0f172a; stroke-width: 2.2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .teal { stroke: #0f766e; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+    .violet { stroke: #6d28d9; stroke-width: 2; fill: none; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .amber { stroke: #b45309; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+    .fill-soft { fill: #e6f7f2; fill-opacity: 0.65; }
+    .fill-warm { fill: #fef3c7; fill-opacity: 0.7; }
+    .pt { fill: #0f172a; }
+    .pt-teal { fill: #0f766e; }
+    .pt-violet { fill: #6d28d9; }
+    .lbl { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600; fill: #0f172a; }
+    .lbl-teal { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0f766e; }
+    .lbl-violet { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #6d28d9; }
+    .lbl-muted { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; fill: #475569; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="360" height="220" rx="12"/>
+  <line class="axis" x1="42" y1="178" x2="328" y2="178" marker-end="url(#arr)"/>
+  <line class="axis" x1="56" y1="192" x2="56" y2="26" marker-end="url(#arr)"/>
+  <path class="violet" d="M 88 168 Q 210 156 296 38"/>
+  <g class="pt-teal">
+    <circle cx="88" cy="168" r="4.5"/><circle cx="140" cy="158" r="4.5"/>
+    <circle cx="192" cy="138" r="4.5"/><circle cx="244" cy="98" r="4.5"/>
+    <circle cx="296" cy="38" r="4.5"/>
+  </g>
+  <text class="lbl" x="330" y="182">n</text>
+  <text class="lbl" x="64" y="34">a_n</text>
+  <text class="lbl-teal" x="208" y="54">a_n = a_1 * q^(n-1)</text>
+</svg>

@@ -70,7 +70,7 @@ class Results extends ConsumerWidget {
               children: [
                 SectionHeading(PaperZh.summary(paper.entries.length, wrong)),
                 gap16,
-                if (!split) ...[support, gap16],
+                if (!split) ...[plan, gap16],
                 for (final (i, e) in paper.indexed) ...[
                   Panel(
                     padding: 16,
@@ -80,7 +80,10 @@ class Results extends ConsumerWidget {
                       shape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
-                      children: [_Finding(e, i)],
+                      children: [
+                        _Finding(e, i),
+                        if (!split && i == firstError) const Diagram(),
+                      ],
                     ),
                   ),
                   gap8,

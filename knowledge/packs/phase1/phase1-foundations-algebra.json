@@ -1,0 +1,553 @@
+{
+  "schema_version": 1,
+  "package": "phase1-foundations-algebra",
+  "version": 1,
+  "title": "高中数学第一阶段：集合、不等式与函数基础",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "sets-and-interval-notation",
+      "title": "集合的关系、运算与区间表示",
+      "text": "集合由确定、互异的元素组成，常用列举法、描述法和区间表示连续实数集。求交集 $A \\cap B$ 时取公共部分，求并集 $A \\cup B$ 时合并全部元素，求补集 $\\complement_U A$ 时先明确全集 $U$。处理含参包含关系 $A \\subseteq B$ 时，必须优先讨论 $A = \\varnothing$ 的情形，并在数轴上核验端点能否取等。",
+      "prerequisites": [],
+      "error_causes": [
+        {
+          "tag": "endpoint-equality-error",
+          "label": "端点等号取舍错误",
+          "cause": "在数轴上比较区间包含关系时，忽略开闭区间差异导致端点等号多取或漏取。"
+        },
+        {
+          "tag": "empty-set-omitted",
+          "label": "遗漏空集情形",
+          "cause": "由 $A \\subseteq B$ 反求参数范围时，忘记空集是任何集合的子集，漏掉 $A=\\varnothing$ 的解。"
+        },
+        {
+          "tag": "complement-universe-mix",
+          "label": "补集端点与全集混淆",
+          "cause": "求补集时未将开端点改为闭端点（或相反），或未在指定全集内取补。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/sets-number-line.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "set-operations-number-line",
+      "node": "sets-and-interval-notation",
+      "title": "数轴法求连续实数集的交、并、补",
+      "common_features": "已知两个或多个用不等式或区间给出的连续实数集，要求计算交集、并集或补集。",
+      "general_procedure": [
+        "先化简各集合中的不等式，统一写成规范区间形式。",
+        "在同一条数轴上标出各区间，实心点表示含端点，空心点表示不含端点。",
+        "按交取重叠、并取覆盖、补取全集余部的规则读出结果，并复核每个端点的开闭。"
+      ],
+      "applicability_conditions": "集合元素为连续实数区间，且全集 $U$ 明确（常为 $\\mathbb{R}$）。",
+      "boundary_cases": "若集合元素限定为整数 $x \\in \\mathbb{Z}$，不能直接保留连续区间，必须离散列举；端点一开一闭时，交集取开、并集取闭。",
+      "linked_question_ids": [
+        "sets-q1-interval-ops",
+        "sets-q3-complement-intersection"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "subset-parameter-boundary",
+      "node": "sets-and-interval-notation",
+      "title": "由子集包含关系反求参数取值范围",
+      "common_features": "已知含参数集合 $A$ 与定集合 $B$ 满足 $A \\subseteq B$ 或 $A \\cap B = A$，求参数范围。",
+      "general_procedure": [
+        "先将 $A \\cap B = A$ 或 $A \\cup B = B$ 等价转化为 $A \\subseteq B$。",
+        "分类讨论：先解 $A = \\varnothing$ 对应的参数范围，再讨论 $A \\ne \\varnothing$。",
+        "当 $A \\ne \\varnothing$ 时在数轴上列端点不等式，并单独代入端点等号检验是否仍满足包含关系。"
+      ],
+      "applicability_conditions": "存在含参集合且题目给出包含、交为空或并集恒等等价条件。",
+      "boundary_cases": "若 $A$ 为闭区间而 $B$ 为开区间，端点重合时不满足 $A \\subseteq B$，不可取等；若题目条件为真子集 $A \\subsetneq B$，还需排除 $A=B$。",
+      "linked_question_ids": [
+        "sets-q2-subset-parameter",
+        "sets-q3-complement-intersection"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "sets-q1-interval-ops",
+      "nodes": [
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "已知全集 $U = \\mathbb{R}$，集合 $A = \\{x \\mid -2 \\le x < 3\\}$，$B = \\{x \\mid 1 < x \\le 5\\}$。求 $A \\cap B$ 与 $A \\cup B$，并用区间表示。",
+      "worked_solution_latex": "在数轴上标出 $A = [-2, 3)$ 与 $B = (1, 5]$。\n两集合公共部分为 $1 < x < 3$，故 $A \\cap B = (1, 3)$。\n两集合覆盖的全部范围为 $-2 \\le x \\le 5$，故 $A \\cup B = [-2, 5]$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "endpoint-equality-error"
+      ],
+      "rubric": [
+        {
+          "id": "intersection",
+          "description": "正确写出交集并准确处理开端点。",
+          "evidence": "得出 $A \\cap B = (1, 3)$。",
+          "points": 2
+        },
+        {
+          "id": "union",
+          "description": "正确写出并集并准确处理闭端点。",
+          "evidence": "得出 $A \\cup B = [-2, 5]$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sets-number-line.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "sets-q2-subset-parameter",
+      "nodes": [
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "已知集合 $A = \\{x \\mid m - 1 \\le x \\le 2m + 1\\}$，$B = \\{x \\mid -2 \\le x \\le 5\\}$。若 $A \\subseteq B$，求实数 $m$ 的取值范围。",
+      "worked_solution_latex": "分两种情况讨论：\n① 当 $A = \\varnothing$ 时，$m - 1 > 2m + 1$，解得 $m < -2$，此时满足 $A \\subseteq B$。\n② 当 $A \\ne \\varnothing$ 时，需满足 $m - 1 \\le 2m + 1$ 且 $m - 1 \\ge -2$ 且 $2m + 1 \\le 5$，解得 $-1 \\le m \\le 2$。\n综上，$m$ 的取值范围为 $(-\\infty, -2) \\cup [-1, 2]$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "empty-set-omitted",
+        "endpoint-equality-error"
+      ],
+      "rubric": [
+        {
+          "id": "empty-case",
+          "description": "讨论 $A = \\varnothing$ 的情形并求出范围。",
+          "evidence": "由 $m-1 > 2m+1$ 得 $m < -2$。",
+          "points": 2
+        },
+        {
+          "id": "nonempty-case",
+          "description": "列出 $A \\ne \\varnothing$ 时的端点不等式组并求解。",
+          "evidence": "解得 $-1 \\le m \\le 2$。",
+          "points": 2
+        },
+        {
+          "id": "combine-range",
+          "description": "合并两类情形写出完整范围。",
+          "evidence": "写出 $(-\\infty, -2) \\cup [-1, 2]$。",
+          "points": 1
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sets-number-line.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "sets-q3-complement-intersection",
+      "nodes": [
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "已知全集 $U = \\mathbb{R}$，集合 $A = \\{x \\mid x^2 - 4x + 3 \\le 0\\}$，$B = \\{x \\mid x > 2\\}$。求 $(\\complement_U B) \\cap A$。",
+      "worked_solution_latex": "由 $x^2 - 4x + 3 = (x - 1)(x - 3) \\le 0$，得 $A = [1, 3]$。\n由 $B = (2, +\\infty)$，得 $\\complement_U B = (-\\infty, 2]$。\n因此 $(\\complement_U B) \\cap A = [1, 2]$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "complement-universe-mix",
+        "endpoint-equality-error"
+      ],
+      "rubric": [
+        {
+          "id": "solve-a",
+          "description": "化简二次不等式得到集合 $A$。",
+          "evidence": "求得 $A = [1, 3]$。",
+          "points": 2
+        },
+        {
+          "id": "complement-b",
+          "description": "准确求出补集并包含端点 $2$。",
+          "evidence": "求得 $\\complement_U B = (-\\infty, 2]$。",
+          "points": 1
+        },
+        {
+          "id": "final-intersect",
+          "description": "求出交集区间。",
+          "evidence": "求得 $(\\complement_U B) \\cap A = [1, 2]$。",
+          "points": 1
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/sets-number-line.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "inequality-properties-and-am-gm",
+      "title": "不等式基本性质与基本不等式求最值",
+      "text": "不等式两边同乘负数时不等号方向必须反转；同向不等式只能相加，不能直接相减。对任意正实数 $a, b > 0$，有基本不等式 $a + b \\ge 2\\sqrt{ab}$，当且仅当 $a = b$ 时取等号。应用基本不等式求最值时，必须严格核查“一正、二定、三相等”三个条件。",
+      "prerequisites": [
+        "sets-and-interval-notation"
+      ],
+      "error_causes": [
+        {
+          "tag": "negative-multiply-sign",
+          "label": "同乘负数未变号",
+          "cause": "不等式两边同时乘或除以负值（或含参负式）时忘记反转不等号方向。"
+        },
+        {
+          "tag": "am-gm-equality-unverified",
+          "label": "未验证等号成立条件",
+          "cause": "直接使用 $a+b \\ge 2\\sqrt{ab}$ 得到下界，却未检验 $a=b$ 在定义域内能否取到。"
+        },
+        {
+          "tag": "am-gm-positivity-missing",
+          "label": "未满足正数前提",
+          "cause": "直接对可能为负的项套用基本不等式，未先提负号转化成正数。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/am-gm-geometric.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "inequality-difference-comparison",
+      "node": "inequality-properties-and-am-gm",
+      "title": "作差配方与因式分解比较大小",
+      "common_features": "比较两个代数式 $M$ 与 $N$ 的大小，或证明含参不等式在给定区间恒成立。",
+      "general_procedure": [
+        "构造差式 $M - N$，通分或展开合并同类项。",
+        "对 $M - N$ 进行因式分解或配成完全平方之和。",
+        "依据变量取值范围判断各因式正负号，从而确定 $M - N$ 的符号。"
+      ],
+      "applicability_conditions": "两个实数代数式可直接作差化简为乘积或平方和形式。",
+      "boundary_cases": "若题目仅给 $a > b$ 而未说明 $c$ 的符号，不能直接推出 $ac > bc$；若差式为零，需确认是否包含等号。",
+      "linked_question_ids": [
+        "ineq-q1-difference-compare",
+        "ineq-q3-parameter-constraint"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "am-gm-one-substitution",
+      "node": "inequality-properties-and-am-gm",
+      "title": "基本不等式“1”的代换与配凑定值",
+      "common_features": "已知正数线性等式（如 $ax + by = c$）求分式和最值，或求形如 $x + \\frac{k}{x - t}$ 的最值。",
+      "general_procedure": [
+        "确认参与配凑的每一项严格为正（若为负先整体提负号）。",
+        "乘以“1”的等价式或加减常数配凑，使两项乘积（或和）成为常数。",
+        "套用基本不等式求出界值，并解方程验证等号在给定范围内可以成立。"
+      ],
+      "applicability_conditions": "变量满足正数条件，且经一次配凑或“1”的代换后可出现定积或定和。",
+      "boundary_cases": "若等号成立点超出给定区间（如 $x \\ge 3$ 但取等点在 $x = 1$），基本不等式取不到等号，必须改用函数单调性求最值。",
+      "linked_question_ids": [
+        "ineq-q2-am-gm-one-sub",
+        "ineq-q3-parameter-constraint"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "ineq-q1-difference-compare",
+      "nodes": [
+        "inequality-properties-and-am-gm"
+      ],
+      "prompt_latex": "已知实数 $x, y$ 满足 $x > y$，试比较 $x^2 + y^2 + 1$ 与 $2(x + y - 1)$ 的大小，并说明等号能否成立。",
+      "worked_solution_latex": "作差得 $(x^2 + y^2 + 1) - 2(x + y - 1) = (x^2 - 2x + 1) + (y^2 - 2y + 1) + 1 = (x - 1)^2 + (y - 1)^2 + 1$。\n因为 $(x - 1)^2 \\ge 0$ 且 $(y - 1)^2 \\ge 0$，所以差式 $\\ge 1 > 0$。\n故恒有 $x^2 + y^2 + 1 > 2(x + y - 1)$，等号不能成立。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "negative-multiply-sign"
+      ],
+      "rubric": [
+        {
+          "id": "form-diff",
+          "description": "正确作差并展开整理。",
+          "evidence": "写出 $(x^2 - 2x + 1) + (y^2 - 2y + 1) + 1$。",
+          "points": 2
+        },
+        {
+          "id": "complete-square",
+          "description": "配成平方和并判定严格大于零。",
+          "evidence": "得出 $(x-1)^2+(y-1)^2+1 \\ge 1 > 0$，说明等号不成立。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/am-gm-geometric.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "ineq-q2-am-gm-one-sub",
+      "nodes": [
+        "inequality-properties-and-am-gm"
+      ],
+      "prompt_latex": "已知正实数 $x, y$ 满足 $x + 2y = 3$，求 $\\frac{1}{x} + \\frac{2}{y}$ 的最小值，并指出取最小值时 $x, y$ 的值。",
+      "worked_solution_latex": "由 $x + 2y = 3$ 得 $\\frac{x + 2y}{3} = 1$。\n则 $\\frac{1}{x} + \\frac{2}{y} = \\frac{1}{3}(x + 2y)\\left(\\frac{1}{x} + \\frac{2}{y}\\right) = \\frac{1}{3}\\left(1 + 4 + \\frac{2y}{x} + \\frac{2x}{y}\\right)$。\n因为 $x > 0, y > 0$，由基本不等式得 $\\frac{2y}{x} + \\frac{2x}{y} \\ge 2\\sqrt{4} = 4$。\n故原式 $\\ge \\frac{5 + 4}{3} = 3$，当且仅当 $\\frac{2y}{x} = \\frac{2x}{y}$ 即 $x = y = 1$ 时取等号。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "am-gm-equality-unverified",
+        "am-gm-positivity-missing"
+      ],
+      "rubric": [
+        {
+          "id": "one-sub",
+          "description": "利用“1”的代换展开出常数项与倒数项。",
+          "evidence": "写出 $\\frac{1}{3}\\left(5 + \\frac{2y}{x} + \\frac{2x}{y}\\right)$。",
+          "points": 2
+        },
+        {
+          "id": "apply-amgm",
+          "description": "应用基本不等式求得下界。",
+          "evidence": "得出 $\\frac{2y}{x} + \\frac{2x}{y} \\ge 4$，最小值为 $3$。",
+          "points": 2
+        },
+        {
+          "id": "verify-eq",
+          "description": "解出取等条件并确认 $x, y > 0$。",
+          "evidence": "求得 $x = y = 1$。",
+          "points": 1
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/am-gm-geometric.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "ineq-q3-parameter-constraint",
+      "nodes": [
+        "inequality-properties-and-am-gm",
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "已知 $x > 2$，求函数 $f(x) = x + \\frac{4}{x - 2}$ 的最小值。",
+      "worked_solution_latex": "因为 $x > 2$，所以 $x - 2 > 0$。\n将原式配凑为 $f(x) = (x - 2) + \\frac{4}{x - 2} + 2$。\n由基本不等式得 $(x - 2) + \\frac{4}{x - 2} \\ge 2\\sqrt{4} = 4$，故 $f(x) \\ge 6$。\n当且仅当 $x - 2 = \\frac{4}{x - 2}$ 且 $x > 2$，即 $x = 4$ 时取到最小值 $6$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "am-gm-positivity-missing",
+        "am-gm-equality-unverified"
+      ],
+      "rubric": [
+        {
+          "id": "rewrite-positive",
+          "description": "配凑出正项 $x-2$ 与 $\\frac{4}{x-2}$。",
+          "evidence": "写出 $f(x) = (x-2) + \\frac{4}{x-2} + 2$。",
+          "points": 2
+        },
+        {
+          "id": "min-and-eq",
+          "description": "求得最小值并验证取等点 $x=4 > 2$。",
+          "evidence": "得出最小值 $6$，在 $x=4$ 处取到。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/am-gm-geometric.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "function-domain-and-monotonicity",
+      "title": "函数的定义域、单调性与奇偶性",
+      "text": "函数由定义域、对应法则和值域确定。求定义域时须保证分母不为零、偶次根式被开方数非负、对数真数大于零，并取各条件的交集。证明单调性使用定义法：任取区间内 $x_1 < x_2$，作差 $f(x_1) - f(x_2)$ 化简判号。判定奇偶性必须先检查定义域是否关于原点对称，再比较 $f(-x)$ 与 $\\pm f(x)$。",
+      "prerequisites": [
+        "sets-and-interval-notation",
+        "inequality-properties-and-am-gm"
+      ],
+      "error_causes": [
+        {
+          "tag": "domain-not-symmetric",
+          "label": "忽略定义域关于原点对称",
+          "cause": "未先检查定义域是否关于原点对称，仅凭 $f(-x)=f(x)$ 就误判为偶函数。"
+        },
+        {
+          "tag": "monotonicity-union-misuse",
+          "label": "两单调区间误用并集符号",
+          "cause": "把在 $(-\\infty,0)$ 和 $(0,+\\infty)$ 分别单调的函数错写成在 $(-\\infty,0)\\cup(0,+\\infty)$ 上单调。"
+        },
+        {
+          "tag": "domain-condition-missed",
+          "label": "漏列定义域限制条件",
+          "cause": "求复合或分式根式函数定义域时漏掉分母非零或被开方数非负条件。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/function-monotonicity-parity.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "function-domain-intersection",
+      "node": "function-domain-and-monotonicity",
+      "title": "多约束函数定义域求交模型",
+      "common_features": "函数解析式同时包含分式、偶次根式或零次幂，要求写出定义域。",
+      "general_procedure": [
+        "逐项列出所有限制：分母 $\\ne 0$、偶次根号下 $\\ge 0$、$0^0$ 底数 $\\ne 0$。",
+        "分别求解各不等式，借助数轴取交集。",
+        "用规范区间或集合形式写出最终定义域。"
+      ],
+      "applicability_conditions": "给出显式解析式求自然定义域，或由抽象函数 $f(g(x))$ 推求内层范围。",
+      "boundary_cases": "分子分母有公因式时不可先约分再求定义域，必须对原解析式列约束。",
+      "linked_question_ids": [
+        "func-q1-domain",
+        "func-q3-parity-monotonicity"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "monotonicity-definition-proof",
+      "node": "function-domain-and-monotonicity",
+      "title": "定义法判定与证明函数单调性",
+      "common_features": "要求证明某分式、根式或耐克函数在给定区间上的单调性，或利用单调性解不等式。",
+      "general_procedure": [
+        "在目标区间内任取 $x_1 < x_2$。",
+        "计算 $f(x_1) - f(x_2)$ 并通分、因式分解为已知符号因式的乘积。",
+        "结合 $x_1 - x_2 < 0$ 与区间端点范围判定差式正负，得出单调结论。"
+      ],
+      "applicability_conditions": "函数在单一连续区间上有定义，且差式可化为乘积形式。",
+      "boundary_cases": "不可用“取两个特殊值 $f(1) < f(2)$”代替证明；跨间断点的两个单调区间必须用“和”或逗号分隔，不能用 $\\cup$ 连接。",
+      "linked_question_ids": [
+        "func-q2-monotonicity-proof",
+        "func-q3-parity-monotonicity"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "parity-symmetry-evaluation",
+      "node": "function-domain-and-monotonicity",
+      "title": "奇偶性与对称性联立求值解不等式",
+      "common_features": "已知函数为奇函数或偶函数以及一侧单调性，要求求参数或解 $f(a) < f(b)$ 型不等式。",
+      "general_procedure": [
+        "先验证或利用定义域关于原点对称求区间端点参数。",
+        "利用 $f(-x) = \\pm f(x)$ 将自变量统一转换到已知单调性的同一侧区间。",
+        "去掉函数符号 $f$ 转化为自变量不等式（偶函数常用 $f(u) = f(|u|)$），并与定义域取交。"
+      ],
+      "applicability_conditions": "定义域关于原点对称且奇偶性与半侧单调性已知。",
+      "boundary_cases": "奇函数仅在 $0$ 属于定义域时才有 $f(0) = 0$；若 $x=0$ 不在定义域内（如 $f(x)=\\frac{1}{x}$），不可套用 $f(0)=0$。",
+      "linked_question_ids": [
+        "func-q1-domain",
+        "func-q2-monotonicity-proof",
+        "func-q3-parity-monotonicity"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "func-q1-domain",
+      "nodes": [
+        "function-domain-and-monotonicity",
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "求函数 $f(x) = \\frac{\\sqrt{4 - x}}{x - 1}$ 的定义域，并用区间表示。",
+      "worked_solution_latex": "要使解析式有意义，须满足 $4 - x \\ge 0$ 且 $x - 1 \\ne 0$。\n解得 $x \\le 4$ 且 $x \\ne 1$。\n因此定义域为 $(-\\infty, 1) \\cup (1, 4]$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "domain-condition-missed"
+      ],
+      "rubric": [
+        {
+          "id": "list-constraints",
+          "description": "完整列出根式非负与分母非零条件。",
+          "evidence": "写出 $4-x \\ge 0$ 且 $x-1 \\ne 0$。",
+          "points": 2
+        },
+        {
+          "id": "interval-form",
+          "description": "正确写成排除 $1$ 的区间形式。",
+          "evidence": "写出 $(-\\infty, 1) \\cup (1, 4]$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/function-monotonicity-parity.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "func-q2-monotonicity-proof",
+      "nodes": [
+        "function-domain-and-monotonicity"
+      ],
+      "prompt_latex": "用定义法证明函数 $f(x) = x + \\frac{9}{x}$ 在区间 $[3, +\\infty)$ 上单调递增。",
+      "worked_solution_latex": "任取 $x_1, x_2 \\in [3, +\\infty)$ 且 $x_1 < x_2$。\n作差得 $f(x_1) - f(x_2) = (x_1 - x_2) + \\frac{9(x_2 - x_1)}{x_1 x_2} = \\frac{(x_1 - x_2)(x_1 x_2 - 9)}{x_1 x_2}$。\n因为 $3 \\le x_1 < x_2$，所以 $x_1 - x_2 < 0$，$x_1 x_2 > 9$，且 $x_1 x_2 > 0$。\n因此 $f(x_1) - f(x_2) < 0$，即 $f(x_1) < f(x_2)$，故 $f(x)$ 在 $[3, +\\infty)$ 上单调递增。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "monotonicity-union-misuse"
+      ],
+      "rubric": [
+        {
+          "id": "pick-and-diff",
+          "description": "规范取值并作差通分因式分解。",
+          "evidence": "得到 $\\frac{(x_1 - x_2)(x_1 x_2 - 9)}{x_1 x_2}$。",
+          "points": 2
+        },
+        {
+          "id": "sign-judge",
+          "description": "逐一判定各因式符号并下结论。",
+          "evidence": "说明 $x_1-x_2<0$、$x_1 x_2 - 9 > 0$，得出 $f(x_1) < f(x_2)$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/function-monotonicity-parity.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "func-q3-parity-monotonicity",
+      "nodes": [
+        "function-domain-and-monotonicity"
+      ],
+      "prompt_latex": "已知偶函数 $f(x)$ 的定义域为 $\\mathbb{R}$，且在 $[0, +\\infty)$ 上单调递增。解不等式 $f(2x - 1) < f(3)$。",
+      "worked_solution_latex": "因为 $f(x)$ 为偶函数，所以 $f(2x - 1) = f(|2x - 1|)$，$f(3) = f(|3|)$。\n又 $f(x)$ 在 $[0, +\\infty)$ 上单调递增，故原不等式等价于 $|2x - 1| < 3$。\n解得 $-3 < 2x - 1 < 3$，即 $-1 < x < 2$，解集为 $(-1, 2)$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "domain-not-symmetric",
+        "monotonicity-union-misuse"
+      ],
+      "rubric": [
+        {
+          "id": "even-abs",
+          "description": "利用偶函数性质转化为非负自变量比较。",
+          "evidence": "写出 $f(|2x-1|) < f(3)$。",
+          "points": 2
+        },
+        {
+          "id": "solve-abs",
+          "description": "由单调性去掉 $f$ 并解出绝对值不等式。",
+          "evidence": "由 $|2x-1| < 3$ 解得 $(-1, 2)$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/function-monotonicity-parity.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

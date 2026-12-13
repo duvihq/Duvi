@@ -2,14 +2,14 @@ enum StudyTask {
   review('math.vectors.operations', 10),
   repair('math.geometry.angle_bisector', 12),
   practice('math.geometry.angle_bisector', 15),
-  preview('math.geometry.solids', 8);
+  preview(null, 8);
 
   const StudyTask(this.nodeId, this.minutes);
-  final String nodeId;
+  final String? nodeId;
   final int minutes;
 }
 
-typedef Allocation = ({StudyTask task, int minutes});
+typedef Allocation = ({StudyTask task, int minutes, Chapter? school});
 typedef Plan = List<Allocation>;
 
 int total(Plan items) => items.fold(0, (n, item) => n + item.minutes);
@@ -19,12 +19,15 @@ Plan schedule({
   required bool needsRepair,
   required Set<StudyTask> completed,
   int? scorePercent,
+  Chapter school = Chapter.vectors,
+  Set<StudyTask> skipped = const {},
   List<StudyTask>? ranking,
 }) {
   final candidates = [
     if (needsRepair) StudyTask.repair,
+    if (needsRepair) StudyTask.practice,
     StudyTask.review,
-    StudyTask.practice,
+    if (!needsRepair) StudyTask.practice,
     StudyTask.preview,
   ];
   final order =
@@ -36,7 +39,7 @@ Plan schedule({
       : null;
   final result = <Allocation>[];
   for (final task in order ?? candidates) {
-    if (completed.contains(task)) continue;
+    if (completed.contains(task) || skipped.contains(task)) continue;
     final blocked =
         task == StudyTask.practice &&
         needsRepair &&
@@ -54,11 +57,17 @@ Plan schedule({
           needsRepair: needsRepair,
           completed: completed,
           scorePercent: scorePercent,
+          school: school,
+          skipped: skipped,
         );
       }
       continue;
     }
-    result.add((task: task, minutes: minutes));
+    result.add((
+      task: task,
+      minutes: minutes,
+      school: task == StudyTask.preview ? school : null,
+    ));
   }
   return List.unmodifiable(result);
 }
@@ -90,23 +99,35 @@ final class Paper {
 }
 
 enum Chapter {
-  sets,
-  logicAndInequalities,
-  functions,
-  exponents,
-  trigonometry,
-  vectors,
-  solids,
-  statistics,
-  probability;
+  sets('math.sets.concept'),
+  logicAndInequalities('math.algebra.inequalities'),
+  functions('math.functions.concept'),
+  exponents('math.algebra.exponents'),
+  trigonometry('math.trigonometry.radians'),
+  vectors('math.vectors.concept'),
+  complex('math.algebra.complex_numbers'),
+  solids('math.geometry.solids'),
+  statistics('math.statistics.sampling'),
+  probability('math.probability.events');
+
+  const Chapter(this.firstNode);
+  final String firstNode;
 
   Chapter? get next => this == values.last ? null : values[index + 1];
+}
+
+extension TaskContent on Allocation {
+  Chapter? get lesson => school?.next ?? school;
+  String get nodeId => lesson?.firstNode ?? task.nodeId!;
 }
 
 final class StudyDay {
   const StudyDay({
     this.budget = 45,
     this.completed = const {},
+    this.reopenedByPaper = const {},
+    this.skipped = const {},
+    this.spent = 0,
     this.paper,
     this.chapter,
     this.percent,
@@ -116,24 +137,56 @@ final class StudyDay {
   });
   final int budget;
   final Set<StudyTask> completed;
+  final Set<StudyTask> reopenedByPaper;
+  final Set<StudyTask> skipped;
+  final int spent;
   final Paper? paper;
   final Chapter? chapter;
   final int? percent;
   final Plan? previous;
   final bool repair;
   final List<String> reports;
-  bool get hasDiagnosis => paper != null || percent != null;
-  Plan get plan => hasDiagnosis
-      ? schedule(
+  bool get hasPlanEvidence =>
+      paper != null || percent != null || chapter != null;
+  Chapter get school => chapter ?? Chapter.vectors;
+  int? get applicableScore =>
+      repair && !completed.contains(StudyTask.practice) ? null : percent;
+  Plan get plan => schedule(
+    budget: budget - spent,
+    needsRepair: repair,
+    completed: completed,
+    skipped: skipped,
+    school: school,
+    scorePercent: applicableScore,
+  );
+
+  List<Plan> get week {
+    final days = [plan];
+    final covered = {...completed};
+    while (days.length < 7) {
+      covered.addAll(days.last.map((a) => a.task));
+      days.add(
+        schedule(
           budget: budget,
           needsRepair: repair,
-          completed: completed,
-          scorePercent: percent,
-        )
-      : const [];
+          completed: covered,
+          scorePercent: applicableScore,
+          school: school,
+        ),
+      );
+    }
+    return days;
+  }
+
+  int cost(StudyTask task) =>
+      plan.where((a) => a.task == task).firstOrNull?.minutes ?? 0;
+
   StudyDay change({
     int? minutes,
     Set<StudyTask>? done,
+    Set<StudyTask>? reopened,
+    Set<StudyTask>? deferred,
+    int? used,
     Paper? submitted,
     Chapter? confirmed,
     int? score,
@@ -143,6 +196,9 @@ final class StudyDay {
   }) => StudyDay(
     budget: minutes ?? budget,
     completed: done ?? completed,
+    reopenedByPaper: reopened ?? reopenedByPaper,
+    skipped: deferred ?? skipped,
+    spent: used ?? spent,
     paper: submitted ?? paper,
     chapter: confirmed ?? chapter,
     percent: score ?? percent,

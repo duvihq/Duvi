@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/domain/study_plan.dart';
 import 'features/desk/desk.dart';
-import 'features/desk/desk_tabs.dart';
 import 'features/desk/plan.dart';
 import 'features/desk/study_controller.dart';
 import 'features/lesson/lesson.dart';
@@ -15,6 +14,7 @@ import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
 import 'features/settings/settings_screen.dart';
 import 'ui/studio.dart';
+import 'ui/study_navigation.dart';
 
 final _router = GoRouter(
   routes: [
@@ -57,8 +57,8 @@ final _router = GoRouter(
           builder: (context, state) => QuizHistoryScreen(
             bottomNavigation:
                 state.uri.queryParameters['from'] != 'quiz' &&
-                    DeskTabs.isCompact(context)
-                ? const DeskTabs(selectedIndex: 2)
+                    usesBottomBar(context)
+                ? const StudyNavigation(2)
                 : null,
           ),
         ),

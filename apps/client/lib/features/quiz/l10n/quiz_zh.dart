@@ -53,7 +53,7 @@ abstract final class QuizZh {
   static const reflectionPrivacy = '反思仅保留在当前页面的内存中，离开后不会保存，也不会上传。';
   static const keepReflection = '留在本次会话';
   static const reflectionKept = '反思已留在本次会话，可再次打开修改。';
-  static const desk = '返回学习桌';
+  static const desk = '返回书桌';
   static const plan = '查看调整后的计划';
   static const newQuiz = '再做一组';
   static const saving = '正在保存本机成绩…';

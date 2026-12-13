@@ -8,10 +8,10 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_navigation.dart';
 import '../../ui/study_text.dart';
 import '../lesson/geometry.dart';
 import '../settings/l10n/settings_zh.dart';
-import 'desk_tabs.dart';
 import 'plan.dart';
 import 'study_controller.dart';
 
@@ -20,7 +20,7 @@ class Desk extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
-    final compact = DeskTabs.isCompact(context);
+    final compact = usesBottomBar(context);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
@@ -133,14 +133,14 @@ class Desk extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: compact ? const DeskTabs(selectedIndex: 0) : null,
+      bottomNavigationBar: compact ? const StudyNavigation(0) : null,
       body: SafeArea(
         child: Pair(
           main: Column(
             children: [
               const Welcome(),
               gap24,
-              if (day.hasDiagnosis)
+              if (day.hasPlanEvidence)
                 PlanCard(day, compact: true)
               else
                 Panel(
@@ -152,10 +152,6 @@ class Desk extends ConsumerWidget {
                     tint: const Color(0xffefedff),
                   ),
                 ),
-              if (day.hasDiagnosis && day.previous != null) ...[
-                gap16,
-                Changes(day),
-              ],
             ],
           ),
           side: Column(
@@ -173,8 +169,8 @@ class Desk extends ConsumerWidget {
                     gap8,
                     Tile(
                       'book-marked',
-                      Zh.chapter(day.chapter ?? Chapter.vectors),
-                      Zh.sync,
+                      Zh.chapter(day.school),
+                      day.school.next == null ? Zh.finalChapter : Zh.sync,
                       () => context.push('/school'),
                     ),
                     const Divider(height: 1),

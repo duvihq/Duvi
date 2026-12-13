@@ -1,8 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../l10n/desk_zh.dart';
-import '../../ui/studio.dart';
+import '../l10n/desk_zh.dart';
+import 'studio.dart';
 
 const destinations = [
   ('home', Zh.desk, '/'),
@@ -10,28 +10,22 @@ const destinations = [
   ('chart-line', Zh.history, '/history'),
 ];
 
-class DeskTabs extends StatelessWidget {
-  const DeskTabs({super.key, required this.selectedIndex});
-  final int selectedIndex;
+bool usesBottomBar(BuildContext context) =>
+    MediaQuery.sizeOf(context).width < 840 ||
+    MediaQuery.textScalerOf(context).scale(16) > 20;
 
-  static bool isCompact(BuildContext context) =>
-      MediaQuery.sizeOf(context).width < 840 ||
-      MediaQuery.textScalerOf(context).scale(16) > 20;
+class StudyNavigation extends StatelessWidget {
+  const StudyNavigation(this.index, {super.key});
+  final int index;
 
   @override
   Widget build(BuildContext context) => NavigationBar(
+    selectedIndex: index,
     height: 72,
     backgroundColor: Colors.white,
     indicatorColor: const Color(0xffe8e7ff),
-    selectedIndex: selectedIndex,
     onDestinationSelected: (i) {
-      if (i == selectedIndex) return;
-      final route = destinations[i].$3;
-      if (i == 0) {
-        context.go(route);
-      } else {
-        context.push(route);
-      }
+      if (i != index) context.go(destinations[i].$3);
     },
     destinations: [
       for (final (icon, label, _) in destinations)
