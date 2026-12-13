@@ -12,6 +12,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('clearing a paper keeps unrelated progress', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final actions = container.read(studyProvider.notifier);
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.adjust(30);
+    actions.confirm(Chapter.sets);
+    actions.grade(16, 20);
+    actions.report('recheck this step');
+    actions.reset();
+    final day = container.read(studyProvider);
+    expect(day.paper, isNull);
+    expect(day.reports, isEmpty);
+    expect(day.budget, 30);
+    expect(day.chapter, Chapter.sets);
+    expect(day.percent, 80);
+    expect(day.completed, contains(StudyTask.practice));
+  });
   test(
     'infeasible and repeated rankings fall back without exceeding the budget',
     () {

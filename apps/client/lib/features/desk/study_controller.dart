@@ -49,5 +49,11 @@ class StudyController extends Notifier<StudyDay> {
 
   void confirm(Chapter chapter) => state = state.change(confirmed: chapter);
   void report(String reason) => state = state.change(report: reason);
-  void reset() => state = const StudyDay();
+  void reset() => state = StudyDay(
+    budget: state.budget,
+    chapter: state.chapter,
+    completed: state.completed,
+    percent: state.percent,
+    repair: state.percent != null && state.percent! < 80,
+  );
 }
