@@ -41,7 +41,7 @@ class StudyController extends Notifier<StudyDay> {
     if (score < 80) done.remove(StudyTask.repair);
     state = state.change(
       score: score,
-      needsRepair: true,
+      needsRepair: state.repair || score < 80,
       done: done,
       before: state.plan,
     );
@@ -49,5 +49,11 @@ class StudyController extends Notifier<StudyDay> {
 
   void confirm(Chapter chapter) => state = state.change(confirmed: chapter);
   void report(String reason) => state = state.change(report: reason);
-  void reset() => state = const StudyDay();
+  void reset() => state = StudyDay(
+    budget: state.budget,
+    chapter: state.chapter,
+    completed: state.completed,
+    percent: state.percent,
+    repair: state.percent != null && state.percent! < 80,
+  );
 }

@@ -2,16 +2,54 @@ import 'package:duvi_client/app.dart';
 import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/desk.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
+import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
 import 'package:duvi_client/ui/studio.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  test('ignore only untouched continuation pages, not partial answers', () {
+    final first = examples().first;
+    const next = Entry('', '', Mark.unknown, page: 2);
+    const partial = Entry('B', '', Mark.unknown, page: 3);
+    const marked = Entry('', '', Mark.wrong);
+    expect(reviewEntries([first, next, partial, marked]), [
+      first,
+      partial,
+      marked,
+    ]);
+    expect(reviewEntries([next]), isEmpty);
+  });
+  test('a perfect first retest does not introduce new remediation', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    container.read(studyProvider.notifier).grade(20, 20);
+    expect(container.read(studyProvider).repair, isFalse);
+  });
+  test('clearing a paper keeps unrelated progress', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final actions = container.read(studyProvider.notifier);
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.adjust(30);
+    actions.confirm(Chapter.sets);
+    actions.grade(16, 20);
+    actions.report('recheck this step');
+    actions.reset();
+    final day = container.read(studyProvider);
+    expect(day.paper, isNull);
+    expect(day.reports, isEmpty);
+    expect(day.budget, 30);
+    expect(day.chapter, Chapter.sets);
+    expect(day.percent, 80);
+    expect(day.completed, contains(StudyTask.practice));
+  });
   test(
     'infeasible and repeated rankings fall back without exceeding the budget',
     () {
@@ -111,6 +149,9 @@ void main() {
       await tester.tap(find.text(PaperZh.confirm).last);
       await tester.pumpAndSettle();
       expect(find.textContaining(PaperZh.sampleStep), findsOneWidget);
+      expect(find.text(PaperZh.samplePrompt), findsNothing);
+      expect(find.byType(Math), findsNWidgets(2));
+      expect(find.text(PaperZh.formulaError), findsNothing);
       await tester.tap(find.text(LessonZh.explain));
       await tester.pumpAndSettle();
       expect(find.text(LessonZh.titles.first), findsOneWidget);

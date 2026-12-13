@@ -85,14 +85,43 @@ docker compose -f infra/docker-compose.yml up -d
 
 ### Flutter client (`apps/client`)
 
-Requires Flutter 3.24+ / Dart 3.5+. Generate native platform runners once on
-first local setup:
+Use Flutter 3.50.3. Generate platform runners in a disposable copy of the
+client (the generated projects are not source files):
 
 ```bash
-cd apps/client
-flutter create . --platforms=ios,android,web,macos
+stage="$(mktemp -d)"
+cp -R apps/client "$stage/client"
+cd "$stage/client"
+flutter create . --project-name duvi --org ai.duvi --platforms=ios,android,web,macos --no-pub
 flutter pub get
 flutter test
+flutter run -d chrome
+```
+
+Before running on Apple platforms, configure the newly generated projects
+from the same directory. The default runners lack mandatory iOS privacy
+descriptions and macOS file access. Run this after every regeneration:
+
+```bash
+python3 - <<'PY'
+from pathlib import Path
+import plistlib
+
+def update(filename, values):
+    path = Path(filename)
+    settings = plistlib.loads(path.read_bytes())
+    settings.update(values)
+    path.write_bytes(plistlib.dumps(settings, sort_keys=False))
+
+update("ios/Runner/Info.plist", {
+    "NSCameraUsageDescription": "Photograph a paper for local review.",
+    "NSPhotoLibraryUsageDescription": "Choose paper photos for local review.",
+})
+for config in ("DebugProfile", "Release"):
+    update(f"macos/Runner/{config}.entitlements", {
+        "com.apple.security.files.user-selected.read-only": True,
+    })
+PY
 ```
 
 ## Documentation

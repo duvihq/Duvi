@@ -26,8 +26,10 @@ OUTPUT_SUFFIXES = {
     "android": "android-unsigned.apk",
     "ios": "ios-unsigned.ipa",
     "macos": "macos-unsigned.tar.gz",
-    "linux": "linux-x64.tar.gz",
-    "windows": "windows-x64.zip",
+}
+DESKTOP_BUNDLES = {
+    "linux": ("release/bundle", "gztar"),
+    "windows": ("runner/Release", "zip"),
 }
 
 
@@ -194,8 +196,22 @@ def single_directory(parent, pattern):
     return directories[0]
 
 
-def pack(stage, target, destination):
+def pack(stage, target, output, version):
     build = stage / "build"
+    if target in DESKTOP_BUNDLES:
+        bundle_path, archive_format = DESKTOP_BUNDLES[target]
+        bundles = {
+            arch: build / target / arch / bundle_path
+            for arch in ("x64", "arm64")
+            if (build / target / arch / bundle_path).is_dir()
+        }
+        if len(bundles) != 1:
+            raise ValueError(f"Expected one x64 or arm64 {target} release bundle, got {bundles}")
+        arch, contents = next(iter(bundles.items()))
+        base = output / f"duvi-{version}-{target}-{arch}"
+        return Path(shutil.make_archive(str(base), archive_format, contents))
+
+    destination = output / f"duvi-{version}-{OUTPUT_SUFFIXES[target]}"
     if target == "android":
         apk = build / "app/outputs/flutter-apk/app-release.apk"
         require_unsigned_apk(apk)
@@ -209,14 +225,12 @@ def pack(stage, target, destination):
     elif target == "macos":
         app = single_directory(build / "macos/Build/Products/Release", "*.app")
         shutil.make_archive(str(destination)[:-7], "gztar", app.parent, app.name)
-    elif target in ("web", "linux"):
-        contents = build / ("web" if target == "web" else "linux/x64/release/bundle")
-        shutil.make_archive(str(destination)[:-7], "gztar", contents)
-    elif target == "windows":
-        shutil.make_archive(str(destination)[:-4], "zip", build / "windows/x64/runner/Release")
+    elif target == "web":
+        shutil.make_archive(str(destination)[:-7], "gztar", build / "web")
+    return destination
 
 
-def build_release(stage, target, flutter, destination):
+def build_release(stage, target, flutter, output, version):
     if not (stage / target).is_dir():
         run(
             [
@@ -247,7 +261,32 @@ def build_release(stage, target, flutter, destination):
             FLUTTER_XCODE_CODE_SIGNING_ALLOWED="NO", FLUTTER_XCODE_CODE_SIGNING_REQUIRED="NO"
         )
     run(command, stage, env)
-    pack(stage, target, destination)
+    return pack(stage, target, output, version)
+
+
+def write_candidates(packages, output):
+    output.mkdir(parents=True, exist_ok=True)
+    manifest = output / "SHA256SUMS.txt"
+    checksums = {}
+    if manifest.exists():
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            match = re.fullmatch(r"([0-9a-fA-F]{64}) [ *](.+)", line)
+            if not match:
+                raise ValueError(f"Invalid checksum entry in {manifest}: {line}")
+            digest, name = match.groups()
+            checksums[name] = digest
+
+    for package in packages:
+        shutil.copyfile(package, output / package.name)
+        with package.open("rb") as artifact:
+            checksums[package.name] = hashlib.file_digest(artifact, "sha256").hexdigest()
+        print(output / package.name)
+
+    manifest.write_text(
+        "".join(f"{digest}  {name}\n" for name, digest in sorted(checksums.items())),
+        encoding="utf-8",
+        newline="\n",
+    )
 
 
 def main():
@@ -301,21 +340,8 @@ def main():
         )
         pubspec = stage / "pubspec.yaml"
         replace(pubspec, r"^version:[^\n]*", f"version: {args.version}+{args.build_number}")
-        packages = []
-        for target in targets:
-            package = temp / f"duvi-{args.version}-{OUTPUT_SUFFIXES[target]}"
-            build_release(stage, target, flutter, package)
-            packages.append(package)
-
-        output.mkdir(parents=True, exist_ok=True)
-        checksums = []
-        for package in packages:
-            shutil.copyfile(package, output / package.name)
-            with package.open("rb") as artifact:
-                digest = hashlib.file_digest(artifact, "sha256").hexdigest()
-            checksums.append(f"{digest}  {package.name}\n")
-            print(output / package.name)
-        (output / "SHA256SUMS.txt").write_text("".join(checksums), encoding="ascii", newline="\n")
+        packages = [build_release(stage, target, flutter, temp, args.version) for target in targets]
+        write_candidates(packages, output)
 
 
 if __name__ == "__main__":

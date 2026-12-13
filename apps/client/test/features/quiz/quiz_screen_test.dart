@@ -75,8 +75,21 @@ class FlakyStore extends MemoryQuizHistoryStore {
   @override
   Future<void> append(ScoreRecord record) async {
     writes++;
-    if (writes == 1) throw Exception('Storage unavailable');
+    if (writes == 1) {
+      throw const QuizHistoryStorageException('Storage unavailable');
+    }
     await super.append(record);
+  }
+}
+
+class FlakyClearStore extends MemoryQuizHistoryStore {
+  var clears = 0;
+  @override
+  Future<void> clear() async {
+    if (++clears == 1) {
+      throw const QuizHistoryStorageException('Clear unavailable');
+    }
+    await super.clear();
   }
 }
 
@@ -141,6 +154,52 @@ void main() {
     expect(calls, 1);
     expect((await store.read()).length, 1);
     expect(find.text(QuizZh.saved), findsOneWidget);
+  });
+
+  testWidgets('failed history clear retains evidence and permits retry', (
+    tester,
+  ) async {
+    final store = FlakyClearStore();
+    final router = mountRouter(store, (_, _) {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await completeQuiz(tester);
+    await activate(tester, QuizZh.history);
+    await activate(tester, QuizZh.clear);
+    await activate(tester, QuizZh.clear);
+    expect(find.text(QuizZh.clearFailed), findsOneWidget);
+    expect((await store.read()).length, 1);
+    expect(tester.takeException(), isNull);
+    await activate(tester, QuizZh.clear);
+    await activate(tester, QuizZh.clear);
+    expect(find.text(QuizZh.emptyTitle), findsOneWidget);
+    expect(await store.read(), isEmpty);
+  });
+
+  testWidgets('returning from history refreshes the original quiz intro', (
+    tester,
+  ) async {
+    final store = MemoryQuizHistoryStore();
+    final router = mountRouter(store, (_, _) {});
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    await activate(tester, QuizZh.history);
+    expect(find.text(QuizZh.emptyTitle), findsOneWidget);
+    await activate(tester, QuizZh.start);
+    await completeQuiz(tester);
+    expect((await store.read()).single.sequence, 0);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.text(QuizZh.emptyTitle), findsNothing);
+    expect(find.text(QuizZh.points(20, 20)), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    await activate(tester, QuizZh.start);
+    const source = DemoQuizQuestionSource();
+    expect(find.text(source.questions(1).first.prompt), findsOneWidget);
+    expect(find.text(source.questions(0).first.prompt), findsNothing);
   });
 
   for (final width in [320.0, 839.0, 840.0, 1024.0]) {

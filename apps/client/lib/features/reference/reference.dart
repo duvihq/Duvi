@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/reference_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_text.dart';
 import 'handout.dart';
 
 enum _Phase { empty, reading, invalid, solving, summary }
@@ -165,7 +166,7 @@ class _ReferenceState extends State<Reference> {
         children: [
           Label(GuideZh.number(i + 1, p.maximum), color: mint),
           gap16,
-          SelectableText(p.prompt, style: strong),
+          StudyText(p.prompt, style: strong),
           gap24,
           TextFormField(
             key: ValueKey(i),
@@ -189,14 +190,14 @@ class _ReferenceState extends State<Reference> {
           else ...[
             const Text(GuideZh.key, style: caption),
             gap8,
-            SelectableText(p.key, style: body),
+            StudyText(p.key, style: body),
             gap16,
             if (p.rubric.isNotEmpty) ...[
               const Text(GuideZh.check, style: strong),
               for (final (j, c) in p.rubric.indexed)
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(c.text),
+                  title: StudyText(c.text),
                   subtitle: Text('${c.points} ${GuideZh.points}'),
                   value: selected.contains(j),
                   onChanged: (value) => setState(() {

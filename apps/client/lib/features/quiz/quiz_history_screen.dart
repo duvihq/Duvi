@@ -51,6 +51,11 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
     });
   }
 
+  Future<void> _startQuiz() async {
+    await context.push('/quiz');
+    if (mounted) _reload();
+  }
+
   Future<void> _clear() async {
     if (!await confirmClearQuizHistory(context) || !mounted) return;
     try {
@@ -109,7 +114,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
               const SizedBox(height: 24),
               if (records.isEmpty)
                 FilledButton(
-                  onPressed: () => context.push('/quiz'),
+                  onPressed: _startQuiz,
                   child: const Text(QuizZh.start),
                 ),
               for (var i = 0; i < records.length; i++) ...[
@@ -128,7 +133,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
               const SizedBox(height: 24),
               if (records.isNotEmpty)
                 FilledButton(
-                  onPressed: () => context.push('/quiz'),
+                  onPressed: _startQuiz,
                   child: const Text(QuizZh.newQuiz),
                 ),
             ],

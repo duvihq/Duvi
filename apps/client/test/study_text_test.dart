@@ -1,0 +1,51 @@
+import 'package:duvi_client/features/quiz/quiz_widgets.dart';
+import 'package:duvi_client/l10n/lesson_zh.dart';
+import 'package:duvi_client/l10n/paper_zh.dart';
+import 'package:duvi_client/ui/study_text.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  testWidgets('mixed math and long lesson formulas fit narrow reading panes', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SizedBox(
+              width: 230,
+              child: ListView(
+                scrollCacheExtent: const ScrollCacheExtent.pixels(2000),
+                children: [
+                  const StudyText(PaperZh.samplePrompt),
+                  const StudyText(r'“因此 $\frac{BD}{DC}=\frac{3}{5}$。”'),
+                  const QuizHeading(r'求 \(\angle BAC\)'),
+                  const QuizProse(r'得 \[\sqrt{9}=3\]'),
+                  for (final formula in LessonZh.formula) Equation(formula),
+                  const Equation(LessonZh.vectorFormula),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(Math, skipOffstage: false), findsNWidgets(9));
+    expect(find.text(PaperZh.formulaError, skipOffstage: false), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bad math does not expose commands or lose surrounding prose', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: StudyText(r'先检查 $\frac{$ 再提交。'))),
+    );
+    expect(find.text(PaperZh.formulaError), findsOneWidget);
+    expect(find.textContaining('再提交', findRichText: true), findsWidgets);
+    expect(find.textContaining(r'\frac', findRichText: true), findsNothing);
+  });
+}
