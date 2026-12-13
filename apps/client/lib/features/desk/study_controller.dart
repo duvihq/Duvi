@@ -183,4 +183,5 @@ bool _idle(StudyDay day) =>
     day.reports.isEmpty;
 
 bool _paperNeedsRepair(Paper paper) =>
+    paper.remoteNeedsRepair ??
     paper.entries.any((entry) => diagnose(entry) == Finding.midpoint);

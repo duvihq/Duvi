@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
+import '../../l10n/live_paper_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
@@ -13,6 +14,9 @@ import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
+import 'live_paper_controller.dart';
+import 'live_paper_workflow.dart';
+import 'live_results_view.dart';
 
 class Results extends ConsumerWidget {
   const Results({super.key});
@@ -20,6 +24,29 @@ class Results extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
     final paper = day.paper;
+    final liveState = ref.watch(livePaperProvider);
+    if (paper?.remotePaperId case final remoteId?) {
+      if (liveState is LiveCompleted && liveState.paper.paperId == remoteId) {
+        return LiveResultsView(
+          day: day,
+          paper: liveState.paper,
+          results: liveState.results,
+          retryingCandidateIds: liveState.retryingCandidateIds,
+        );
+      }
+      if (liveState is LiveDiagnosing && liveState.paper.paperId == remoteId) {
+        return LiveResultsView(
+          day: day,
+          paper: liveState.paper,
+          results: liveState.results,
+          retryingCandidateIds: const {},
+          diagnosingProgress: (
+            done: liveState.completedCount,
+            total: liveState.totalCount,
+          ),
+        );
+      }
+    }
     if (paper == null) {
       return const Detail(
         PaperZh.diagnosis,
@@ -68,7 +95,20 @@ class Results extends ConsumerWidget {
             main: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SectionHeading(PaperZh.summary(paper.entries.length, wrong)),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SectionHeading(
+                      PaperZh.summary(paper.entries.length, wrong),
+                    ),
+                    if (paper.isSample)
+                      const Label(LivePaperZh.sampleBadge, color: sun)
+                    else
+                      const Label(LivePaperZh.manualBadge),
+                  ],
+                ),
                 gap16,
                 if (!split) ...[plan, gap16],
                 for (final (i, e) in paper.indexed) ...[

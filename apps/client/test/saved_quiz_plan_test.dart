@@ -95,6 +95,30 @@ void main() {
     expect(restored.spent, 0);
   });
 
+  test(
+    'clearing quiz scores preserves the remote diagnosis over local heuristics',
+    () async {
+      final container = open(MemoryQuizHistoryStore());
+      final actions = container.read(studyProvider.notifier);
+      await actions.settled;
+      for (final repair in [false, true]) {
+        actions.record(
+          Paper(
+            PaperSource.homework,
+            examples(),
+            remotePaperId: 'paper-1',
+            remoteNeedsRepair: repair,
+          ),
+        );
+        expect(day(container).repair, repair);
+        actions.grade(1, 5);
+        actions.dropClearedQuiz();
+        expect(day(container).repair, repair);
+        expect(day(container).percent, isNull);
+      }
+    },
+  );
+
   test('clearing history drops restored evidence and keeps a paper', () async {
     final store = MemoryQuizHistoryStore();
     await store.append(_quiz(id: 'weak', earned: 10, maximum: 20, weak: true));
