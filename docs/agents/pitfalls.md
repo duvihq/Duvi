@@ -90,6 +90,13 @@ them.
 
 ## Tooling, Git & CI
 
+- **Symptom:** The generated mobile stage resolved `vector_math` 2.4.3
+  while the checked-in Flutter lockfile specified 2.4.4.
+  - **Root cause:** Runner generation left the staged build free to
+    resolve a different dependency graph.
+  - **Guard / Check:** Restore the source lockfile after runner generation,
+    run `flutter pub get --enforce-lockfile` and build with `--no-pub`.
+
 - **Symptom:** Unsigned Android and macOS release candidates cannot reach
   the API or Keycloak even when the public client settings are present.
   - **Root cause:** Flutter 3.50.3 grants `android.permission.INTERNET` only
