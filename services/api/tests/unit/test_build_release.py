@@ -263,6 +263,7 @@ def test_release_label_reaches_the_client_without_changing_native_version(versio
             "flutter", target, release.parse_release_version(version), "2"
         )
         assert f"--dart-define=DUVI_RELEASE_VERSION={version}" in command
+        assert "--no-pub" in command
         assert command[command.index("--build-name") + 1] == "0.1.1"
         assert command[command.index("--build-number") + 1] == "2"
         rendered = " ".join(command)
@@ -287,6 +288,7 @@ def _android_stage(tmp_path: Path, manifest: str) -> Path:
     path = stage / "android/app/src/main/AndroidManifest.xml"
     path.parent.mkdir(parents=True)
     path.write_text(manifest, encoding="utf-8")
+    (stage / "android/app/build.gradle.kts").write_text('applicationId = "ai.duvi.duvi"')
     return stage
 
 

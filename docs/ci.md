@@ -71,6 +71,11 @@ A pull request that changes the workflow or the build script packages
 (default `0.1.1-beta` and build `2`). A `v*` tag uses the tag name with
 the leading `v` removed, which accepts both `v0.1.1` and `v0.1.1-beta`.
 
+The staged iOS bundle identifier and Android application ID are both
+`ai.duvi.app`. The Android Kotlin namespace stays aligned with the generated
+activity. Keep signing keys and provisioning profiles outside the repository.
+CI builds unsigned candidates and never uploads to either store.
+
 The staged Android release manifest includes `android.permission.INTERNET`
 exactly once. Both macOS sandbox entitlements allow outgoing
 `com.apple.security.network.client` connections. Flutter's generated

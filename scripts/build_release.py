@@ -18,6 +18,7 @@ from release_network import public_client_defines
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "apps" / "client"
 APP_NAME = "Duvi"
+MOBILE_ID = "ai.duvi.app"
 TARGETS = ("web", "android", "ios", "macos", "linux", "windows")
 HOSTS = {
     "darwin": ("web", "android", "ios", "macos"),
@@ -78,6 +79,7 @@ def flutter_build_command(flutter, target, release, build_number, client_defines
         "build",
         "apk" if target == "android" else target,
         "--release",
+        "--no-pub",
         *flutter_version_args(release, build_number),
         f"--dart-define=DUVI_RELEASE_VERSION={release.candidate}",
         *client_defines,
@@ -145,9 +147,21 @@ def configure_runner(stage, target):
         manifest = runner / "app/src/main/AndroidManifest.xml"
         replace(manifest, r'(<application\s+[^>]*?android:label=")[^"]*', r"\g<1>Duvi")
         ensure_android_internet(manifest)
-        for gradle in (runner / "app").glob("build.gradle*"):
-            replace(gradle, r"^[ \t]*signingConfig\s*[^\n]+\n", "")
+        gradle = runner / "app/build.gradle.kts"
+        replace(gradle, r'(applicationId\s*=\s*")ai\.duvi\.duvi"', rf'\g<1>{MOBILE_ID}"')
+        if f'applicationId = "{MOBILE_ID}"' not in gradle.read_text(encoding="utf-8"):
+            raise ValueError("Unexpected Android application ID")
+        replace(gradle, r"^[ \t]*signingConfig\s*[^\n]+\n", "")
     elif target == "ios":
+        project = runner / "Runner.xcodeproj/project.pbxproj"
+        replace(
+            project,
+            r"PRODUCT_BUNDLE_IDENTIFIER = ai\.duvi\.duvi\b",
+            f"PRODUCT_BUNDLE_IDENTIFIER = {MOBILE_ID}",
+        )
+        ids = re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", project.read_text(encoding="utf-8"))
+        if MOBILE_ID not in ids or set(ids) - {MOBILE_ID, f"{MOBILE_ID}.RunnerTests"}:
+            raise ValueError("Unexpected iOS bundle identifier")
         set_plist(
             runner / "Runner/Info.plist",
             {
@@ -364,6 +378,8 @@ def build_release(stage, target, flutter, output, release, build_number, client_
             ],
             stage,
         )
+    shutil.copyfile(CLIENT / "pubspec.lock", stage / "pubspec.lock")
+    run([flutter, "pub", "get", "--enforce-lockfile"], stage)
     configure_runner(stage, target)
     apply_icons(stage, target)
 
