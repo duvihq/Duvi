@@ -106,7 +106,7 @@ Duvi/
 │           ├── core/
 │           │   ├── domain/    # Sealed state machines (assessment, media cache)
 │           │   └── ports/     # Narrow consumer-defined interfaces
-│           └── features/      # Feature-first: assessment (courses, tutor next)
+│           └── features/      # Feature-first: planner, video, paper, byok, assessment, quiz, settings
 ├── services/
 │   └── api/                   # Python 3.13 + FastAPI modular monolith (uv)
 │       └── src/duvi_api/
