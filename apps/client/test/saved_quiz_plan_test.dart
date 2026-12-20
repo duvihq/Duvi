@@ -4,6 +4,7 @@ import 'package:duvi_client/app.dart';
 import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:duvi_client/features/planner/l10n/planner_zh.dart';
 import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
 import 'package:duvi_client/features/quiz/quiz_history_store.dart';
 import 'package:duvi_client/features/quiz/quiz_models.dart';
@@ -228,6 +229,7 @@ void main() {
     addTearDown(SharedPreferences.resetStatic);
     await const LocalQuizHistoryStore().append(record(1));
     await _pumpPhone(tester, const ProviderScope(child: DuviApp()));
+    await _tap(tester, PlannerZh.horizonDaily);
 
     expect(find.text(Zh.restart), findsNothing);
     expect(find.text(Zh.tasks[1]), findsOneWidget);
@@ -244,9 +246,8 @@ void main() {
         child: const DuviApp(),
       ),
     );
+    await _tap(tester, PlannerZh.horizonDaily);
     expect(find.text(Zh.restart), findsOneWidget);
-    await _tap(tester, Zh.plan);
-    await _showForecast(tester);
     expect(find.text(_tomorrow()), findsNothing);
     expect(find.text(Zh.noHistory), findsOneWidget);
   });
@@ -263,25 +264,23 @@ void main() {
         child: const DuviApp(),
       ),
     );
+    await _tap(tester, PlannerZh.horizonDaily);
     expect(find.text(Zh.restart), findsNothing);
     expect(find.text(Zh.tasks[1]), findsOneWidget);
-
-    await _tap(tester, Zh.plan);
-    await _showForecast(tester);
-    expect(find.text(_tomorrow()), findsOneWidget);
-    expect(find.text(Zh.noHistory), findsNothing);
     expect(find.text(Zh.used(StudyTask.practice.minutes)), findsNothing);
 
-    await _tap(tester, Zh.history);
+    await _tap(tester, PlannerZh.openHistory);
     await _tap(tester, QuizZh.clear);
     await _tap(tester, QuizZh.clear);
-    await _tap(tester, Zh.desk);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text(Zh.restart),
+      -250,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text(Zh.restart), findsOneWidget);
-
-    await _tap(tester, Zh.plan);
-    await _showForecast(tester);
-    expect(find.text(_tomorrow()), findsNothing);
-    expect(find.text(Zh.noHistory), findsOneWidget);
+    expect(find.text(Zh.tasks[1]), findsNothing);
   });
 }
 
@@ -334,15 +333,17 @@ Future<void> _pumpPhone(WidgetTester tester, Widget app) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _showForecast(WidgetTester tester) => tester.scrollUntilVisible(
-  find.text(Zh.forecast),
-  400,
-  scrollable: find.byType(Scrollable).first,
-);
-
 Future<void> _tap(WidgetTester tester, String label) async {
   final finder = find.text(label);
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(finder.last);
+  await tester.pumpAndSettle();
   await tester.tap(finder.last);
   await tester.pumpAndSettle();
 }

@@ -1,0 +1,151 @@
+import '../planner_models.dart';
+
+abstract final class PlannerZh {
+  static const navPlan = '学习规划',
+      headline = '数学全景学习规划',
+      sub = '全系列阶梯 · 动态全年节奏 · 月/日任务方法 · 闯关激励',
+      trackLabel = '当前轨道',
+      horizonSeries = '全系列阶梯',
+      horizonAnnual = '全年规划',
+      horizonMonthly = '月度计划',
+      horizonDaily = '每日计划',
+      recalibrate = '按掌握度动态调优',
+      recalibrating = '正在校准规划…',
+      aiAdjustedBadge = 'BYOK AI 已校准',
+      localAdjustedBadge = '本地算法已校准',
+      rewardTitle = '闯关激励与成长值',
+      checkpointMapTitle = '本阶段闯关地图',
+      seriesTitle = '学科全系列进阶体系（7 级细分）',
+      seriesHint = '从课本基础到同步提高、中/高考过关，直至小学浅奥/深奥、初联、高联一试二试与 CMO。点击任意层级设为目标。',
+      annualTitle = '全年动态学习规划',
+      annualHint = '根据实际掌握度随时提速或巩固。例如小学五年级掌握扎实即可跨级学习初中整式与分式。',
+      monthlyTitle = '月度阶段任务与学习方法',
+      monthlyHint = '每个阶段拆解明确的学习任务与配套学习方法，完成打卡即可赢取积分并解锁下一关。',
+      dailyTitle = '今日学习执行',
+      dailyMethodsTitle = '今日配套学习方法',
+      animationCardTitle = '概念动画与微课预览',
+      animationCardSub = '不止文字与静态图：拖动或播放下方数学动画，也可直接进入 AI 教学视频深学。',
+      openVideoStudio = '进入教学视频',
+      openPaperCapture = '去拍卷诊断',
+      openQuiz = '做五题测验',
+      openHistory = '成长记录',
+      openSchool = '课堂同步',
+      openReference = '参考资料',
+      masteryLabel = '掌握度',
+      targetTier = '设为当前目标',
+      currentTarget = '当前目标',
+      completed = '已通关',
+      active = '闯关中',
+      locked = '待解锁',
+      completeGate = '完成本关 (+40 积分)',
+      gateDone = '本关已通关',
+      studyTasks = '核心学习任务',
+      studyMethods = '配套学习方法',
+      shiftBannerTitle = '进度动态调整记录',
+      playAnimation = '播放动画',
+      pauseAnimation = '暂停动画',
+      prevStep = '上一步',
+      nextStep = '下一步',
+      reduceMotionNote = '已遵循系统减弱动态效果：请点击步进按钮分步查看';
+
+  static String xpSummary(int xp, int level, int streak) =>
+      '$xp 积分 · Lv.$level · 连胜 $streak 天';
+
+  static String rankTitle(int level) => switch (level) {
+    1 => '启航探索者',
+    2 => '概念构建师',
+    3 => '模型解题手',
+    4 => '专题破壁者',
+    _ => '压轴冲锋官',
+  };
+
+  static String trackName(StudyTrackId id) => switch (id) {
+    StudyTrackId.grade5ToJuniorAlgebra => '小学五年级 · 跨级初中代数轨道',
+    StudyTrackId.highSchoolVectors => '高中数学 · 人教 A 版同步进阶',
+  };
+
+  static String trackNote(StudyTrackId id) => switch (id) {
+    StudyTrackId.grade5ToJuniorAlgebra =>
+      '小学核心知识已扎实掌握，已自动跨级开启初中整式、分式与函数主线。',
+    StudyTrackId.highSchoolVectors =>
+      '紧跟高中必修同步进度，结合平面向量与角平分线专项修复稳步进阶。',
+  };
+
+  static String horizonLabel(PlanHorizon horizon) => switch (horizon) {
+    PlanHorizon.series => horizonSeries,
+    PlanHorizon.annual => horizonAnnual,
+    PlanHorizon.monthly => horizonMonthly,
+    PlanHorizon.daily => horizonDaily,
+  };
+
+  static String tierGroup(CurriculumTier tier) => switch (tier) {
+    CurriculumTier.textbook => '第一级 · 课本知识',
+    CurriculumTier.syncBoost || CurriculumTier.schoolExam => '第二级 · 同步提高',
+    CurriculumTier.examPass => '第三级 · 中/高考过关',
+    CurriculumTier.examCapstone ||
+    CurriculumTier.juniorOlympiad ||
+    CurriculumTier.seniorOlympiad => '第四级 · 压轴与竞赛',
+  };
+
+  static String tierTitle(CurriculumTier tier) => switch (tier) {
+    CurriculumTier.textbook => 'L1 课本基础',
+    CurriculumTier.syncBoost => 'L2 同步提高',
+    CurriculumTier.schoolExam => 'L3 校考/月考提分',
+    CurriculumTier.examPass => 'L4 中/高考过关',
+    CurriculumTier.examCapstone => 'L5 中/高考压轴',
+    CurriculumTier.juniorOlympiad => 'L6 浅奥 / 深奥 / 初联',
+    CurriculumTier.seniorOlympiad => 'L7 高联一试二试 / CMO',
+  };
+
+  static String tierDetail(CurriculumTier tier) => switch (tier) {
+    CurriculumTier.textbook => '夯实定义、定理推导与课本例题，做到概念零盲区。',
+    CurriculumTier.syncBoost => '覆盖课堂高频变式与题型归类，打通知识点串联。',
+    CurriculumTier.schoolExam => '月考/期中综合模块训练，限时提速并清零易错点。',
+    CurriculumTier.examPass => '紧扣考纲主干与真题通法，稳稳拿下全部基础与中档分。',
+    CurriculumTier.examCapstone => '数形结合、分类讨论、构造法与动态几何压轴专项突破。',
+    CurriculumTier.juniorOlympiad => '小学浅奥、深奥与全国初中数学联赛（初联）数论/几何/组合专题。',
+    CurriculumTier.seniorOlympiad => '高中数学联赛（高联一试、二试）与 CMO 四大模块深度冲刺。',
+  };
+
+  static String monthRange(int startMonth, int endMonth) =>
+      startMonth == endMonth ? '$startMonth月' : '$startMonth月–$endMonth月';
+
+  static String masteryPercent(int mastery) => '$mastery%';
+
+  static String paceShiftAccelerated(String title, int monthsSaved) =>
+      '$title 掌握扎实（≥85%），已提前 $monthsSaved 个月进入下一模块';
+
+  static String paceShiftReinforced(String title) =>
+      '$title 仍有薄弱点（<65%），已自动增加巩固周并插入专项微课';
+
+  static String paceShiftSteady() => '当前各模块节奏与掌握度匹配，保持稳步推进。';
+
+  static String animationStepLabel(int step, int total) => '第 ${step + 1} / $total 步';
+
+  static String animationTitle(ConceptAnimationKind kind) => switch (kind) {
+    ConceptAnimationKind.vectors => '平面向量：平行四边形合成与正交分解动画',
+    ConceptAnimationKind.polynomials => '整式与分式：面积因式分解与约分动画',
+    ConceptAnimationKind.angleBisector => '几何模型：角平分线 AD 与中线 AM 动态辨析',
+  };
+
+  static List<String> animationSteps(ConceptAnimationKind kind) => switch (kind) {
+    ConceptAnimationKind.vectors => const [
+      '第 1 步：固定起点 O，画出向量 a 与向量 b 的方向与模长',
+      '第 2 步：平移向量 b 使其尾接 a 的头，形成平行四边形合向量 a+b',
+      '第 3 步：投影到 x/y 坐标轴，将几何运算转为坐标分量运算',
+      '第 4 步：观察夹角变化对数量积 a·b = |a||b|cosθ 的影响',
+    ],
+    ConceptAnimationKind.polynomials => const [
+      '第 1 步：构造边长为 (x+a) 与 (x+b) 的矩形面积模型',
+      '第 2 步：拆分为 x²、ax、bx、ab 四块面积，直观理解十字相乘',
+      '第 3 步：提取分子与分母的公因式 (x+2)，标记分母不为零的限制',
+      '第 4 步：约去公因式，完成分式最简化简并验根',
+    ],
+    ConceptAnimationKind.angleBisector => const [
+      '第 1 步：在 △ABC 中取 AB=3、AC=5，确定中点 M（BM=MC）',
+      '第 2 步：作 ∠BAC 的角平分线 AD，观察 D 明显偏向较短边 B 侧',
+      '第 3 步：过 D 向两边作等高垂线，由面积比推出 BD:DC = AB:AC = 3:5',
+      '第 4 步：对比结论：只有等腰三角形中线与角平分线才重合！',
+    ],
+  };
+}

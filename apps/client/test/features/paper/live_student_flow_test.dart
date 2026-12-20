@@ -68,7 +68,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
       // Starts signed out; no paper API calls yet.
@@ -157,7 +157,7 @@ void main() {
         findsOneWidget,
       );
 
-      // Clean up back to Desk so GoRouter does not retain navigation state across tests.
+      // Clean up back to Learning Plan root tab so GoRouter stays reset.
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
     },
@@ -190,7 +190,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const DuviApp()),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Zh.capture));
+    await tester.tap(find.text(Zh.navCapture).first);
     await tester.pumpAndSettle();
 
     expect(find.text(LivePaperZh.guardianConsentNeeded), findsOneWidget);
@@ -198,7 +198,7 @@ void main() {
     expect(find.text(LivePaperZh.uploadAndRecognize), findsNothing);
     expect(paperPort.createCalls, 0);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.text(Zh.navPlan).first);
     await tester.pumpAndSettle();
   });
 
@@ -268,7 +268,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const DuviApp()),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(PaperZh.album).first);
@@ -355,7 +355,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const DuviApp()),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(PaperZh.album).first);
