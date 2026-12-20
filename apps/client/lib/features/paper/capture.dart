@@ -9,11 +9,14 @@ import '../../l10n/live_paper_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_navigation.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
+import 'instant_paper_section.dart';
 import 'intake.dart';
+import 'l10n/instant_paper_zh.dart';
 import 'live_capture_section.dart';
 import 'live_draft_pages.dart';
 import 'live_paper_controller.dart';
@@ -103,117 +106,101 @@ class _CaptureState extends ConsumerState<Capture> {
           TargetPlatform.android,
           TargetPlatform.iOS,
         ].contains(defaultTargetPlatform);
-    return Detail(
-      review || liveState is LiveReviewing ? PaperZh.check : PaperZh.title,
-      bottom: review && !split
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                child: FilledButton(
-                  onPressed: () => submit(showSnackBar: true),
-                  child: const Text(PaperZh.confirm),
-                ),
-              ),
-            )
-          : null,
-      child: Pair(
-        main: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!review) ...[
+    final isTabRoot = !widget.sample && !review;
+    final compact = usesBottomBar(context);
+    final liveConfigured = liveState != null && liveState is! LiveUnconfigured;
+    final bodyContent = Pair(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!review) ...[
+            if (liveConfigured) ...[
               LiveCaptureSection(split: split),
-              if (!liveFocused) ...[
-                gap16,
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SectionHeading(LivePaperZh.manualSectionTitle),
-                          Label(LivePaperZh.manualBadge),
-                        ],
-                      ),
-                      gap8,
-                      const Text(LivePaperZh.manualPrivacyNote, style: caption),
-                      gap8,
-                      const Text(PaperZh.hint, style: caption),
-                      gap16,
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          if (canTake)
-                            FilledButton.icon(
-                              onPressed: stage == _Stage.picking
-                                  ? null
-                                  : () => pick(ImageSource.camera),
-                              icon: const Glyph('camera'),
-                              label: const Text(PaperZh.camera),
-                            ),
+              if (!liveFocused) ...[gap16, const InstantPaperSection()],
+            ] else ...[
+              const InstantPaperSection(),
+            ],
+            if (!liveFocused) ...[
+              gap16,
+              Panel(
+                padding: 16,
+                child: Accordion(
+                  shape: const Border(),
+                  title: const Text(
+                    InstantPaperZh.advancedToolsTitle,
+                    style: strong,
+                  ),
+                  subtitle: const Text(
+                    InstantPaperZh.advancedToolsSub,
+                    style: caption,
+                  ),
+                  children: [
+                    gap8,
+                    const Text(LivePaperZh.manualPrivacyNote, style: caption),
+                    gap8,
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (canTake)
                           OutlinedButton.icon(
                             onPressed: stage == _Stage.picking
                                 ? null
-                                : () => pick(ImageSource.gallery),
-                            icon: const Glyph('images'),
-                            label: const Text(PaperZh.album),
+                                : () => pick(ImageSource.camera),
+                            icon: const Glyph('camera'),
+                            label: const Text(PaperZh.camera),
                           ),
-                        ],
-                      ),
-                      gap16,
-                      Photos(
-                        pages,
-                        onRemove: (i) => setState(() => pages.removeAt(i)),
-                      ),
-                      if (error != null) Text(error!, style: caption),
-                      TextButton(
-                        onPressed: stage == _Stage.picking
-                            ? null
-                            : () => start([
-                                for (
-                                  int i = 0;
-                                  i < (pages.isEmpty ? 1 : pages.length);
-                                  i++
-                                )
-                                  Entry('', '', Mark.unknown, page: i + 1),
-                              ]),
-                        child: Text(
-                          pages.isEmpty ? PaperZh.manual : PaperZh.next,
+                        OutlinedButton.icon(
+                          onPressed: stage == _Stage.picking
+                              ? null
+                              : () => pick(ImageSource.gallery),
+                          icon: const Glyph('images'),
+                          label: const Text(PaperZh.album),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                    gap8,
+                    Photos(
+                      pages,
+                      onRemove: (i) => setState(() => pages.removeAt(i)),
+                    ),
+                    if (error != null) Text(error!, style: caption),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: stage == _Stage.picking
+                              ? null
+                              : () => start([
+                                  for (
+                                    int i = 0;
+                                    i < (pages.isEmpty ? 1 : pages.length);
+                                    i++
+                                  )
+                                    Entry('', '', Mark.unknown, page: i + 1),
+                                ]),
+                          child: Text(
+                            pages.isEmpty ? PaperZh.manual : PaperZh.next,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: stage == _Stage.picking
+                              ? null
+                              : () => start(examples(), example: true),
+                          child: const Text(PaperZh.sample),
+                        ),
+                        TextButton(
+                          onPressed: () => context.push('/reference'),
+                          child: const Text(PaperZh.reference),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                gap16,
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Label(LivePaperZh.sampleBadge, color: sun),
-                      gap8,
-                      Tile('scan-text', PaperZh.sample, PaperZh.sampleInfo, () {
-                        if (stage == _Stage.choose) {
-                          start(examples(), example: true);
-                        }
-                      }),
-                      const Divider(),
-                      Tile(
-                        'notebook-pen',
-                        PaperZh.reference,
-                        PaperZh.doc,
-                        () => context.push('/reference'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ] else ...[
+              ),
+            ],
+          ] else ...[
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,7 +305,31 @@ class _CaptureState extends ConsumerState<Capture> {
             ],
           ],
         ),
-      ),
+      );
+    if (isTabRoot) {
+      return Scaffold(
+        appBar: const DuviShellAppBar(activeIndex: 2),
+        bottomNavigationBar: compact ? const StudyNavigation(2) : null,
+        body: SafeArea(child: bodyContent),
+      );
+    }
+    return Detail(
+      review || liveState is LiveReviewing ? PaperZh.check : PaperZh.title,
+      bottom: review && !split
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                child: FilledButton(
+                  onPressed: () => submit(showSnackBar: true),
+                  child: const Text(PaperZh.confirm),
+                ),
+              ),
+            )
+          : null,
+      child: bodyContent,
     );
   }
 }

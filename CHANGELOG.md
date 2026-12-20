@@ -1,6 +1,60 @@
 # Changelog
 
-## 0.1.1-beta (unreleased)
+## 0.2.0-beta
+
+### Plan-first learning experience
+
+- Made Learning Plan the primary home screen (`/`) with a unified three-tab
+  navigation hierarchy: Learning Plan -> Instructional Videos -> Paper
+  Diagnosis.
+- Added a 7-tier subject mastery ladder spanning Textbook Foundations (L1),
+  Synchronized Advancement (L2), School Exam Mastery (L3), Zhongkao/Gaokao
+  Pass (L4), Exam Capstone (L5), Junior Olympiad (L6), and Senior Olympiad /
+  CMO (L7).
+- Added dynamic cross-grade annual roadmaps (including accelerated Grade 5 to
+  junior-high algebra tracks such as Jan-Mar polynomials and Apr-Jul rational
+  expressions) that recalibrate timelines as student mastery shifts.
+- Added a 4-level planning drill-down (Full Series -> Annual -> Monthly ->
+  Daily) pairing each stage with concrete tasks and explicit study methods.
+- Added a gamified checkpoint gate map, XP progression, level ranks, and
+  interactive reduced-motion-aware math concept animations.
+
+### Adaptive instructional videos
+
+- Added the Instructional Video Studio (`/videos`) featuring textbook-grounded
+  lessons (including a planar vectors lesson modeled on introductory lecture
+  pacing), interactive animated storyboards, and formula highlights.
+- Added an in-place feedback and AI diagnostic probing loop: when a student
+  marks a video too easy, too hard, or needing more examples, Duvi asks a
+  targeted diagnostic question and regenerates the video to a higher or more
+  scaffolded version (`v1 -> v2`).
+- Added chapter study techniques, pitfall alerts, and interactive in-screen
+  chapter practice exercises with instant grading and XP rewards.
+
+### Zero-manual-entry paper diagnosis
+
+- Rebuilt Paper Diagnosis (`/capture`) around one-tap photo-to-analysis with
+  zero upfront manual transcription, producing a structured weakness report,
+  plan sync, and direct links to matching instructional videos.
+- Kept optional manual verification and authenticated server capture available
+  without blocking the instant photo flow.
+
+### BYOK and WorkBuddy integration
+
+- Added ADE-style Bring Your Own Key (BYOK) configuration (`/byok`) inspired
+  by T3 Code and Orca, supporting multi-profile routing (separate default and
+  vision models), connectivity checks with latency readouts, and direct local
+  device storage.
+- Added native Tencent WorkBuddy `~/.workbuddy/models.json` paste and file
+  import alongside presets for WorkBuddy, OpenAI, Alibaba Bailian, DeepSeek,
+  Anthropic Claude, Google Gemini, local Ollama, and custom OpenAI-compatible
+  gateways.
+
+### Packaging
+
+- Bumped the release version to `0.2.0-beta` (native `0.2.0`, build number `3`).
+
+## 0.1.1-beta
 
 ### Student experience
 

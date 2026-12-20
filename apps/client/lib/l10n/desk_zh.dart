@@ -3,6 +3,9 @@ import '../core/domain/study_plan.dart';
 abstract final class Zh {
   static const desk = '我的书桌',
       plan = '学习计划',
+      navPlan = '学习规划',
+      navVideos = '教学视频',
+      navCapture = '拍卷诊断',
       history = '成长记录',
       subject = '高中数学',
       edition = '人教 A 版 · 高一',

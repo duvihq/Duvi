@@ -3,31 +3,41 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/domain/study_plan.dart';
+import 'features/byok/byok_screen.dart';
 import 'features/desk/desk.dart';
 import 'features/desk/plan.dart';
 import 'features/desk/study_controller.dart';
 import 'features/lesson/lesson.dart';
 import 'features/paper/capture.dart';
 import 'features/paper/results.dart';
+import 'features/planner/planner_screen.dart';
 import 'features/quiz/quiz_history_screen.dart';
 import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
 import 'features/settings/settings_screen.dart';
+import 'features/video/video_screen.dart';
 import 'ui/studio.dart';
-import 'ui/study_navigation.dart';
 
 final _router = GoRouter(
   routes: [
     GoRoute(
       path: '/',
-      builder: (context, state) => const Desk(),
+      builder: (context, state) => const PlannerScreen(),
       routes: [
-        GoRoute(path: 'plan', builder: (_, _) => const PlanScreen()),
+        GoRoute(
+          path: 'videos',
+          builder: (_, state) => VideoStudioScreen(
+            initialLessonId: state.uri.queryParameters['lesson'],
+          ),
+        ),
         GoRoute(path: 'capture', builder: (_, _) => const Capture()),
         GoRoute(
           path: 'capture/sample',
           builder: (_, _) => const Capture(sample: true),
         ),
+        GoRoute(path: 'byok', builder: (_, _) => const ByokScreen()),
+        GoRoute(path: 'plan', builder: (_, _) => const PlanScreen()),
+        GoRoute(path: 'desk', builder: (_, _) => const Desk()),
         GoRoute(path: 'reference', builder: (_, _) => const Reference()),
         GoRoute(path: 'diagnosis', builder: (_, _) => const Results()),
         GoRoute(path: 'school', builder: (_, _) => const School()),
@@ -64,11 +74,6 @@ final _router = GoRouter(
               onHistoryCleared: ref
                   .read(studyProvider.notifier)
                   .dropClearedQuiz,
-              bottomNavigation:
-                  state.uri.queryParameters['from'] != 'quiz' &&
-                      usesBottomBar(context)
-                  ? const StudyNavigation(2)
-                  : null,
             ),
           ),
         ),

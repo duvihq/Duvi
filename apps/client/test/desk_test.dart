@@ -6,7 +6,9 @@ import 'package:duvi_client/features/lesson/geometry.dart';
 import 'package:duvi_client/features/lesson/lesson.dart';
 import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:duvi_client/features/paper/l10n/instant_paper_zh.dart';
 import 'package:duvi_client/features/paper/results.dart';
+import 'package:duvi_client/features/planner/l10n/planner_zh.dart';
 import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
@@ -64,31 +66,33 @@ void main() {
     expect(tester.widget<ChoiceChip>(wrong).selectedColor, sun);
   });
 
-  testWidgets('new phone desk offers diagnosis before any planned work', (
+  testWidgets('new phone plan offers diagnosis before any planned work', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    // The desk reads saved quizzes before it can show new-student onboarding.
     SharedPreferences.setMockInitialValues({});
     addTearDown(SharedPreferences.resetStatic);
     await tester.pumpWidget(const ProviderScope(child: DuviApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text(Zh.restart).hitTestable(), findsOneWidget);
-    expect(find.text(Zh.review), findsNothing);
+    final dailyTab = find.text(PlannerZh.horizonDaily);
+    await tester.ensureVisible(dailyTab);
+    await tester.pumpAndSettle();
+    await tester.tap(dailyTab);
+    await tester.pumpAndSettle();
+    final restart = find.text(Zh.restart);
+    await tester.ensureVisible(restart);
+    await tester.pumpAndSettle();
+    expect(restart.hitTestable(), findsOneWidget);
+    expect(find.text(Zh.noHistory), findsWidgets);
     for (final task in Zh.tasks) {
       expect(find.text(task), findsNothing);
     }
-    await tester.tap(find.text(Zh.plan));
-    await tester.pumpAndSettle();
-    expect(find.text(Zh.noHistory), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
   });
 
-  testWidgets('growth tab retains navigation and starts at question one', (
+  testWidgets('growth history opens from planner and starts at question one', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -98,14 +102,16 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: DuviApp()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text(Zh.history));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-      2,
+    final historyTile = find.text(PlannerZh.openHistory);
+    await tester.scrollUntilVisible(
+      historyTile,
+      300,
+      scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text(Zh.history), findsNWidgets(2));
-    expect(find.byType(BackButton), findsNothing);
+    await tester.pumpAndSettle();
+    await tester.tap(historyTile);
+    await tester.pumpAndSettle();
+    expect(find.text(Zh.history), findsOneWidget);
     expect(find.text(QuizZh.clear), findsNothing);
     await tester.tap(find.text(QuizZh.start));
     await tester.pumpAndSettle();
@@ -113,9 +119,9 @@ void main() {
     expect(find.text(QuizZh.start), findsNothing);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(Zh.desk));
+    await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.text(Zh.capture), findsOneWidget);
+    expect(find.text(PlannerZh.openHistory), findsOneWidget);
   });
 
   for (final model in [false, true]) {
@@ -258,7 +264,10 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(Zh.capture), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, Zh.capture),
+          findsOneWidget,
+        );
         expect(tester.takeException(), isNull);
       }
     });
@@ -270,9 +279,9 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(const ProviderScope(child: DuviApp()));
-    await tester.pumpAndSettle();
-    await tester.tap(find.textContaining(Zh.demo));
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: Capture(sample: true))),
+    );
     await tester.pumpAndSettle();
     final review = find.ancestor(
       of: find.text(PaperZh.sampleStep),
@@ -288,15 +297,8 @@ void main() {
       tester.state<ScrollableState>(scrollable.first).position.pixels,
       greaterThan(0),
     );
-
-    await tester.tap(find.text(PaperZh.confirm).last);
-    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byType(ErrorWidget), findsNothing);
-    expect(find.text(PaperZh.question(1)), findsOneWidget);
-    expect(find.text(LessonZh.explain), findsOneWidget);
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
   });
 
   testWidgets(
@@ -308,7 +310,17 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(const ProviderScope(child: DuviApp()));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining(Zh.demo));
+      await tester.tap(find.text(Zh.navCapture).first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(InstantPaperZh.advancedToolsTitle),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(InstantPaperZh.advancedToolsTitle));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(PaperZh.sample));
+      await tester.tap(find.text(PaperZh.sample));
       await tester.pumpAndSettle();
       expect(find.text(PaperZh.sampleStep), findsOneWidget);
       for (final field in tester.widgetList<TextField>(
@@ -338,6 +350,12 @@ void main() {
       await tester.tap(find.text(PaperZh.plan));
       await tester.pumpAndSettle();
       expect(find.text(Zh.tasks[1]), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Zh.navPlan));
+      await tester.pumpAndSettle();
     },
   );
 }

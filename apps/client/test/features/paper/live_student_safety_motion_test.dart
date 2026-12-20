@@ -1,5 +1,6 @@
 import 'package:duvi_client/app.dart';
 import 'package:duvi_client/features/paper/capture.dart';
+import 'package:duvi_client/features/paper/l10n/instant_paper_zh.dart';
 import 'package:duvi_client/features/paper/live_paper_controller.dart';
 import 'package:duvi_client/features/paper/live_paper_models.dart';
 import 'package:duvi_client/features/settings/auth_session.dart';
@@ -58,7 +59,7 @@ void main() {
         UncontrolledProviderScope(container: container, child: const DuviApp()),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
       await tester.tap(find.text(PaperZh.album).first);
@@ -132,15 +133,23 @@ void main() {
         UncontrolledProviderScope(container: container, child: const DuviApp()),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
-      // Clearly labeled private manual and sample paths stay completely local.
-      expect(find.text(LivePaperZh.manualBadge), findsOneWidget);
-      expect(find.text(LivePaperZh.sampleBadge), findsOneWidget);
+      // Optional manual and sample paths remain strictly local.
+      final advanced = find.text(InstantPaperZh.advancedToolsTitle);
+      await tester.scrollUntilVisible(
+        advanced,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(advanced);
+      await tester.pumpAndSettle();
 
       final manualBtn = find.text(PaperZh.manual);
       await tester.ensureVisible(manualBtn);
+      await tester.pumpAndSettle();
       await tester.tap(manualBtn);
       await tester.pumpAndSettle();
 
@@ -155,18 +164,25 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
+      await tester.tap(find.text(Zh.navCapture).first);
+      await tester.pumpAndSettle();
 
-      // Sample path is also strictly local and labeled as sample.
-      await tester.tap(find.textContaining(Zh.demo));
+      // Instant sample path is also strictly local.
+      final instantBtn = find.text(InstantPaperZh.sampleInstantAction);
+      await tester.scrollUntilVisible(
+        instantBtn,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(instantBtn);
       await tester.pumpAndSettle();
-      expect(find.text(LivePaperZh.sampleBadge), findsOneWidget);
-      await tester.tap(find.text(PaperZh.confirm).last);
+      await tester.tap(instantBtn);
       await tester.pumpAndSettle();
-      expect(find.text(LivePaperZh.sampleBadge), findsOneWidget);
+      expect(find.text(InstantPaperZh.sampleReportBadge), findsOneWidget);
       expect(paperPort.createCalls, 0);
       expect(diagPort.calls, 0);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.text(Zh.navPlan).first);
       await tester.pumpAndSettle();
     },
   );
@@ -299,7 +315,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text(Zh.subject).first);
+      await tester.tap(find.byTooltip(Zh.settings));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(TextButton, SettingsZh.privacy));
       await tester.pumpAndSettle();
@@ -310,7 +326,7 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.capture));
+      await tester.tap(find.text(Zh.navCapture).first);
       await tester.pumpAndSettle();
 
       // Already signed in and consented from Settings — directly ready to compose.
@@ -323,7 +339,7 @@ void main() {
       expect(container.read(authSessionProvider).accessToken, isNull);
       expect(find.text(LivePaperZh.signInAction), findsOneWidget);
 
-      await tester.tap(find.byType(BackButton));
+      await tester.tap(find.text(Zh.navPlan).first);
       await tester.pumpAndSettle();
     },
   );

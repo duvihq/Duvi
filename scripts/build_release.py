@@ -429,10 +429,10 @@ def main():
     parser.add_argument("--target", choices=(*TARGETS, "all"), required=True)
     parser.add_argument(
         "--version",
-        default="0.1.1-beta",
-        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.1.1-beta)",
+        default="0.2.0-beta",
+        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.2.0-beta)",
     )
-    parser.add_argument("--build-number", default="2")
+    parser.add_argument("--build-number", default="3")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist/releases")
     args = parser.parse_args()
     try:

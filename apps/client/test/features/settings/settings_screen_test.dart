@@ -25,9 +25,12 @@ void main() {
     (tester) async {
       await tester.pumpWidget(const ProviderScope(child: DuviApp()));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(Zh.subject).first);
+      await tester.tap(find.byTooltip(Zh.settings));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, SettingsZh.privacy));
+      final privacy = find.widgetWithText(TextButton, SettingsZh.privacy);
+      await tester.ensureVisible(privacy);
+      await tester.pumpAndSettle();
+      await tester.tap(privacy);
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.text(SettingsZh.unconfigured), findsOneWidget);

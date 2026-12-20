@@ -5,8 +5,10 @@ import 'package:duvi_client/features/desk/study_controller.dart';
 import 'package:duvi_client/features/lesson/geometry.dart';
 import 'package:duvi_client/features/lesson/lesson.dart';
 import 'package:duvi_client/features/lesson/solids.dart';
+import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
 import 'package:duvi_client/features/paper/results.dart';
+import 'package:duvi_client/features/planner/l10n/planner_zh.dart';
 import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
@@ -44,6 +46,7 @@ void main() {
 
   Future<void> tap(WidgetTester t, Finder finder) async {
     await t.ensureVisible(finder);
+    await t.pumpAndSettle();
     await t.tap(finder);
     await t.pumpAndSettle();
   }
@@ -90,19 +93,21 @@ void main() {
     expect(find.text(Zh.skip), findsOneWidget);
   });
   testWidgets(
-    'tablet plan tab keeps navigation and time controls and allows undo',
+    'tablet daily plan keeps navigation and time controls and allows undo',
     (t) async {
       container
           .read(studyProvider.notifier)
           .record(Paper(PaperSource.exam, examples()));
       await mount(t, null);
       expect(find.byType(Changes), findsNothing);
-      await tap(t, find.byType(NavigationDestination).at(1));
+      await tap(t, find.text(PlannerZh.horizonDaily));
       expect(
         t.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex,
-        1,
+        0,
       );
       final budget = find.widgetWithText(RawRadio<int>, Zh.duration(15));
+      await t.ensureVisible(budget);
+      await t.pumpAndSettle();
       expect(budget.hitTestable(), findsOneWidget);
       await t.tap(budget);
       await t.pumpAndSettle();
@@ -116,7 +121,7 @@ void main() {
       expect(day().skipped, {StudyTask.repair});
       await tap(t, find.text(Zh.restore));
       expect(day().plan.single.task, StudyTask.repair);
-      await tap(t, find.byType(NavigationDestination).first);
+      await tap(t, find.text(PlannerZh.horizonSeries));
       expect(find.byType(Changes), findsNothing);
     },
   );
@@ -137,8 +142,7 @@ void main() {
   testWidgets('sample shows rendered text but still supports source editing', (
     t,
   ) async {
-    await mount(t, null, size: const Size(1272, 837));
-    await tap(t, find.textContaining(Zh.demo));
+    await mount(t, const Capture(sample: true), size: const Size(1272, 837));
     expect(find.text(PaperZh.samplePrompt), findsNothing);
     expect(find.textContaining('△ABC'), findsOneWidget);
     await tap(t, find.text(PaperZh.edit).first);
@@ -146,6 +150,5 @@ void main() {
     await t.enterText(find.byType(TextField).first, PaperZh.sampleVector);
     await tap(t, find.text(PaperZh.preview));
     expect(find.text(PaperZh.sampleVector), findsOneWidget);
-    await tap(t, find.byType(BackButton));
   });
 }

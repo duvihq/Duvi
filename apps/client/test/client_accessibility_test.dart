@@ -48,18 +48,18 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel(LessonZh.diagram)),
       matchesSemantics(label: LessonZh.diagram, isImage: true),
     );
-    final current = tester.getSemantics(find.bySemanticsLabel(Zh.desk));
+    final current = tester.getSemantics(find.bySemanticsLabel(Zh.navPlan));
     expect(current.getSemanticsData().role, SemanticsRole.tab);
     expect(current, isSemantics(isSelected: true, isFocusable: true));
     expect(
-      tester.getSemantics(find.bySemanticsLabel(Zh.plan)),
+      tester.getSemantics(find.bySemanticsLabel(Zh.navVideos)),
       isSemantics(isSelected: false, isFocusable: true),
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pumpAndSettle();
     expect(current, isSemantics(isFocused: true));
     final firstTab = tester.widget<TextButton>(
-      find.widgetWithText(TextButton, Zh.desk),
+      find.widgetWithText(TextButton, Zh.navPlan),
     );
     expect(firstTab.style!.side!.resolve({WidgetState.focused}), focusSide);
     final cta = tester.widget<FilledButton>(
