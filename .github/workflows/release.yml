@@ -68,7 +68,7 @@ jobs:
       - name: Install unzip for Flutter SDK setup
         if: matrix.target == 'windows'
         run: choco install unzip --yes --no-progress
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
       - name: Install icon tooling
