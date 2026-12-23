@@ -32,14 +32,13 @@ final class VideoStudioState {
   final Set<String> submittedExercises;
   final Set<String> retrying;
 
-  Iterable<VideoLesson> get reviewLessons => lessons.where(
-    (lesson) => lesson.exercises.any(
-      (exercise) =>
-          retrying.contains(exercise.id) ||
-          (submittedExercises.contains(exercise.id) &&
-              selectedChoices[exercise.id] != exercise.correctIndex),
-    ),
-  );
+  bool needsReview(ChapterExercise exercise) =>
+      retrying.contains(exercise.id) ||
+      (submittedExercises.contains(exercise.id) &&
+          selectedChoices[exercise.id] != exercise.correctIndex);
+
+  Iterable<VideoLesson> get reviewLessons =>
+      lessons.where((lesson) => lesson.exercises.any(needsReview));
 
   VideoLesson get activeLesson => lessons.firstWhere(
     (l) => l.id == activeLessonId,

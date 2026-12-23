@@ -12,7 +12,11 @@ import 'video_models.dart';
 import 'video_panels.dart';
 
 class VideoStudioScreen extends ConsumerStatefulWidget {
-  const VideoStudioScreen({super.key, this.initialLessonId, this.review = false});
+  const VideoStudioScreen({
+    super.key,
+    this.initialLessonId,
+    this.review = false,
+  });
 
   final String? initialLessonId;
   final bool review;
@@ -22,24 +26,24 @@ class VideoStudioScreen extends ConsumerStatefulWidget {
 }
 
 class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
-  final _practice = GlobalKey();
+  late final Set<String> _missed;
   final TextEditingController _probeNote = TextEditingController();
   String? _selectedQuickAnswer;
 
   @override
   void initState() {
     super.initState();
+    final progress = ref.read(videoStudioProvider);
+    _missed = {
+      for (final lesson in progress.lessons)
+        for (final exercise in lesson.exercises)
+          if (progress.needsReview(exercise)) exercise.id,
+    };
     final initial = widget.initialLessonId;
     if (initial != null && initial.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ref.read(videoStudioProvider.notifier).selectLesson(initial);
-          if (widget.review) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              final target = _practice.currentContext;
-              if (target != null) Scrollable.ensureVisible(target);
-            });
-          }
         }
       });
     }
@@ -60,6 +64,19 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
     final scene = lesson
         .scenes[state.activeSceneIndex.clamp(0, lesson.scenes.length - 1)];
     final compact = usesBottomBar(context);
+    final review = widget.review && widget.initialLessonId == lesson.id;
+    final practice = ChapterExercisesCard(
+      exercises: review
+          ? [
+              ...lesson.exercises.where((e) => _missed.contains(e.id)),
+              ...lesson.exercises.where((e) => !_missed.contains(e.id)),
+            ]
+          : lesson.exercises,
+      state: state,
+      onSelectChoice: notifier.selectExerciseChoice,
+      onSubmit: notifier.submitExercise,
+      onRetry: notifier.retryExercise,
+    );
 
     return Scaffold(
       appBar: const DuviShellAppBar(activeIndex: 1),
@@ -69,6 +86,7 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
           main: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (review) ...[practice, gap24],
               const SectionHeading(VideoZh.title, level: 1, style: title),
               gap8,
               const Text(VideoZh.subtitle, style: body),
@@ -123,15 +141,7 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ChapterTechniquesCard(lesson: lesson),
-              gap24,
-              ChapterExercisesCard(
-                key: _practice,
-                lesson: lesson,
-                state: state,
-                onSelectChoice: notifier.selectExerciseChoice,
-                onSubmit: notifier.submitExercise,
-                onRetry: notifier.retryExercise,
-              ),
+              if (!review) ...[gap24, practice],
             ],
           ),
         ),
