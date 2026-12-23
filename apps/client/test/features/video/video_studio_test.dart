@@ -4,6 +4,7 @@ import 'package:duvi_client/features/byok/byok_models.dart';
 import 'package:duvi_client/features/byok/byok_store.dart';
 import 'package:duvi_client/features/planner/planner_controller.dart';
 import 'package:duvi_client/features/video/l10n/video_zh.dart';
+import 'package:duvi_client/features/video/video_controller.dart';
 import 'package:duvi_client/features/video/video_models.dart';
 import 'package:duvi_client/features/video/video_screen.dart';
 import 'package:duvi_client/ui/studio.dart';
@@ -12,6 +13,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  testWidgets(
+    'phone review opens with the missed exercise before the catalog',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(360, 720);
+      addTearDown(tester.view.reset);
+      final app = ProviderContainer();
+      addTearDown(app.dispose);
+      final controller = app.read(videoStudioProvider.notifier);
+      final missed = app.read(videoStudioProvider).activeLesson.exercises.last;
+      controller.selectExerciseChoice(missed.id, 1);
+      controller.submitExercise(missed);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: app,
+          child: MaterialApp(
+            theme: studioTheme(),
+            home: const VideoStudioScreen(
+              initialLessonId: 'vectors',
+              review: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(VideoZh.exercisesTitle).hitTestable(), findsOneWidget);
+      expect(tester.getTopLeft(find.text(VideoZh.incorrect)).dy, lessThan(720));
+      await tester.ensureVisible(find.text(VideoZh.retry));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(VideoZh.retry));
+      await tester.pumpAndSettle();
+      expect(app.read(videoStudioProvider).retrying, contains(missed.id));
+    },
+  );
+
   testWidgets(
     'vectors lesson adapts from Yishu foundation to advanced via AI probe feedback',
     (tester) async {

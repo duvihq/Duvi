@@ -12,7 +12,7 @@ import 'studio.dart';
 
 const releaseVersion = String.fromEnvironment(
   'DUVI_RELEASE_VERSION',
-  defaultValue: '0.2.0-beta',
+  defaultValue: '0.3.0',
 );
 
 const destinations = [

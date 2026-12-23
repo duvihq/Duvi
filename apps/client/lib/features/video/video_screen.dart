@@ -12,21 +12,33 @@ import 'video_models.dart';
 import 'video_panels.dart';
 
 class VideoStudioScreen extends ConsumerStatefulWidget {
-  const VideoStudioScreen({super.key, this.initialLessonId});
+  const VideoStudioScreen({
+    super.key,
+    this.initialLessonId,
+    this.review = false,
+  });
 
   final String? initialLessonId;
+  final bool review;
 
   @override
   ConsumerState<VideoStudioScreen> createState() => _VideoStudioScreenState();
 }
 
 class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
+  late final Set<String> _missed;
   final TextEditingController _probeNote = TextEditingController();
   String? _selectedQuickAnswer;
 
   @override
   void initState() {
     super.initState();
+    final progress = ref.read(videoStudioProvider);
+    _missed = {
+      for (final lesson in progress.lessons)
+        for (final exercise in lesson.exercises)
+          if (progress.needsReview(exercise)) exercise.id,
+    };
     final initial = widget.initialLessonId;
     if (initial != null && initial.isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -49,9 +61,22 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
     final byokConfigured = ref.watch(byokProvider).config.isConfigured;
     final notifier = ref.read(videoStudioProvider.notifier);
     final lesson = state.activeLesson;
-    final scene = lesson.scenes[
-        state.activeSceneIndex.clamp(0, lesson.scenes.length - 1)];
+    final scene = lesson
+        .scenes[state.activeSceneIndex.clamp(0, lesson.scenes.length - 1)];
     final compact = usesBottomBar(context);
+    final review = widget.review && widget.initialLessonId == lesson.id;
+    final practice = ChapterExercisesCard(
+      exercises: review
+          ? [
+              ...lesson.exercises.where((e) => _missed.contains(e.id)),
+              ...lesson.exercises.where((e) => !_missed.contains(e.id)),
+            ]
+          : lesson.exercises,
+      state: state,
+      onSelectChoice: notifier.selectExerciseChoice,
+      onSubmit: notifier.submitExercise,
+      onRetry: notifier.retryExercise,
+    );
 
     return Scaffold(
       appBar: const DuviShellAppBar(activeIndex: 1),
@@ -61,6 +86,7 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
           main: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (review) ...[practice, gap24],
               const SectionHeading(VideoZh.title, level: 1, style: title),
               gap8,
               const Text(VideoZh.subtitle, style: body),
@@ -115,13 +141,7 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ChapterTechniquesCard(lesson: lesson),
-              gap24,
-              ChapterExercisesCard(
-                lesson: lesson,
-                state: state,
-                onSelectChoice: notifier.selectExerciseChoice,
-                onSubmit: notifier.submitExercise,
-              ),
+              if (!review) ...[gap24, practice],
             ],
           ),
         ),
@@ -210,7 +230,11 @@ class _VideoPlayerCard extends StatelessWidget {
             initialStep: scene.animationStep,
           ),
           gap16,
-          const SectionHeading(VideoZh.storyboardTitle, style: strong, level: 3),
+          const SectionHeading(
+            VideoZh.storyboardTitle,
+            style: strong,
+            level: 3,
+          ),
           gap8,
           Wrap(
             spacing: 8,

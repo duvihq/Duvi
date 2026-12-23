@@ -221,16 +221,18 @@ class ChapterTechniquesCard extends StatelessWidget {
 class ChapterExercisesCard extends StatelessWidget {
   const ChapterExercisesCard({
     super.key,
-    required this.lesson,
+    required this.exercises,
     required this.state,
     required this.onSelectChoice,
     required this.onSubmit,
+    required this.onRetry,
   });
 
-  final VideoLesson lesson;
+  final List<ChapterExercise> exercises;
   final VideoStudioState state;
   final void Function(String exerciseId, int index) onSelectChoice;
   final ValueChanged<ChapterExercise> onSubmit;
+  final ValueChanged<ChapterExercise> onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -242,7 +244,7 @@ class ChapterExercisesCard extends StatelessWidget {
           gap8,
           const Text(VideoZh.exercisesHint, style: caption),
           gap16,
-          for (final (i, exercise) in lesson.exercises.indexed) ...[
+          for (final (i, exercise) in exercises.indexed) ...[
             if (i > 0) const Divider(height: 28),
             _ExerciseItem(
               exercise: exercise,
@@ -250,6 +252,7 @@ class ChapterExercisesCard extends StatelessWidget {
               submitted: state.submittedExercises.contains(exercise.id),
               onSelect: (choice) => onSelectChoice(exercise.id, choice),
               onSubmit: () => onSubmit(exercise),
+              onRetry: () => onRetry(exercise),
             ),
           ],
           gap16,
@@ -273,6 +276,7 @@ class _ExerciseItem extends StatelessWidget {
     required this.submitted,
     required this.onSelect,
     required this.onSubmit,
+    required this.onRetry,
   });
 
   final ChapterExercise exercise;
@@ -280,6 +284,7 @@ class _ExerciseItem extends StatelessWidget {
   final bool submitted;
   final ValueChanged<int> onSelect;
   final VoidCallback onSubmit;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -300,6 +305,7 @@ class _ExerciseItem extends StatelessWidget {
             children: [
               for (final (idx, choice) in exercise.choices.indexed)
                 RadioListTile<int>(
+                  enabled: !submitted,
                   contentPadding: EdgeInsets.zero,
                   value: idx,
                   title: Text(choice, style: body),
@@ -320,6 +326,11 @@ class _ExerciseItem extends StatelessWidget {
           gap8,
           const Text(VideoZh.explanationLabel, style: caption),
           StudyText(exercise.explanation, style: body),
+          if (!isCorrect)
+            OutlinedButton(
+              onPressed: onRetry,
+              child: const Text(VideoZh.retry),
+            ),
         ],
       ],
     );

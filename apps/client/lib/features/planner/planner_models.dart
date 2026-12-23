@@ -224,7 +224,7 @@ List<CheckpointGate> completeCheckpointGate(
   String gateId,
 ) {
   final index = gates.indexWhere((g) => g.id == gateId);
-  if (index < 0 || gates[index].status == GateStatus.completed) return gates;
+  if (index < 0 || gates[index].status != GateStatus.active) return gates;
   final next = <CheckpointGate>[];
   for (var i = 0; i < gates.length; i++) {
     final gate = gates[i];

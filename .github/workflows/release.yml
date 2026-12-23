@@ -11,12 +11,12 @@ on:
     inputs:
       version:
         description: Release version (MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta)
-        default: '0.2.0-beta'
+        default: '0.3.0'
         type: string
         required: true
       build_number:
         description: Positive build number
-        default: '3'
+        default: '5'
         type: string
         required: true
   push:
@@ -87,8 +87,8 @@ jobs:
           TARGET: ${{ matrix.target }}
           # Pull requests exercise the beta label. Tags and manual runs supply
           # their own stable or beta version; the shell strips one leading v.
-          VERSION: ${{ github.event_name == 'pull_request' && '0.2.0-beta' || inputs.version || (github.event_name == 'push' && github.ref_name) || '0.2.0-beta' }}
-          BUILD_NUMBER: ${{ inputs.build_number || '3' }}
+          VERSION: ${{ github.event_name == 'pull_request' && '0.3.0-beta' || inputs.version || (github.event_name == 'push' && github.ref_name) || '0.3.0' }}
+          BUILD_NUMBER: ${{ inputs.build_number || '5' }}
           # Optional public client settings. All three repository variables
           # must be set together; omit them to keep the offline client.
           DUVI_API_ORIGIN: ${{ vars.DUVI_API_ORIGIN }}

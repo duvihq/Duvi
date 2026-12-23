@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0
+
+- Resume the last planning view and keep separate mastery, schedule, target,
+  weekly tasks and checkpoint progress for each math track on this device.
+- Resume the last built-in lesson scene. Review missed chapter exercises
+  from the plan, retry after reading the explanation and clear the reminder
+  by answering correctly. Generated lesson scripts remain session-only.
+- Prevent repeat rewards for the same task and prevent locked checkpoint
+  skips. Recalculating an unchanged plan now preserves the same dates.
+- Ignore late AI responses after a learner switches tracks or lessons.
+
+## 0.3.0-beta
+
+The pull request builds exercise the 0.3.0 changes above with a beta label.
+These unsigned CI candidates are for packaging checks only.
+
 ## 0.2.0-beta
 
 ### Plan-first learning experience

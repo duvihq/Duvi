@@ -8,6 +8,7 @@ import '../../ui/studio.dart';
 import '../../ui/study_navigation.dart';
 import '../desk/plan.dart';
 import '../desk/study_controller.dart';
+import '../video/video_controller.dart';
 import 'concept_animation.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_controller.dart';
@@ -21,6 +22,7 @@ class PlannerScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(plannerProvider);
     final day = ref.watch(studyProvider);
+    final review = ref.watch(videoStudioProvider).reviewLessons;
     final compact = usesBottomBar(context);
 
     return Scaffold(
@@ -33,6 +35,15 @@ class PlannerScreen extends ConsumerWidget {
             children: [
               _PlannerHero(state: state),
               gap16,
+              for (final lesson in review) ...[
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: Text(PlannerZh.review(lesson.title)),
+                  onPressed: () =>
+                      context.go('/videos?lesson=${lesson.id}&review=1'),
+                ),
+                gap8,
+              ],
               _HorizonBar(state: state),
               gap16,
               switch (state.horizon) {
@@ -97,10 +108,7 @@ class _PlannerHero extends ConsumerWidget {
                 color: Colors.white,
                 foreground: teal,
               ),
-              Label(
-                PlannerZh.tierTitle(state.targetTier),
-                color: sun,
-              ),
+              Label(PlannerZh.tierTitle(state.targetTier), color: sun),
             ],
           ),
           gap16,

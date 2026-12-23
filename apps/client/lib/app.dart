@@ -28,6 +28,7 @@ final _router = GoRouter(
           path: 'videos',
           builder: (_, state) => VideoStudioScreen(
             initialLessonId: state.uri.queryParameters['lesson'],
+            review: state.uri.queryParameters['review'] == '1',
           ),
         ),
         GoRoute(path: 'capture', builder: (_, _) => const Capture()),

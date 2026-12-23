@@ -322,7 +322,7 @@ class InstantPaperController extends Notifier<InstantPaperState> {
             isSample: isSample,
           ),
         );
-    ref.read(plannerProvider.notifier).awardXp(isSample ? 20 : 40);
+    ref.read(plannerProvider.notifier).awardOnce(isSample ? 'paper/sample' : 'paper/first', isSample ? 20 : 40);
   }
 }
 
