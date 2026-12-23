@@ -12,15 +12,17 @@ import 'video_models.dart';
 import 'video_panels.dart';
 
 class VideoStudioScreen extends ConsumerStatefulWidget {
-  const VideoStudioScreen({super.key, this.initialLessonId});
+  const VideoStudioScreen({super.key, this.initialLessonId, this.review = false});
 
   final String? initialLessonId;
+  final bool review;
 
   @override
   ConsumerState<VideoStudioScreen> createState() => _VideoStudioScreenState();
 }
 
 class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
+  final _practice = GlobalKey();
   final TextEditingController _probeNote = TextEditingController();
   String? _selectedQuickAnswer;
 
@@ -32,6 +34,12 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
           ref.read(videoStudioProvider.notifier).selectLesson(initial);
+          if (widget.review) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              final target = _practice.currentContext;
+              if (target != null) Scrollable.ensureVisible(target);
+            });
+          }
         }
       });
     }
@@ -49,8 +57,8 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
     final byokConfigured = ref.watch(byokProvider).config.isConfigured;
     final notifier = ref.read(videoStudioProvider.notifier);
     final lesson = state.activeLesson;
-    final scene = lesson.scenes[
-        state.activeSceneIndex.clamp(0, lesson.scenes.length - 1)];
+    final scene = lesson
+        .scenes[state.activeSceneIndex.clamp(0, lesson.scenes.length - 1)];
     final compact = usesBottomBar(context);
 
     return Scaffold(
@@ -117,10 +125,12 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
               ChapterTechniquesCard(lesson: lesson),
               gap24,
               ChapterExercisesCard(
+                key: _practice,
                 lesson: lesson,
                 state: state,
                 onSelectChoice: notifier.selectExerciseChoice,
                 onSubmit: notifier.submitExercise,
+                onRetry: notifier.retryExercise,
               ),
             ],
           ),
@@ -210,7 +220,11 @@ class _VideoPlayerCard extends StatelessWidget {
             initialStep: scene.animationStep,
           ),
           gap16,
-          const SectionHeading(VideoZh.storyboardTitle, style: strong, level: 3),
+          const SectionHeading(
+            VideoZh.storyboardTitle,
+            style: strong,
+            level: 3,
+          ),
           gap8,
           Wrap(
             spacing: 8,

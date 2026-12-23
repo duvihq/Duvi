@@ -1,6 +1,8 @@
 import '../planner_models.dart';
 
 abstract final class PlannerZh {
+  static String review(String title) => '错题重练 · $title';
+
   static const navPlan = '学习规划',
       headline = '数学全景学习规划',
       sub = '全系列阶梯 · 动态全年节奏 · 月/日任务方法 · 闯关激励',

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/learning_progress.dart';
 import '../byok/byok_client.dart';
 import '../byok/byok_controller.dart';
 import '../planner/planner_controller.dart';
@@ -15,14 +16,12 @@ final class VideoStudioState {
     this.adaptation = const VideoWatching(),
     this.selectedChoices = const {},
     this.submittedExercises = const {},
+    this.retrying = const {},
   });
 
   factory VideoStudioState.initial() {
     final catalog = initialVideoCatalog();
-    return VideoStudioState(
-      lessons: catalog,
-      activeLessonId: catalog.first.id,
-    );
+    return VideoStudioState(lessons: catalog, activeLessonId: catalog.first.id);
   }
 
   final List<VideoLesson> lessons;
@@ -31,6 +30,16 @@ final class VideoStudioState {
   final VideoAdaptationState adaptation;
   final Map<String, int> selectedChoices;
   final Set<String> submittedExercises;
+  final Set<String> retrying;
+
+  Iterable<VideoLesson> get reviewLessons => lessons.where(
+    (lesson) => lesson.exercises.any(
+      (exercise) =>
+          retrying.contains(exercise.id) ||
+          (submittedExercises.contains(exercise.id) &&
+              selectedChoices[exercise.id] != exercise.correctIndex),
+    ),
+  );
 
   VideoLesson get activeLesson => lessons.firstWhere(
     (l) => l.id == activeLessonId,
@@ -44,6 +53,7 @@ final class VideoStudioState {
     VideoAdaptationState? adaptation,
     Map<String, int>? selectedChoices,
     Set<String>? submittedExercises,
+    Set<String>? retrying,
   }) => VideoStudioState(
     lessons: lessons ?? this.lessons,
     activeLessonId: activeLessonId ?? this.activeLessonId,
@@ -51,6 +61,7 @@ final class VideoStudioState {
     adaptation: adaptation ?? this.adaptation,
     selectedChoices: selectedChoices ?? this.selectedChoices,
     submittedExercises: submittedExercises ?? this.submittedExercises,
+    retrying: retrying ?? this.retrying,
   );
 }
 
@@ -61,7 +72,40 @@ final videoStudioProvider =
 
 class VideoStudioController extends Notifier<VideoStudioState> {
   @override
-  VideoStudioState build() => VideoStudioState.initial();
+  VideoStudioState build() {
+    final store = ref.read(progressProvider);
+    final saved = store.read('video');
+    final initial = VideoStudioState.initial();
+    final lesson =
+        initial.lessons.where((l) => l.id == saved['lesson']).firstOrNull ??
+        initial.activeLesson;
+    final scene = saved['scene'];
+    final answers = <String, int>{};
+    for (final exercise in initial.lessons.expand((l) => l.exercises)) {
+      final answer = saved[exercise.id];
+      if (answer is int && answer >= 0 && answer < exercise.choices.length) {
+        answers[exercise.id] = answer;
+      }
+    }
+    listenSelf((_, next) {
+      store.save('video', {
+        for (final id in next.retrying) id: store.read('video')[id],
+        'lesson': next.activeLessonId,
+        'scene': next.activeLesson.version == initial.activeLesson.version
+            ? next.activeSceneIndex
+            : 0,
+        for (final id in next.submittedExercises) id: next.selectedChoices[id],
+      });
+    });
+    return initial.copyWith(
+      activeLessonId: lesson.id,
+      activeSceneIndex: scene is int
+          ? scene.clamp(0, lesson.scenes.length - 1)
+          : 0,
+      selectedChoices: answers,
+      submittedExercises: answers.keys.toSet(),
+    );
+  }
 
   void selectLesson(String lessonId) {
     if (!state.lessons.any((l) => l.id == lessonId)) return;
@@ -115,7 +159,8 @@ class VideoStudioController extends Notifier<VideoStudioState> {
       return;
     }
 
-    state = state.copyWith(adaptation: VideoRegenerating(feedback: feedback));
+    final request = VideoRegenerating(feedback: feedback);
+    state = state.copyWith(adaptation: request);
     try {
       final response = await ref
           .read(byokGatewayProvider)
@@ -130,14 +175,15 @@ class VideoStudioController extends Notifier<VideoStudioState> {
               studentAnswer: cleanAnswer,
             ),
           );
-      if (!ref.mounted) return;
+      if (!ref.mounted || !identical(state.adaptation, request)) return;
       final base = adaptLessonDeterministically(
         current: current,
         feedback: feedback,
         studentAnswer: cleanAnswer,
       );
       final customScenes = <VideoScene>[];
-      final count = response.sceneTitles.length < response.sceneNarrations.length
+      final count =
+          response.sceneTitles.length < response.sceneNarrations.length
           ? response.sceneTitles.length
           : response.sceneNarrations.length;
       for (var i = 0; i < count; i++) {
@@ -155,7 +201,9 @@ class VideoStudioController extends Notifier<VideoStudioState> {
       final upgraded = base.copyWith(
         depth: parseVideoDepth(response.recommendedDepth, base.depth),
         sourceStyle: 'BYOK (${activeProfile.model}) · v${base.version} 实时定制',
-        scenes: customScenes.isEmpty ? base.scenes : List.unmodifiable(customScenes),
+        scenes: customScenes.isEmpty
+            ? base.scenes
+            : List.unmodifiable(customScenes),
         techniques: response.techniques.isEmpty
             ? base.techniques
             : List.unmodifiable(response.techniques),
@@ -167,10 +215,10 @@ class VideoStudioController extends Notifier<VideoStudioState> {
         usedByok: true,
       );
     } on ByokGatewayException catch (error) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || !identical(state.adaptation, request)) return;
       state = state.copyWith(adaptation: VideoAdaptationError(error.message));
     } on Object {
-      if (!ref.mounted) return;
+      if (!ref.mounted || !identical(state.adaptation, request)) return;
       final fallback = adaptLessonDeterministically(
         current: current,
         feedback: feedback,
@@ -203,7 +251,7 @@ class VideoStudioController extends Notifier<VideoStudioState> {
         usedByok: usedByok,
       ),
     );
-    ref.read(plannerProvider.notifier).awardXp(30);
+    ref.read(plannerProvider.notifier).awardOnce('lesson/${upgraded.id}', 30);
   }
 
   void selectExerciseChoice(String exerciseId, int choiceIndex) {
@@ -213,14 +261,31 @@ class VideoStudioController extends Notifier<VideoStudioState> {
     );
   }
 
+  void retryExercise(ChapterExercise exercise) {
+    if (!state.submittedExercises.contains(exercise.id) ||
+        state.selectedChoices[exercise.id] == exercise.correctIndex) {
+      return;
+    }
+    state = state.copyWith(
+      retrying: {...state.retrying, exercise.id},
+      selectedChoices: {...state.selectedChoices}..remove(exercise.id),
+      submittedExercises: {...state.submittedExercises}..remove(exercise.id),
+    );
+  }
+
   void submitExercise(ChapterExercise exercise) {
     final chosen = state.selectedChoices[exercise.id];
-    if (chosen == null || state.submittedExercises.contains(exercise.id)) return;
+    if (chosen == null || state.submittedExercises.contains(exercise.id)) {
+      return;
+    }
     state = state.copyWith(
+      retrying: {...state.retrying}..remove(exercise.id),
       submittedExercises: {...state.submittedExercises, exercise.id},
     );
     if (chosen == exercise.correctIndex) {
-      ref.read(plannerProvider.notifier).awardXp(exercise.xpReward);
+      ref
+          .read(plannerProvider.notifier)
+          .awardOnce('exercise/${exercise.id}', exercise.xpReward);
     }
   }
 }

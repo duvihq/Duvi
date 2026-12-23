@@ -21,6 +21,7 @@ abstract final class VideoZh {
       pitfallsLabel = '高频易错避坑',
       exercisesTitle = '章节习题练习',
       exercisesHint = '边学边练：选择答案后立即批改并查看分步解析，答对赢取成长积分。',
+      retry = '重新作答',
       checkAnswer = '提交本题',
       correct = '回答正确 · +20 积分',
       incorrect = '再想想，看看下方解析',

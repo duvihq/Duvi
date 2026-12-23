@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/learning_progress.dart';
 import '../byok/byok_client.dart';
 import '../byok/byok_controller.dart';
 import '../desk/study_controller.dart';
@@ -73,8 +74,108 @@ final plannerProvider = NotifierProvider<PlannerController, PlannerState>(
 );
 
 class PlannerController extends Notifier<PlannerState> {
+  final _earned = <String>{};
+  int _revision = 0;
+
   @override
-  PlannerState build() => PlannerState.initial();
+  PlannerState build() {
+    final store = ref.read(progressProvider);
+    final saved = store.read('planner');
+    final track = enumOr(
+      StudyTrackId.values,
+      saved['track'],
+      StudyTrackId.grade5ToJuniorAlgebra,
+    );
+    final earned = saved['earned'];
+    if (earned is List<Object?>) _earned.addAll(earned.whereType<String>());
+    for (final id in StudyTrackId.values) {
+      for (final stage in defaultMonthlyStages(id)) {
+        if (stage.completed) _earned.add('stage/${stage.id}');
+      }
+    }
+    listenSelf((_, next) {
+      store.save('planner', {
+        'track': next.track.name,
+        'horizon': next.horizon.name,
+        'xp': next.rewards.xp,
+        'earned': _earned.toList(),
+        for (final id in StudyTrackId.values)
+          id.name: id == next.track
+              ? _snapshot(next)
+              : store.read('planner')[id.name],
+      });
+    });
+    final xp = saved['xp'];
+    return _restore(track).copyWith(
+      horizon: enumOr(PlanHorizon.values, saved['horizon'], PlanHorizon.series),
+      rewards: xp is int && xp >= 0 && xp < 100000
+          ? RewardProfile(xp: xp)
+          : null,
+    );
+  }
+
+  Map<String, Object?> _snapshot(PlannerState value) => {
+    'tier': value.targetTier.name,
+    'mastery': {for (final m in value.milestones) m.id: m.mastery},
+    'completed': [
+      for (final s in value.monthlyStages)
+        if (s.completed) s.id,
+    ],
+    'gates': [
+      for (final g in value.gates)
+        if (g.status == GateStatus.completed) g.id,
+    ],
+    'ends': [for (final m in value.milestones) m.endMonth],
+  };
+
+  PlannerState _restore(StudyTrackId track) {
+    final initial = PlannerState.initial(track: track);
+    final data = ref.read(progressProvider).read('planner')[track.name];
+    if (data is! Map<String, Object?>) return initial;
+    final mastery = data['mastery'];
+    final completed = data['completed'];
+    final gates = data['gates'];
+    var restored = initial.gates;
+    if (gates is List<Object?>) {
+      for (final g in initial.gates) {
+        if (gates.contains(g.id)) {
+          restored = completeCheckpointGate(restored, g.id);
+        }
+      }
+    }
+    final milestones = initial.milestones.map((item) {
+      final score = mastery is Map<String, Object?> ? mastery[item.id] : null;
+      return score is int && score >= 0 && score <= 100
+          ? item.copyWith(mastery: score)
+          : item;
+    }).toList();
+    final ends = data['ends'];
+    if (ends is List<Object?> && ends.length == milestones.length) {
+      var start = 1;
+      final dated = <AnnualMilestone>[];
+      for (final (i, end) in ends.indexed) {
+        if (end is! int || end < start || end > 12) break;
+        dated.add(milestones[i].copyWith(startMonth: start, endMonth: end));
+        start = end + 1;
+      }
+      if (dated.length == milestones.length) milestones.setAll(0, dated);
+    }
+    return initial.copyWith(
+      targetTier: enumOr(
+        CurriculumTier.values,
+        data['tier'],
+        initial.targetTier,
+      ),
+      gates: restored,
+      milestones: milestones,
+      monthlyStages: completed is List<Object?>
+          ? [
+              for (final stage in initial.monthlyStages)
+                stage.copyWith(completed: completed.contains(stage.id)),
+            ]
+          : null,
+    );
+  }
 
   void selectHorizon(PlanHorizon horizon) {
     state = state.copyWith(horizon: horizon);
@@ -82,14 +183,14 @@ class PlannerController extends Notifier<PlannerState> {
 
   void selectTrack(StudyTrackId track) {
     if (track == state.track) return;
-    state = PlannerState.initial(track: track).copyWith(
-      horizon: state.horizon,
-      rewards: state.rewards,
-    );
+    _revision++;
+    state = _restore(track)
+        .copyWith(horizon: state.horizon, rewards: state.rewards);
   }
 
   void selectTargetTier(CurriculumTier tier) {
-    state = state.copyWith(targetTier: tier);
+    _revision++;
+    state = state.copyWith(targetTier: tier, aiState: const PlanAiIdle());
   }
 
   void selectAnimation(ConceptAnimationKind kind) {
@@ -102,12 +203,16 @@ class PlannerController extends Notifier<PlannerState> {
       for (final item in state.milestones)
         item.id == milestoneId ? item.copyWith(mastery: clamped) : item,
     ];
-    state = state.copyWith(milestones: List.unmodifiable(updated));
+    _revision++;
+    state = state.copyWith(
+      milestones: List.unmodifiable(updated),
+      aiState: const PlanAiIdle(),
+    );
   }
 
   void completeGate(String gateId) {
     final target = state.gates.where((g) => g.id == gateId).firstOrNull;
-    if (target == null || target.status == GateStatus.completed) return;
+    if (target == null || target.status != GateStatus.active) return;
     final nextGates = completeCheckpointGate(state.gates, gateId);
     state = state.copyWith(
       gates: nextGates,
@@ -121,7 +226,9 @@ class PlannerController extends Notifier<PlannerState> {
       for (final stage in state.monthlyStages)
         if (stage.id == stageId)
           () {
-            if (!stage.completed) earned = stage.xpReward;
+            if (!stage.completed && _earned.add('stage/${stage.id}')) {
+              earned = stage.xpReward;
+            }
             return stage.copyWith(completed: !stage.completed);
           }()
         else
@@ -133,13 +240,21 @@ class PlannerController extends Notifier<PlannerState> {
     );
   }
 
-  void awardXp(int points) {
-    if (points <= 0) return;
+  void awardOnce(String event, int points) {
+    if (points <= 0 || !_earned.add(event)) return;
     state = state.copyWith(rewards: state.rewards.earn(points));
   }
 
   Future<void> recalibratePlan() async {
-    final recalibrated = recalibrateAnnualMilestones(state.milestones);
+    final revision = ++_revision;
+    final baseline = defaultAnnualMilestones(state.track);
+    final recalibrated = recalibrateAnnualMilestones([
+      for (final (i, item) in baseline.indexed)
+        item.copyWith(mastery: state.milestones[i].mastery),
+    ]);
+    RewardProfile reward(int points) => _earned.add('pace/${state.track.name}')
+        ? state.rewards.earn(points)
+        : state.rewards;
     final paceNotes = <String>[
       for (final (title, saved) in recalibrated.acceleratedTitles)
         PlannerZh.paceShiftAccelerated(title, saved),
@@ -153,7 +268,7 @@ class PlannerController extends Notifier<PlannerState> {
     if (activeProfile == null) {
       state = state.copyWith(
         milestones: recalibrated.milestones,
-        rewards: state.rewards.earn(15),
+        rewards: reward(15),
         aiState: PlanAiAdjusted(
           summary: paceNotes.first,
           methodTip: state.monthlyStages.first.methods.first,
@@ -184,9 +299,9 @@ class PlannerController extends Notifier<PlannerState> {
               ],
             ),
           );
-      if (!ref.mounted) return;
+      if (!ref.mounted || revision != _revision) return;
       state = state.copyWith(
-        rewards: state.rewards.earn(20),
+        rewards: reward(20),
         aiState: PlanAiAdjusted(
           summary: suggestion.summary,
           methodTip: suggestion.studyMethodTip,
@@ -195,10 +310,10 @@ class PlannerController extends Notifier<PlannerState> {
         ),
       );
     } on ByokGatewayException catch (error) {
-      if (!ref.mounted) return;
+      if (!ref.mounted || revision != _revision) return;
       state = state.copyWith(aiState: PlanAiError(error.message));
     } on Object {
-      if (!ref.mounted) return;
+      if (!ref.mounted || revision != _revision) return;
       state = state.copyWith(
         aiState: PlanAiAdjusted(
           summary: paceNotes.first,
