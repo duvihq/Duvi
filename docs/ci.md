@@ -66,10 +66,10 @@ Versions are `MAJOR.MINOR.PATCH` for a stable candidate and
 `MAJOR.MINOR.PATCH` as the build name and a positive integer build number,
 so the Apple, Windows, and Android version fields stay valid.
 
-A pull request that changes the workflow or the build script packages
-`0.1.1-beta`. A manual run uses the version and build number inputs
-(default `0.1.1-beta` and build `2`). A `v*` tag uses the tag name with
-the leading `v` removed, which accepts both `v0.1.1` and `v0.1.1-beta`.
+Manual builds default to `0.3.0`. Pull requests exercise `0.3.0-beta`.
+Both default to build `5`.
+Tag builds use the tag without its leading `v`. Follow the
+[signed mobile release checklist](mobile-release.md) for distribution.
 
 The staged iOS bundle identifier and Android application ID are both
 `ai.duvi.app`. The Android Kotlin namespace stays aligned with the generated
