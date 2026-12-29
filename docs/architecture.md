@@ -57,6 +57,13 @@ references canonical `KnowledgeNodeId`s and prerequisite edges. This prevents
 fragmented taxonomies between the question bank, RAG corpus, and course
 catalog.
 
+The planner's offline checkpoint questions link each gate to a node and a
+local review lesson. A learner must answer both steps correctly to earn
+the active gate's XP. Completed gates remain available for unscored replay.
+Only the next variant index is new in each track's local progress snapshot.
+Missing or invalid indices start at zero. Answers stay in the dialog and
+never enter quiz history, the daily time budget or model requests.
+
 ### 2.2 Hybrid Retrieval & Adaptive Engine
 
 | Concern | Mechanism | Why |

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/studio.dart';
+import 'checkpoint_dialog.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_controller.dart';
 import 'planner_models.dart';
@@ -303,14 +304,13 @@ class MonthlyPlanSection extends ConsumerWidget {
   }
 }
 
-class CheckpointMapPanel extends ConsumerWidget {
+class CheckpointMapPanel extends StatelessWidget {
   const CheckpointMapPanel({super.key, required this.state});
 
   final PlannerState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(plannerProvider.notifier);
+  Widget build(BuildContext context) {
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -374,19 +374,29 @@ class CheckpointMapPanel extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: gate.status == GateStatus.active
-                        ? FilledButton(
-                            onPressed: () => notifier.completeGate(gate.id),
-                            child: const Text(PlannerZh.completeGate),
-                          )
-                        : Label(
-                            gate.status == GateStatus.completed
-                                ? PlannerZh.completed
-                                : PlannerZh.locked,
-                            color: gate.status == GateStatus.completed
-                                ? mint
-                                : paper,
+                    child: switch (gate.status) {
+                      GateStatus.active => FilledButton(
+                        onPressed: () => openCheckpoint(context, gate),
+                        child: Text(
+                          PlannerZh.startGate,
+                          semanticsLabel: PlannerZh.gateAction(
+                            gate.title,
+                            PlannerZh.startGate,
                           ),
+                        ),
+                      ),
+                      GateStatus.completed => TextButton(
+                        onPressed: () => openCheckpoint(context, gate),
+                        child: Text(
+                          PlannerZh.practiceGate,
+                          semanticsLabel: PlannerZh.gateAction(
+                            gate.title,
+                            PlannerZh.practiceGate,
+                          ),
+                        ),
+                      ),
+                      GateStatus.locked => const Label(PlannerZh.locked),
+                    },
                   ),
                 ],
               ),
