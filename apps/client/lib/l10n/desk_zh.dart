@@ -75,8 +75,26 @@ abstract final class Zh {
   }
 
   static String name(Allocation a) => task(a.task, a.school ?? Chapter.vectors);
-  static String reason(Allocation a) =>
-      a.school == null ? reasons[a.task.index] : '课堂同步 · ${chapter(a.lesson!)}';
+  static String reason(Allocation a, StudyDay day) {
+    if (a.school != null) return '课堂同步 · ${chapter(a.lesson!)}';
+    final reason = reasons[a.task.index];
+    final percent = switch (a.task) {
+      StudyTask.review => day.evidence?.reviewPercent,
+      StudyTask.repair => day.applicableRepairPercent,
+      _ => null,
+    };
+    if (percent != null) {
+      final pace = percent < masteryThreshold ? '完整复习' : '缩短复习';
+      return '上次复测本项得分率 $percent%，$pace。$reason';
+    }
+    if (a.task == StudyTask.repair &&
+        !day.paperNeedsRepair &&
+        day.evidence != null) {
+      return '上次复测没有本项分数，按总得分率 ${day.percent}% 安排检查。$reason';
+    }
+    return reason;
+  }
+
   static String used(int n) => '已完成约 ${duration(n)}';
   static String skipTask(String task) => '今天跳过：$task';
   static String deferred(String name, int days, String reason) =>

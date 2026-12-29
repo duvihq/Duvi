@@ -27,14 +27,21 @@ class StudyController extends Notifier<StudyDay> {
     ref.onDispose(() => _epoch++);
     final store = ref.watch(quizHistoryProvider);
     final epoch = ++_epoch;
-    _settled = _recall(store, epoch);
-    return const StudyDay();
+    const initial = StudyDay();
+    _settled = _recall(store, epoch, initial);
+    return initial;
   }
 
-  Future<void> _recall(QuizHistoryStore store, int epoch) async {
+  Future<void> _recall(
+    QuizHistoryStore store,
+    int epoch,
+    StudyDay initial,
+  ) async {
     final records = await _read(store);
     if (epoch != _epoch || !ref.mounted) return;
-    if (!_idle(state)) {
+    // A paper can be opened and cleared while the read is pending, leaving
+    // the same field values as startup. Only the untouched snapshot is safe.
+    if (!identical(state, initial)) {
       if (state.savedQuiz == SavedQuiz.pending) {
         state = state.change(quiz: SavedQuiz.absent);
       }
@@ -48,27 +55,25 @@ class StudyController extends Notifier<StudyDay> {
 
   void dropClearedQuiz() {
     _epoch++;
-    final paper = state.paper;
-    state = state.withoutSavedQuiz(
-      repair: paper != null && _paperNeedsRepair(paper),
-    );
+    state = state.withoutSavedQuiz();
   }
 
   void record(Paper paper) {
     final needsRepair = _paperNeedsRepair(paper);
-    final done = {...state.completed};
-    final skipped = {...state.skipped};
+    final base = state.withoutPaper();
+    final done = {...base.completed};
+    final skipped = {...base.skipped};
     if (needsRepair) {
       const reopened = [StudyTask.repair, StudyTask.practice];
       done.removeAll(reopened);
       skipped.removeAll(reopened);
     }
-    state = state.change(
+    state = base.change(
       submitted: paper,
-      reopened: {...state.reopenedByPaper, ...state.completed.difference(done)},
+      reopened: base.completed.difference(done),
       done: done,
       deferred: skipped,
-      needsRepair: needsRepair || state.repair,
+      paperNeedsRepair: needsRepair,
       before: state.plan,
     );
   }
@@ -103,21 +108,26 @@ class StudyController extends Notifier<StudyDay> {
     );
   }
 
-  void grade(int earned, int maximum) {
-    if (maximum <= 0 || earned < 0 || earned > maximum) return;
-    final score = earned * 100 ~/ maximum;
+  void grade(ScoreRecord record) {
+    if (record.id == state.evidence?.id) return;
+    final evidence = quizEvidence(record);
+    if (evidence == null) return;
     final done = {...state.completed, StudyTask.practice};
     final skipped = {...state.skipped}..remove(StudyTask.practice);
-    if (score < 80) {
-      done.remove(StudyTask.repair);
+    if (evidence.needsRepair) done.remove(StudyTask.repair);
+    if (evidence.needsRepair || !state.paperNeedsRepair) {
       skipped.remove(StudyTask.repair);
     }
+    if (evidence.reviewPercent case final score?
+        when score < masteryThreshold) {
+      done.remove(StudyTask.review);
+      skipped.remove(StudyTask.review);
+    }
     state = state.change(
-      score: score,
-      reopened: score < 80 ? const {} : null,
+      evidence: evidence,
+      reopened: evidence.needsRepair ? const {} : null,
       used: state.spent + StudyTask.practice.minutes,
       deferred: skipped,
-      needsRepair: state.repair || score < 80,
       done: done,
       before: state.plan,
     );
@@ -137,16 +147,7 @@ class StudyController extends Notifier<StudyDay> {
   }
 
   void report(String reason) => state = state.change(report: reason);
-  void reset() => state = StudyDay(
-    budget: state.budget,
-    chapter: state.chapter,
-    completed: {...state.completed, ...state.reopenedByPaper},
-    skipped: state.skipped.difference(state.reopenedByPaper),
-    spent: state.spent,
-    percent: state.percent,
-    repair: state.percent != null && state.percent! < 80,
-    savedQuiz: state.savedQuiz,
-  );
+  void reset() => state = state.withoutPaper();
 }
 
 Future<List<ScoreRecord>> _read(QuizHistoryStore store) async {
@@ -168,19 +169,6 @@ bool get _widgetsReady {
   }
   return binding != null;
 }
-
-bool _idle(StudyDay day) =>
-    day.budget == 45 &&
-    day.completed.isEmpty &&
-    day.reopenedByPaper.isEmpty &&
-    day.skipped.isEmpty &&
-    day.spent == 0 &&
-    day.paper == null &&
-    day.chapter == null &&
-    day.percent == null &&
-    day.previous == null &&
-    !day.repair &&
-    day.reports.isEmpty;
 
 bool _paperNeedsRepair(Paper paper) =>
     paper.remoteNeedsRepair ??

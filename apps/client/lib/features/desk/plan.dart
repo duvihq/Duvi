@@ -310,7 +310,7 @@ class PlanCard extends ConsumerWidget {
                 'lightbulb',
               ][a.task.index],
               Zh.name(a),
-              '${Zh.duration(a.minutes)} · ${Zh.reason(a)}',
+              '${Zh.duration(a.minutes)} · ${Zh.reason(a, day)}',
               () => context.push(
                 [
                   '/lesson/review',
