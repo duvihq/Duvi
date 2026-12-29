@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/domain/study_plan.dart';
 import '../desk/study_controller.dart';
 import '../settings/auth_session.dart';
-import '../settings/settings_models.dart';
-import 'live_diagnosis_models.dart';
 import 'live_paper_models.dart';
 import 'live_paper_ports.dart';
 import 'live_paper_providers.dart';
@@ -26,6 +24,7 @@ class LivePaperController extends Notifier<LivePaperState> {
   @override
   LivePaperState build() {
     final endpoints = ref.watch(runtimeEndpointsProvider);
+    ref.listen(authSessionProvider, (_, _) => _clearRemotePaper());
     final session = ref.watch(authSessionProvider);
     if (!endpoints.isConfigured) return const LiveUnconfigured();
     if (session is AuthSessionSignedOut) {
@@ -38,8 +37,19 @@ class LivePaperController extends Notifier<LivePaperState> {
   }
 
   int _allocateRequestId() => _nextRequestId++;
-  void _dispatch(LivePaperEvent event) =>
-      state = transitionLivePaper(state, event);
+  void _dispatch(LivePaperEvent event) {
+    if (event is ConsentRevokedMidFlow) _clearRemotePaper();
+    state = transitionLivePaper(state, event);
+  }
+
+  void _clearRemotePaper() {
+    _signedCache.clear();
+    if (ref.read(studyProvider.exists) &&
+        ref.read(studyProvider).paper?.remotePaperId != null) {
+      ref.read(studyProvider.notifier).reset();
+    }
+  }
+
   String? _token() => ref.read(authSessionProvider).accessToken;
 
   Future<void> refreshConsent() async {
@@ -57,65 +67,54 @@ class LivePaperController extends Notifier<LivePaperState> {
     await _runConsentCheck(requestId);
   }
 
+  bool _checking(int id) =>
+      ref.mounted &&
+      switch (state) {
+        LiveCheckingConsent(:final requestId) => requestId == id,
+        _ => false,
+      };
+
   Future<void> _runConsentCheck(int requestId) async {
+    if (!_checking(requestId)) return;
     final token = _token();
     if (token == null) return;
     final outcome = await evaluateStudentConsent(
       ref.read(identityAccountFactoryProvider)(token),
     );
+    if (!_checking(requestId)) return;
     switch (outcome) {
       case ConsentCheckAllowed():
         _dispatch(ConsentVerified(requestId: requestId));
       case ConsentCheckAuthExpired():
         _handleAuthExpired();
       case ConsentCheckBlocked():
-        _dispatch(
-          ConsentDenied(
-            requestId: requestId,
-            reason: outcome.reason,
-            consentVersion: outcome.consentVersion,
-            consentRole: outcome.consentRole,
-            guardianConsentAge: outcome.guardianConsentAge,
-            errorCode: outcome.errorCode,
-          ),
-        );
+        _dispatch(outcome.denial(requestId));
     }
   }
 
   Future<void> grantStudentConsentAndContinue(String version) async {
     final token = _token();
-    if (token == null) {
-      _dispatch(const LiveSessionCleared());
+    final blocked = state;
+    if (token == null ||
+        blocked is! LiveConsentBlocked ||
+        !blocked.canGrantInApp ||
+        blocked.consentVersion != version) {
       return;
     }
     final requestId = _allocateRequestId();
     _dispatch(StartConsentCheck(requestId: requestId));
-    try {
-      await ref
-          .read(identityAccountFactoryProvider)(token)
-          .studentConsent(version, ConsentDecision.granted);
-      await _runConsentCheck(requestId);
-    } on SettingsProblem catch (problem) {
-      if (problem.code == 'authentication_required') {
+    final outcome = await grantStudentConsent(
+      ref.read(identityAccountFactoryProvider)(token),
+      version,
+    );
+    if (!_checking(requestId)) return;
+    switch (outcome) {
+      case ConsentCheckAllowed():
+        await _runConsentCheck(requestId);
+      case ConsentCheckAuthExpired():
         _handleAuthExpired();
-      } else {
-        _dispatch(
-          ConsentDenied(
-            requestId: requestId,
-            reason: ConsentBlockReason.studentConsentRequired,
-            consentVersion: version,
-            errorCode: problem.code,
-          ),
-        );
-      }
-    } on Object {
-      _dispatch(
-        ConsentDenied(
-          requestId: requestId,
-          reason: ConsentBlockReason.identityUnavailable,
-          errorCode: 'network',
-        ),
-      );
+      case ConsentCheckBlocked():
+        _dispatch(outcome.denial(requestId));
     }
   }
 
@@ -332,10 +331,9 @@ class LivePaperController extends Notifier<LivePaperState> {
     }
     final requestId = _allocateRequestId();
     _dispatch(BeginConfirmPaper(requestId: requestId));
-    if (state is! LiveReviewing ||
-        (state as LiveReviewing).activity is! ReviewConfirming) {
-      return false;
-    }
+    if (!current.canConfirm) return false;
+    final confirming = state;
+    bool active() => ref.mounted && identical(state, confirming);
     final paperPort = ref.read(paperCapturePortFactoryProvider)(token);
     try {
       final confirmed = await paperPort.confirmPaper(
@@ -343,6 +341,7 @@ class LivePaperController extends Notifier<LivePaperState> {
         reviewedCandidateIds: current.reviewedCandidateIds,
         source: current.paper.source,
       );
+      if (!active()) return false;
       final batch = prepareDiagnosisBatch(confirmed);
       _dispatch(
         PaperConfirmedStartDiagnosis(
@@ -357,6 +356,7 @@ class LivePaperController extends Notifier<LivePaperState> {
         paperId: confirmed.paperId,
         queue: batch.toDiagnose,
         isActive: () =>
+            ref.mounted &&
             state is LiveDiagnosing &&
             (state as LiveDiagnosing).requestId == requestId,
         onUpdate: (candidateId, result) => _dispatch(
@@ -376,19 +376,25 @@ class LivePaperController extends Notifier<LivePaperState> {
           return false;
         case DiagnosisBatchInterrupted():
           return false;
-        case DiagnosisBatchCompleted(:final anyRepair):
-          if (state is LiveDiagnosing &&
-              (state as LiveDiagnosing).requestId == requestId) {
+        case DiagnosisBatchCompleted():
+          if (!ref.mounted) return false;
+          if (state is LiveDiagnosing) {
             _dispatch(DiagnosisBatchFinished(requestId: requestId));
           }
-          _recordIntoStudyDay(confirmed, needsRepair: anyRepair);
+          final done = state;
+          if (done is! LiveCompleted || !identical(done.paper, confirmed)) {
+            return false;
+          }
+          ref.read(studyProvider.notifier).record(studyPaperFromRemote(done));
           return true;
       }
     } on PaperProtocolException catch (error) {
-      _handleProtocolError(requestId, LiveFailureKind.confirmation, error);
+      if (active()) {
+        _handleProtocolError(requestId, LiveFailureKind.confirmation, error);
+      }
       return false;
     } on Object {
-      _failNetwork(requestId, LiveFailureKind.confirmation);
+      if (active()) _failNetwork(requestId, LiveFailureKind.confirmation);
       return false;
     }
   }
@@ -396,7 +402,8 @@ class LivePaperController extends Notifier<LivePaperState> {
   Future<void> retryCandidateDiagnosis(String candidateId) async {
     final current = state;
     final token = _token();
-    if (current is! LiveCompleted || token == null) return;
+    if (token == null || current is! LiveCompleted) return;
+    if (!current.canRetry(candidateId)) return;
     final candidate = current.paper.candidates
         .where((c) => c.candidateId == candidateId)
         .firstOrNull;
@@ -407,22 +414,28 @@ class LivePaperController extends Notifier<LivePaperState> {
       paperId: current.paper.paperId,
       candidate: candidate,
     );
+    if (!ref.mounted) return;
+    final active = state;
+    if (active is! LiveCompleted) return;
+    if (!active.ownsRetry(current.paper, candidateId)) return;
     switch (outcome) {
       case SingleDiagnosisAuthExpired():
         _handleAuthExpired();
       case SingleDiagnosisConsentRevoked():
         _dispatch(const ConsentRevokedMidFlow());
       case SingleDiagnosisResult(:final result):
-        if (state is! LiveCompleted) return;
         _dispatch(
           FinishRetryCandidateDiagnosis(
             candidateId: candidateId,
             result: result,
           ),
         );
-        if (result is CandidateDiagnosisReady &&
-            result.diagnosis.causes.isNotEmpty) {
-          _recordIntoStudyDay(current.paper, needsRepair: true);
+        final updated = state;
+        if (updated is LiveCompleted &&
+            updated.canAddRepairTo(ref.read(studyProvider).paper)) {
+          ref
+              .read(studyProvider.notifier)
+              .record(studyPaperFromRemote(updated));
         }
     }
   }
@@ -440,9 +453,11 @@ class LivePaperController extends Notifier<LivePaperState> {
       final signed = await ref
           .read(paperCapturePortFactoryProvider)(token)
           .signAsset(paperId: paperId, asset: asset);
+      if (!ref.mounted || _token() != token) return null;
       _signedCache.put(paperId, asset, signed, now);
       return signed;
     } on PaperProtocolException catch (error) {
+      if (!ref.mounted || _token() != token) return null;
       if (error.code == 'authentication_required') _handleAuthExpired();
       if (error.code == 'paper_consent_required') {
         _dispatch(const ConsentRevokedMidFlow());
@@ -452,11 +467,6 @@ class LivePaperController extends Notifier<LivePaperState> {
       return null;
     }
   }
-
-  void _recordIntoStudyDay(RemotePaper paper, {required bool needsRepair}) =>
-      ref
-          .read(studyProvider.notifier)
-          .record(studyPaperFromRemote(paper, needsRepair: needsRepair));
 
   void _handleProtocolError(
     int requestId,

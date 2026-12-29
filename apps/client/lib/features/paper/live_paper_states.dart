@@ -194,6 +194,23 @@ final class LiveCompleted extends LivePaperState {
   final Map<String, CandidateDiagnosisResult> results;
   final Set<String> retryingCandidateIds;
 
+  bool canRetry(String id) =>
+      results[id] is CandidateDiagnosisDegraded &&
+      !retryingCandidateIds.contains(id);
+
+  bool ownsRetry(RemotePaper owner, String id) =>
+      identical(paper, owner) && retryingCandidateIds.contains(id);
+
+  bool get needsRepair =>
+      results.values.whereType<CandidateDiagnosisReady>().any(
+        (result) => result.diagnosis.lessons.contains(LivePaperLesson.bisector),
+      );
+
+  bool canAddRepairTo(Paper? active) =>
+      active?.remotePaperId == paper.paperId &&
+      active?.remoteNeedsRepair != true &&
+      needsRepair;
+
   bool get hasDegraded =>
       results.values.any((result) => result is CandidateDiagnosisDegraded);
 }
