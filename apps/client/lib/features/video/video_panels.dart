@@ -6,6 +6,8 @@ import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../byok/byok_controller.dart';
 import 'l10n/video_zh.dart';
+import 'transfer_practice.dart';
+import 'transfer_view.dart';
 import 'video_controller.dart';
 import 'video_models.dart';
 
@@ -397,6 +399,13 @@ class _ExerciseItem extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (transferPractice(exercise, selectedIndex)
+                    case final practice?)
+                  TransferButton(
+                    practice: practice,
+                    onRetry: onRetry,
+                    onExplain: onExplain,
+                  ),
                 OutlinedButton(
                   onPressed: onRetry,
                   child: const Text(VideoZh.retry),

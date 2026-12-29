@@ -26,9 +26,10 @@ class VideoStudioScreen extends ConsumerStatefulWidget {
 }
 
 class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
-  final _player = GlobalKey();
-  final _feedback = GlobalKey();
+  var _player = GlobalKey();
+  var _feedback = GlobalKey();
   final _exercises = <String, GlobalKey>{};
+  bool? _compact;
   late final VideoStudioController _controller;
   late final Set<String> _missed;
 
@@ -48,6 +49,19 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
         if (mounted) _controller.selectLesson(initial);
       });
     }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final compact = usesBottomBar(context);
+    if (_compact != null && compact != _compact) {
+      // A covered desktop pane cannot carry its semantics into a phone list.
+      _player = GlobalKey();
+      _feedback = GlobalKey();
+      _exercises.clear();
+    }
+    _compact = compact;
   }
 
   @override
@@ -128,11 +142,16 @@ class _VideoStudioScreenState extends ConsumerState<VideoStudioScreen> {
       state: state,
       onSelectChoice: _controller.selectExerciseChoice,
       onSubmit: _controller.submitExercise,
-      onRetry: _controller.retryExercise,
+      onRetry: (exercise) {
+        if (!mounted) return;
+        _controller.retryExercise(exercise);
+        _reveal(anchor(exercise.id));
+      },
       onExplain: _controller.explainMiss,
     );
 
     return Scaffold(
+      key: ValueKey(compact),
       appBar: const DuviShellAppBar(activeIndex: 1),
       bottomNavigationBar: compact ? const StudyNavigation(1) : null,
       body: SafeArea(
