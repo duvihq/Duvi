@@ -33,6 +33,7 @@ The only exceptions are inherently non-English user-facing content:
 
 | Changing… | Read |
 | --- | --- |
+| what to build next, scope boundaries, or product acceptance criteria | [docs/product/prd.md](docs/product/prd.md) |
 | domain terms, naming, or schema concepts | [GLOSSARY.md](GLOSSARY.md) |
 | system boundaries, modules, data flow, storage, or retrieval | [docs/architecture.md](docs/architecture.md) |
 | interfaces, state machines, error handling, AI boundaries, or testing | [docs/engineering.md](docs/engineering.md) |
