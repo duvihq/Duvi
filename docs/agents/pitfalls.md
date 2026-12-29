@@ -25,6 +25,26 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** With a 15-minute budget, a review used 10 minutes and the
+  forecast put the retest tomorrow. A fresh day could repeat the review
+  forever, even with the same budget and chapter.
+  - **Root cause:** Discarding all completions at midnight lost which
+    prerequisites and tasks had already been covered in the current round.
+  - **Guard / Check:** Track prior coverage separately from today's work,
+    reset daily minutes and skips, and compare actual calendar advances
+    against the forecast in `apps/client/test/study_resume_test.dart`.
+
+- **Symptom:** A 16/20 quiz with 4/8 on angle bisectors could skip repair
+  until restart. A 12/20 quiz with 8/8 on that node could add it instead.
+  - **Root cause:** The completion callback sent only totals. Recall read
+    the repair node, while both task durations used the overall score.
+    Testing for default field values also allowed a late startup read
+    after the student opened and cleared a paper.
+  - **Guard / Check:** Derive both decisions from the same score record,
+    shorten work only with evidence for that node, and restore only into
+    the untouched startup snapshot. See `apps/client/test/plan_mastery_test.dart`
+    and `apps/client/test/saved_quiz_plan_test.dart`.
+
 - **Symptom:** Reopening Duvi showed new-student onboarding and an empty
   forecast even though Growth History still listed a completed quiz.
   - **Root cause:** `StudyDay` is session memory. Scores persist behind

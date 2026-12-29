@@ -1,19 +1,39 @@
 import '../../core/domain/study_plan.dart';
 import '../quiz/quiz_models.dart';
-import '../quiz/quiz_question_source.dart';
 
-/// Restores plan evidence from the newest saved quiz.
-///
-/// Repair follows [DemoQuizQuestionSource.bisectorNode] at the same 80% line
-/// as an in-session retest. Spent minutes and completed tasks stay put, so a
-/// previous quiz does not consume today's budget or replay its completion.
-StudyDay restoreSavedQuiz(StudyDay day, ScoreRecord record) {
-  final score = record.earned * 100 ~/ record.maximum;
-  final repairNode = record.nodes[DemoQuizQuestionSource.bisectorNode];
-  final needsRepair = repairNode != null ? repairNode.mastery < 80 : score < 80;
-  return day.change(
-    score: score,
-    needsRepair: needsRepair,
-    quiz: SavedQuiz.restored,
+QuizEvidence? quizEvidence(ScoreRecord record) {
+  if (record.id.isEmpty ||
+      record.maximum <= 0 ||
+      record.earned < 0 ||
+      record.earned > record.maximum) {
+    return null;
+  }
+  var earned = 0;
+  var maximum = 0;
+  for (final node in record.nodes.values) {
+    if (node.maximum <= 0 || node.earned < 0 || node.earned > node.maximum) {
+      return null;
+    }
+    earned += node.earned;
+    maximum += node.maximum;
+  }
+  if (record.nodes.isNotEmpty &&
+      (earned != record.earned || maximum != record.maximum)) {
+    return null;
+  }
+  return QuizEvidence(
+    id: record.id,
+    percent: record.earned * 100 ~/ record.maximum,
+    repairPercent: record.nodes[StudyTask.repair.nodeId]?.mastery,
+    reviewPercent: record.nodes[StudyTask.review.nodeId]?.mastery,
   );
+}
+
+/// Recall only the evidence. Charging time or marking work complete here
+/// would replay a previous assessment each time the app opens.
+StudyDay restoreSavedQuiz(StudyDay day, ScoreRecord record) {
+  final evidence = quizEvidence(record);
+  return evidence == null
+      ? day.withoutSavedQuiz()
+      : day.change(evidence: evidence, quiz: SavedQuiz.restored);
 }

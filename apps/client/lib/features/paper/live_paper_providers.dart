@@ -79,6 +79,39 @@ final class ConsentCheckBlocked extends ConsentCheckOutcome {
   final AccountRole? consentRole;
   final int? guardianConsentAge;
   final String? errorCode;
+
+  ConsentDenied denial(int requestId) => ConsentDenied(
+    requestId: requestId,
+    reason: reason,
+    consentVersion: consentVersion,
+    consentRole: consentRole,
+    guardianConsentAge: guardianConsentAge,
+    errorCode: errorCode,
+  );
+}
+
+Future<ConsentCheckOutcome> grantStudentConsent(
+  IdentityAccount account,
+  String version,
+) async {
+  try {
+    await account.studentConsent(version, ConsentDecision.granted);
+    return const ConsentCheckAllowed();
+  } on SettingsProblem catch (problem) {
+    if (problem.code == 'authentication_required') {
+      return const ConsentCheckAuthExpired();
+    }
+    return ConsentCheckBlocked(
+      reason: ConsentBlockReason.studentConsentRequired,
+      consentVersion: version,
+      errorCode: problem.code,
+    );
+  } on Object {
+    return const ConsentCheckBlocked(
+      reason: ConsentBlockReason.identityUnavailable,
+      errorCode: 'network',
+    );
+  }
 }
 
 Future<ConsentCheckOutcome> evaluateStudentConsent(
@@ -152,6 +185,9 @@ Future<SingleDiagnosisOutcome> diagnoseCandidateAttempt({
   final questionLatex = candidate.displayQuestion.trim();
   final stepLatex = candidate.studentHandwritingLatex.trim();
   final nodeIds = inferCandidateNodeIds(candidate);
+  if (nodeIds.isEmpty) {
+    return const SingleDiagnosisResult(CandidateDiagnosisUnmatched());
+  }
   try {
     final diagnosis = await port.diagnoseAttempt(
       paperId: paperId,
@@ -203,6 +239,8 @@ prepareDiagnosisBatch(RemotePaper confirmed) {
     } else if (candidate.studentHandwritingLatex.trim().isEmpty ||
         candidate.displayQuestion.trim().isEmpty) {
       initial[candidate.candidateId] = const CandidateDiagnosisSkippedBlank();
+    } else if (inferCandidateNodeIds(candidate).isEmpty) {
+      initial[candidate.candidateId] = const CandidateDiagnosisUnmatched();
     } else {
       initial[candidate.candidateId] = const CandidateDiagnosisPending();
       queue.add(candidate);
@@ -258,8 +296,7 @@ sealed class DiagnosisBatchOutcome {
 }
 
 final class DiagnosisBatchCompleted extends DiagnosisBatchOutcome {
-  const DiagnosisBatchCompleted({required this.anyRepair});
-  final bool anyRepair;
+  const DiagnosisBatchCompleted();
 }
 
 final class DiagnosisBatchInterrupted extends DiagnosisBatchOutcome {
@@ -282,7 +319,6 @@ Future<DiagnosisBatchOutcome> executeDiagnosisBatch({
   required void Function(String candidateId, CandidateDiagnosisResult result)
   onUpdate,
 }) async {
-  var anyRepair = false;
   for (final candidate in queue) {
     if (!isActive()) return const DiagnosisBatchInterrupted();
     onUpdate(candidate.candidateId, const CandidateDiagnosisRunning());
@@ -291,38 +327,36 @@ Future<DiagnosisBatchOutcome> executeDiagnosisBatch({
       paperId: paperId,
       candidate: candidate,
     );
+    if (!isActive()) return const DiagnosisBatchInterrupted();
     switch (outcome) {
       case SingleDiagnosisAuthExpired():
         return const DiagnosisBatchAuthExpired();
       case SingleDiagnosisConsentRevoked():
         return const DiagnosisBatchConsentRevoked();
       case SingleDiagnosisResult(:final result):
-        if (!isActive()) return const DiagnosisBatchInterrupted();
-        if (result is CandidateDiagnosisReady &&
-            result.diagnosis.causes.isNotEmpty) {
-          anyRepair = true;
-        }
         onUpdate(candidate.candidateId, result);
     }
   }
-  return DiagnosisBatchCompleted(anyRepair: anyRepair);
+  return const DiagnosisBatchCompleted();
 }
 
-Paper studyPaperFromRemote(RemotePaper paper, {required bool needsRepair}) =>
-    Paper(
-      paper.source,
-      [
-        for (final c in paper.candidates)
-          Entry(
-            c.displayQuestion,
-            c.studentHandwritingLatex,
-            c.teacherMark,
-            page: c.pageNumber,
-          ),
-      ],
-      remotePaperId: paper.paperId,
-      remoteNeedsRepair: needsRepair,
-    );
+Paper studyPaperFromRemote(LiveCompleted completed) {
+  final paper = completed.paper;
+  return Paper(
+    paper.source,
+    [
+      for (final c in paper.candidates)
+        Entry(
+          c.displayQuestion,
+          c.studentHandwritingLatex,
+          c.teacherMark,
+          page: c.pageNumber,
+        ),
+    ],
+    remotePaperId: paper.paperId,
+    remoteNeedsRepair: completed.needsRepair,
+  );
+}
 
 final class SignedAssetCache {
   final Map<String, ({SignedPaperAsset asset, DateTime expiresAt})> _entries =

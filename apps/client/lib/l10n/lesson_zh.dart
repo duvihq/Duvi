@@ -1,5 +1,4 @@
 abstract final class LessonZh {
-  static const vectorTerm = '向量';
   static const diagram =
           '三角形 ABC，AB 为 3，AC 为 5。角平分线 AD 是实线，中线 AM 是虚线。D 在 M 左侧。',
       explain = '分层讲解',
@@ -23,11 +22,13 @@ abstract final class LessonZh {
       finish = '完成并返回书桌',
       test = '完成并开始五题复测',
       handout = '本章复习讲义',
+      reviewOnly = '查看讲义和自测，不会更改课堂进度或扣除今日学习时间。',
       preview = '下一章预习',
       fallback = '暂无已审核视频，先读图文讲义。',
       finishBook = '这是必修最后一章，今天可以复习概率。',
       chapter = '确认学校进度',
       inferred = '学校学到哪一章了？',
+      backToPlan = '查看今日安排',
       example = '先用第 6 章举例。选出学校正在学的章节，再确认。',
       browsing = '正在浏览，确认后才会更新计划。',
       confirmed = '已确认，学习计划已同步。',
@@ -39,9 +40,9 @@ abstract final class LessonZh {
       prereq = '前置知识';
   static const level = ['概念修复', '模型应用', '拓展方法'];
   static const reasons = [
-    '你把中点当成了角平分线的落点，先分清两种条件。',
+    '先分清中线与角平分线，检查两种条件何时成立。',
     '先用两边之比确定分点，再把这个方法迁移到向量题。',
-    '最近测验正确率达到 80%，尝试用单位向量解释同一条线。',
+    '上次复测角平分线得分率达到 80%，尝试用单位向量解释同一条线。',
   ];
   static const titles = ['角相等，不等于边相等', '先看两边，再分对边', '把长度的影响消去'];
   static const text = [
@@ -55,7 +56,7 @@ abstract final class LessonZh {
     r'\overrightarrow{AD} \parallel \frac{\overrightarrow{AB}}{|\overrightarrow{AB}|}+\frac{\overrightarrow{AC}}{|\overrightarrow{AC}|}',
   ];
   static const examples = [
-    'AB = 4，AC = 6，BC = 5，求 BD。',
+    '在 △ABC 中，内角平分线 AD 交 BC 于 D。AB = 4，AC = 6，BC = 5，求 BD。',
     '若 D 是中点且 AD 是内角平分线，能推出什么？',
   ];
   static const solutions = [
@@ -110,6 +111,16 @@ abstract final class LessonZh {
     '简单随机抽样要让每个个体有同样的机会被抽中。先确定总体，再编号、抽签。',
     '先列出一次试验的全部可能结果。事件对应其中一个子集；只有等可能时才能用计数比求概率。',
   ];
-  static String confidence(int n, int all) =>
-      '这份作业有 $n 题涉及向量（占 ${(100 * n / all).round()}%），推测学校正在学这一章。';
+  static String homeworkHint(String title, List<int> rows, int all) =>
+      '本机比对了 $all 个不同的作业题干，其中 ${rows.length} 个指向$title。'
+      '依据为本次记录的第 ${rows.join('、')} 项。请按实际授课进度确认或改选。';
+
+  static String ambiguousHomework(int all) => all == 0
+      ? '本次作业没有可用题干，请手动选章。'
+      : '本机比对了 $all 个不同的作业题干。至少两题且过半指向同一章时才推荐，请手动选章。';
+
+  static String inspectChapter(int number) => '先看第 $number 章';
+
+  static String startSchoolTask(String? next, int minutes) =>
+      next == null ? '开始本章复习 · $minutes 分钟' : '开始预习$next · $minutes 分钟';
 }

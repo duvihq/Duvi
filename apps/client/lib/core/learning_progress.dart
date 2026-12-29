@@ -5,7 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'preference_queue.dart';
+
 final progressProvider = Provider<LearningProgress>((_) => LearningProgress());
+
+enum ProgressStorage { ready, sessionOnly, unsaved, retrying }
 
 class LearningProgress {
   LearningProgress([this._preferences]);
@@ -13,13 +17,22 @@ class LearningProgress {
   final SharedPreferences? _preferences;
   final _cache = <String, Map<String, Object?>>{};
   Future<void> _pending = Future.value();
+  final _status = ValueNotifier(ProgressStorage.ready);
+  final _outstanding = <String, String>{};
+  final _failed = <String>{};
 
-  static Future<LearningProgress> open() async {
+  ValueListenable<ProgressStorage> get storage => _status;
+
+  static Future<LearningProgress> open({
+    Future<SharedPreferences> Function() load = SharedPreferences.getInstance,
+  }) async {
     try {
-      return LearningProgress(await SharedPreferences.getInstance());
+      return LearningProgress(await load());
     } on Object {
       debugPrint('Learning progress is available for this session only.');
-      return LearningProgress();
+      // We could not read existing data. A blind retry of initial defaults
+      // could overwrite another session's progress when access is restored.
+      return LearningProgress().._status.value = ProgressStorage.sessionOnly;
     }
   }
 
@@ -40,19 +53,52 @@ class LearningProgress {
 
   void save(String section, Map<String, Object?> data) {
     _cache[section] = data;
-    final preferences = _preferences;
-    if (preferences == null) return;
+    if (_preferences == null) return;
     final encoded = jsonEncode(data);
+    _outstanding[section] = encoded;
+    _pending = _pending.then((_) => _write(section, encoded));
+  }
+
+  Future<void> _write(String section, String encoded) async {
+    // Coalesce updates from quick edits. A queued retry must never replay
+    // an older snapshot over the most recent user action.
+    if (_outstanding[section] != encoded) return;
+    var saved = false;
+    try {
+      saved = await withPreferenceCache(
+        _preferences!,
+        (cache) => cache.setString('duvi.progress.v1.$section', encoded),
+      );
+    } on Object {
+      debugPrint('Learning progress storage is unavailable.');
+    }
+    if (_outstanding[section] != encoded) return;
+    if (saved) {
+      _outstanding.remove(section);
+      _failed.remove(section);
+    } else {
+      _failed.add(section);
+    }
+    if (_status.value != ProgressStorage.retrying) _report();
+  }
+
+  void _report() {
+    _status.value = _failed.isEmpty
+        ? ProgressStorage.ready
+        : ProgressStorage.unsaved;
+  }
+
+  Future<void> retry() {
+    if (_status.value != ProgressStorage.unsaved) return _pending;
+    _status.value = ProgressStorage.retrying;
+    final batch = {for (final key in _failed) key: _outstanding[key]!};
     _pending = _pending.then((_) async {
-      try {
-        if (await preferences.setString('duvi.progress.v1.$section', encoded)) {
-          return;
-        }
-      } on Object {
-        debugPrint('Learning progress storage is unavailable.');
+      for (final entry in batch.entries) {
+        await _write(entry.key, entry.value);
       }
-      debugPrint('Learning progress was retained in memory only.');
+      _report();
     });
+    return _pending;
   }
 
   Future<void> flush() => _pending;

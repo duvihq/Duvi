@@ -5,353 +5,289 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/paper_zh.dart';
 import '../byok/byok_client.dart';
 import '../byok/byok_controller.dart';
+import '../byok/byok_models.dart';
 import '../desk/study_controller.dart';
 import '../planner/planner_controller.dart';
-import 'diagnosis.dart';
+import '../settings/auth_session.dart';
+import 'instant_paper_report.dart';
 import 'intake.dart';
 import 'l10n/instant_paper_zh.dart';
-
-final class InstantPaperFinding {
-  const InstantPaperFinding({
-    required this.questionNumber,
-    required this.prompt,
-    required this.studentStep,
-    required this.isWrong,
-    required this.rootCause,
-    required this.correctApproach,
-    required this.knowledgeNode,
-    required this.recommendedVideoId,
-  });
-
-  final String questionNumber;
-  final String prompt;
-  final String studentStep;
-  final bool isWrong;
-  final String rootCause;
-  final String correctApproach;
-  final String knowledgeNode;
-  final String recommendedVideoId;
-}
-
-final class InstantPaperReport {
-  const InstantPaperReport({
-    required this.source,
-    required this.summary,
-    required this.weakNodes,
-    required this.planAdvice,
-    required this.findings,
-  });
-
-  final PaperSource source;
-  final String summary;
-  final List<String> weakNodes;
-  final String planAdvice;
-  final List<InstantPaperFinding> findings;
-}
+import 'live_paper_models.dart';
+import 'live_paper_providers.dart' show paperPhotoPickerProvider;
 
 sealed class InstantPaperState {
   const InstantPaperState();
 }
 
-final class InstantPaperIdle extends InstantPaperState {
-  const InstantPaperIdle({
+sealed class InstantPaperDraft extends InstantPaperState {
+  const InstantPaperDraft({
     this.source = PaperSource.exam,
     this.pages = const [],
-    this.error,
   });
 
   final PaperSource source;
   final List<Photo> pages;
-  final String? error;
+}
+
+final class InstantPaperIdle extends InstantPaperDraft {
+  const InstantPaperIdle({super.source, super.pages});
+}
+
+final class InstantPaperError extends InstantPaperDraft {
+  const InstantPaperError({
+    required this.message,
+    required super.source,
+    required super.pages,
+  });
+  final String message;
 }
 
 final class InstantPaperPicking extends InstantPaperState {
-  const InstantPaperPicking({required this.source, required this.pages});
-  final PaperSource source;
-  final List<Photo> pages;
+  const InstantPaperPicking(this.draft);
+  final InstantPaperDraft draft;
 }
 
 final class InstantPaperAnalyzing extends InstantPaperState {
-  const InstantPaperAnalyzing({required this.source, required this.pages});
-  final PaperSource source;
-  final List<Photo> pages;
+  const InstantPaperAnalyzing(this.draft);
+  final InstantPaperDraft draft;
 }
 
-final class InstantPaperAnalyzed extends InstantPaperState {
-  const InstantPaperAnalyzed({
-    required this.report,
-    required this.usedByok,
-  });
+sealed class InstantPaperResult extends InstantPaperState {
+  const InstantPaperResult({required this.report});
   final InstantPaperReport report;
-  final bool usedByok;
 }
 
-final class InstantPaperError extends InstantPaperState {
-  const InstantPaperError({
-    required this.message,
-    required this.source,
-    required this.pages,
-  });
-  final String message;
-  final PaperSource source;
+final class InstantPaperReviewing extends InstantPaperResult {
+  const InstantPaperReviewing({required super.report, required this.pages});
   final List<Photo> pages;
+}
+
+final class InstantPaperAnalyzed extends InstantPaperResult {
+  const InstantPaperAnalyzed({required super.report, required this.paper});
+  final Paper paper;
 }
 
 final instantPaperProvider =
-    NotifierProvider<InstantPaperController, InstantPaperState>(
+    NotifierProvider.autoDispose<InstantPaperController, InstantPaperState>(
       InstantPaperController.new,
     );
 
 class InstantPaperController extends Notifier<InstantPaperState> {
   @override
-  InstantPaperState build() => const InstantPaperIdle();
+  InstantPaperState build() {
+    // Keep accepted feedback available when switching tabs. Draft images and
+    // unfinished requests belong only to the active capture route.
+    void Function()? release;
+    listenSelf((_, next) {
+      if (next is InstantPaperAnalyzed) {
+        release ??= ref.keepAlive().close;
+      } else {
+        release?.call();
+        release = null;
+      }
+    });
+    ref.listen(authSessionProvider, (_, _) => reset());
+    ref.listen(byokProvider.select((s) => s.config.effectiveVisionProfile), (
+      _,
+      _,
+    ) {
+      if (state case InstantPaperAnalyzing(:final draft)) {
+        _fail(draft, InstantPaperZh.modelChanged);
+      }
+    });
+    ref.listen(studyProvider.select((s) => s.paper), (_, paper) {
+      final current = state;
+      if (current is InstantPaperAnalyzed && identical(current.paper, paper)) {
+        return;
+      }
+      state = const InstantPaperIdle();
+    });
+    return const InstantPaperIdle();
+  }
 
   void setSource(PaperSource source) {
-    final current = state;
-    if (current is InstantPaperIdle) {
-      state = InstantPaperIdle(
-        source: source,
-        pages: current.pages,
-        error: current.error,
-      );
-    } else if (current is InstantPaperError) {
-      state = InstantPaperIdle(source: source, pages: current.pages);
+    if (state case final InstantPaperDraft draft) {
+      state = InstantPaperIdle(source: source, pages: draft.pages);
     }
   }
 
   void addPhotos(List<Photo> added) {
-    final current = state;
-    final existing = switch (current) {
-      InstantPaperIdle(:final pages) => pages,
-      InstantPaperError(:final pages) => pages,
-      _ => const <Photo>[],
-    };
-    final source = switch (current) {
-      InstantPaperIdle(:final source) => source,
-      InstantPaperError(:final source) => source,
-      _ => PaperSource.exam,
-    };
-    final merged = [...existing, ...added].take(6).toList(growable: false);
-    state = InstantPaperIdle(source: source, pages: merged);
+    if (state case final InstantPaperDraft draft) {
+      _append(draft, added);
+    }
+  }
+
+  void _append(InstantPaperDraft draft, List<Photo> added) {
+    if (draft.pages.length + added.length > maxPaperPages) {
+      return _fail(draft, PaperZh.limit);
+    }
+    if (added.any((page) => detectImageContentType(page.bytes) == null)) {
+      return _fail(draft, InstantPaperZh.invalidPhoto);
+    }
+    state = InstantPaperIdle(
+      source: draft.source,
+      pages: List.unmodifiable([...draft.pages, ...added]),
+    );
+  }
+
+  void _fail(InstantPaperDraft draft, String message) {
+    state = InstantPaperError(
+      source: draft.source,
+      pages: draft.pages,
+      message: message,
+    );
   }
 
   void removePhoto(int index) {
-    final current = state;
-    if (current is! InstantPaperIdle) return;
-    final next = [...current.pages]..removeAt(index);
-    state = InstantPaperIdle(source: current.source, pages: List.unmodifiable(next));
+    final draft = state;
+    if (draft is! InstantPaperDraft ||
+        index < 0 ||
+        index >= draft.pages.length) {
+      return;
+    }
+    state = InstantPaperIdle(
+      source: draft.source,
+      pages: List.unmodifiable([...draft.pages]..removeAt(index)),
+    );
   }
 
   Future<void> pickPhotos(ImageSource mode) async {
-    final current = state;
-    if (current is! InstantPaperIdle && current is! InstantPaperError) return;
-    final source = current is InstantPaperIdle
-        ? current.source
-        : (current as InstantPaperError).source;
-    final pages = current is InstantPaperIdle
-        ? current.pages
-        : (current as InstantPaperError).pages;
-    if (pages.length >= 6) {
-      state = InstantPaperIdle(
-        source: source,
-        pages: pages,
-        error: PaperZh.limit,
-      );
-      return;
-    }
-    state = InstantPaperPicking(source: source, pages: pages);
+    final draft = state;
+    if (draft is! InstantPaperDraft) return;
+    final remaining = maxPaperPages - draft.pages.length;
+    if (remaining <= 0) return _fail(draft, PaperZh.limit);
+    final request = InstantPaperPicking(draft);
+    state = request;
     try {
-      final chosen = await readPhotos(mode, 6 - pages.length);
-      if (!ref.mounted) return;
-      state = InstantPaperIdle(
-        source: source,
-        pages: List.unmodifiable([...pages, ...chosen]),
-      );
-    } on FormatException {
-      if (!ref.mounted) return;
-      state = InstantPaperIdle(
-        source: source,
-        pages: pages,
-        error: PaperZh.limit,
+      final chosen = await ref
+          .read(paperPhotoPickerProvider)
+          .pick(
+            mode == ImageSource.camera
+                ? CaptureOrigin.camera
+                : CaptureOrigin.gallery,
+            remaining,
+          );
+      if (!ref.mounted || !identical(state, request)) return;
+      _append(draft, [
+        for (final page in chosen)
+          (
+            bytes: page.bytes,
+            time: page.capturedAt.toLocal(),
+            device: page.device,
+          ),
+      ]);
+    } on PaperProtocolException catch (error) {
+      if (!ref.mounted || !identical(state, request)) return;
+      _fail(
+        draft,
+        error.code == 'unsupported_media_type'
+            ? InstantPaperZh.invalidPhoto
+            : PaperZh.limit,
       );
     } on Object {
-      if (!ref.mounted) return;
-      state = InstantPaperIdle(
-        source: source,
-        pages: pages,
-        error: PaperZh.failed,
-      );
+      if (!ref.mounted || !identical(state, request)) return;
+      _fail(draft, PaperZh.failed);
     }
   }
 
-  Future<void> analyzeCurrentPhotos() async {
-    final current = state;
-    final (source, pages) = switch (current) {
-      InstantPaperIdle(:final source, :final pages) => (source, pages),
-      InstantPaperError(:final source, :final pages) => (source, pages),
-      _ => (null, null),
-    };
-    if (source == null || pages == null || pages.isEmpty) return;
-
-    final visionProfile = ref.read(byokProvider).config.effectiveVisionProfile;
-    if (visionProfile == null || !visionProfile.supportsImages) {
-      state = InstantPaperError(
-        message: InstantPaperZh.noVisionModel,
-        source: source,
-        pages: pages,
-      );
-      return;
+  void cancelAnalysis() {
+    if (state case InstantPaperAnalyzing(:final draft)) {
+      state = InstantPaperIdle(source: draft.source, pages: draft.pages);
     }
+  }
 
-    state = InstantPaperAnalyzing(source: source, pages: pages);
+  Future<void> analyzeCurrentPhotos({ByokProfile? destination}) async {
+    final draft = state;
+    if (draft is! InstantPaperDraft || draft.pages.isEmpty) return;
+    final profile = ref.read(byokProvider).config.effectiveVisionProfile;
+    if (destination != null && !identical(profile, destination)) {
+      return _fail(draft, InstantPaperZh.modelChanged);
+    }
+    if (profile == null ||
+        !profile.supportsImages ||
+        !profile.hasValidCredentials ||
+        validateByokEndpoint(profile.endpointUrl) == null) {
+      return _fail(draft, InstantPaperZh.noVisionModel);
+    }
+    final images = <PaperVisionImage>[];
+    for (final page in draft.pages) {
+      final type = detectImageContentType(page.bytes);
+      if (type == null) return _fail(draft, InstantPaperZh.invalidPhoto);
+      images.add(PaperVisionImage(mediaType: type, bytes: page.bytes));
+    }
+    final request = InstantPaperAnalyzing(draft);
+    state = request;
     try {
       final analysis = await ref
           .read(byokGatewayProvider)
           .analyzePaperImages(
-            profile: visionProfile,
+            profile: profile,
             request: PaperVisionRequest(
-              sourceLabel: PaperZh.sources[source.index],
-              images: [
-                for (final page in pages)
-                  PaperVisionImage(
-                    mediaType: _mediaTypeForBytes(page.bytes),
-                    bytes: page.bytes,
-                  ),
-              ],
+              sourceLabel: PaperZh.sources[draft.source.index],
+              images: images,
             ),
           );
-      if (!ref.mounted) return;
-      final findings = [
-        for (final f in analysis.findings)
-          InstantPaperFinding(
-            questionNumber: f.questionNumber,
-            prompt: f.prompt,
-            studentStep: f.studentStep,
-            isWrong: f.isWrong,
-            rootCause: f.rootCause,
-            correctApproach: f.correctApproach,
-            knowledgeNode: f.knowledgeNode,
-            recommendedVideoId: _inferVideoId(f.knowledgeNode, f.prompt),
-          ),
-      ];
-      final report = InstantPaperReport(
-        source: source,
-        summary: analysis.summary,
-        weakNodes: analysis.weakNodes,
-        planAdvice: analysis.planAdvice,
-        findings: List.unmodifiable(findings),
+      if (!ref.mounted || !identical(state, request)) return;
+      state = InstantPaperReviewing(
+        report: InstantPaperReport.fromAnalysis(draft.source, analysis),
+        pages: draft.pages,
       );
-      _syncToStudyPlan(report, isSample: false);
-      state = InstantPaperAnalyzed(report: report, usedByok: true);
     } on ByokGatewayException catch (error) {
-      if (!ref.mounted) return;
-      state = InstantPaperError(
-        message: error.message,
-        source: source,
-        pages: pages,
-      );
+      if (!ref.mounted || !identical(state, request)) return;
+      _fail(draft, error.message);
     } on Object {
-      if (!ref.mounted) return;
-      state = InstantPaperError(
-        message: PaperZh.failed,
-        source: source,
-        pages: pages,
-      );
+      if (!ref.mounted || !identical(state, request)) return;
+      _fail(draft, InstantPaperZh.failed);
     }
   }
 
-  void analyzeSampleInstant() {
-    final source = switch (state) {
-      InstantPaperIdle(:final source) => source,
-      InstantPaperError(:final source) => source,
-      _ => PaperSource.exam,
-    };
-    final report = InstantPaperReport(
-      source: source,
-      summary: '整卷已直接分析完成：共识别 3 道核心题，定位 1 处典型概念混淆（角平分线误作中线），已自动联动学习规划与教学视频。',
-      weakNodes: const ['内角平分线定理', '平面向量线性运算'],
-      planAdvice: '已在每日与全年规划中优先插入“角平分线专项修复”与《角平分线与中线辨析》教学视频。',
-      findings: const [
-        InstantPaperFinding(
-          questionNumber: '第 1 题',
-          prompt: PaperZh.samplePrompt,
-          studentStep: PaperZh.sampleStep,
-          isWrong: true,
-          rootCause: PaperZh.cause,
-          correctApproach: '由内角平分线定理直接得 BD : DC = AB : AC = 3 : 5，不可默认 D 为 BC 中点。',
-          knowledgeNode: '内角平分线定理',
-          recommendedVideoId: 'bisector',
-        ),
-        InstantPaperFinding(
-          questionNumber: '第 2 题',
-          prompt: PaperZh.sampleVector,
-          studentStep: PaperZh.sampleVectorStep,
-          isWrong: false,
-          rootCause: '坐标分量加法准确无误。',
-          correctApproach: '继续保持向量坐标运算准确度，可进阶练习数量积与极化恒等式。',
-          knowledgeNode: '平面向量坐标运算',
-          recommendedVideoId: 'vectors',
-        ),
-      ],
+  void review(InstantPaperFinding item, PaperReviewDecision decision) {
+    final current = state;
+    if (current is! InstantPaperReviewing ||
+        !current.report.findings.contains(item)) {
+      return;
+    }
+    state = InstantPaperReviewing(
+      report: current.report.review(item, decision),
+      pages: current.pages,
     );
-    _syncToStudyPlan(report, isSample: true);
-    state = InstantPaperAnalyzed(report: report, usedByok: false);
+  }
+
+  void confirm(InstantPaperReport report) {
+    final current = state;
+    if (current is! InstantPaperReviewing ||
+        !identical(current.report, report) ||
+        !report.canConfirm) {
+      return;
+    }
+    _record(report.forSession());
+  }
+
+  void analyzeSampleInstant() {
+    if (state case final InstantPaperDraft draft) {
+      _record(InstantPaperReport.sample(draft.source));
+    }
+  }
+
+  void _record(InstantPaperReport report) {
+    final isSample = report.isSample;
+    final paper = report.toStudyPaper();
+    state = InstantPaperAnalyzed(report: report, paper: paper);
+    ref.read(studyProvider.notifier).record(paper);
+    ref
+        .read(plannerProvider.notifier)
+        .awardOnce(
+          isSample ? 'paper/sample' : 'paper/first',
+          isSample ? 20 : 40,
+        );
   }
 
   void reset() {
+    final current = state;
     state = const InstantPaperIdle();
+    if (current is InstantPaperAnalyzed &&
+        identical(ref.read(studyProvider).paper, current.paper)) {
+      ref.read(studyProvider.notifier).reset();
+    }
   }
-
-  void _syncToStudyPlan(InstantPaperReport report, {required bool isSample}) {
-    final entries = [
-      for (final f in report.findings)
-        Entry(
-          f.prompt,
-          f.studentStep,
-          f.isWrong ? Mark.wrong : Mark.correct,
-        ),
-    ];
-    final needsRepair = report.findings.any((f) => f.isWrong);
-    ref
-        .read(studyProvider.notifier)
-        .record(
-          Paper(
-            report.source,
-            entries.isEmpty ? examples() : entries,
-            remoteNeedsRepair: needsRepair,
-            isSample: isSample,
-          ),
-        );
-    ref.read(plannerProvider.notifier).awardOnce(isSample ? 'paper/sample' : 'paper/first', isSample ? 20 : 40);
-  }
-}
-
-String _mediaTypeForBytes(List<int> bytes) {
-  if (bytes.length >= 4 &&
-      bytes[0] == 0x89 &&
-      bytes[1] == 0x50 &&
-      bytes[2] == 0x4E &&
-      bytes[3] == 0x47) {
-    return 'image/png';
-  }
-  if (bytes.length >= 12 &&
-      bytes[0] == 0x52 &&
-      bytes[1] == 0x49 &&
-      bytes[2] == 0x46 &&
-      bytes[3] == 0x46 &&
-      bytes[8] == 0x57 &&
-      bytes[9] == 0x45 &&
-      bytes[10] == 0x42 &&
-      bytes[11] == 0x50) {
-    return 'image/webp';
-  }
-  return 'image/jpeg';
-}
-
-String _inferVideoId(String node, String prompt) {
-  final combined = '$node $prompt';
-  if (combined.contains('分式')) return 'fractions';
-  if (combined.contains('整式') || combined.contains('因式')) return 'polynomials';
-  if (combined.contains('向量')) return 'vectors';
-  return 'bisector';
 }

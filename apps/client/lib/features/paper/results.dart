@@ -14,9 +14,37 @@ import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
+import 'instant_paper_controller.dart';
+import 'instant_paper_review.dart';
+import 'l10n/instant_paper_zh.dart';
 import 'live_paper_controller.dart';
 import 'live_paper_workflow.dart';
 import 'live_results_view.dart';
+
+class _UnavailableReport extends StatelessWidget {
+  const _UnavailableReport();
+
+  @override
+  Widget build(BuildContext context) => Detail(
+    PaperZh.diagnosis,
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(InstantPaperZh.unavailable, style: body),
+            gap16,
+            FilledButton(
+              onPressed: () => context.go('/capture'),
+              child: const Text(Zh.navCapture),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 class Results extends ConsumerWidget {
   const Results({super.key});
@@ -46,6 +74,39 @@ class Results extends ConsumerWidget {
           ),
         );
       }
+      return const _UnavailableReport();
+    }
+    if (paper?.origin == PaperOrigin.byok) {
+      final current = ref.watch(instantPaperProvider);
+      if (current is! InstantPaperAnalyzed ||
+          !identical(current.paper, paper)) {
+        return const _UnavailableReport();
+      }
+      return Detail(
+        PaperZh.diagnosis,
+        child: Pair(
+          main: InstantPaperReview(
+            current,
+            onRestart: () => context.go('/capture'),
+          ),
+          side: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Panel(
+                child: Text(InstantPaperZh.providerReminder, style: body),
+              ),
+              if (day.previous != null) ...[gap16, Changes(day)],
+              if (current.paper.source == PaperSource.homework) ...[
+                gap16,
+                TextButton(
+                  onPressed: () => context.push('/school'),
+                  child: const Text(Zh.school),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
     }
     if (paper == null) {
       return const Detail(

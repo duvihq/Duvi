@@ -2,8 +2,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'l10n/quiz_zh.dart';
+import 'quiz_drill_view.dart';
 import 'quiz_history_store.dart';
 import 'quiz_models.dart';
+import 'quiz_recall_card.dart';
 import 'quiz_widgets.dart';
 
 Future<bool> confirmClearQuizHistory(BuildContext context) async =>
@@ -56,6 +58,7 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
   }
 
   Future<void> _startQuiz() async {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     await context.push('/quiz?start=1');
     if (mounted) _reload();
   }
@@ -128,6 +131,10 @@ class _QuizHistoryScreenState extends State<QuizHistoryScreen> {
               onPressed: _startQuiz,
               child: const Text(QuizZh.start),
             ),
+          if (records.isNotEmpty)
+            QuizDrillCard(record: records.first, onRetest: _startQuiz),
+          if (records.length > 1)
+            QuizRecallCard(records: records, onRetest: _startQuiz),
           for (var i = 0; i < records.length; i++) ...[
             _HistoryEntry(
               record: records[i],

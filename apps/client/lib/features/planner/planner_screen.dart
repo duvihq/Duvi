@@ -6,11 +6,14 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_navigation.dart';
+import '../concepts/l10n/concept_zh.dart';
 import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../video/video_controller.dart';
 import 'concept_animation.dart';
+import 'daily_entry.dart';
 import 'l10n/planner_zh.dart';
+import 'pace_feedback.dart';
 import 'planner_controller.dart';
 import 'planner_models.dart';
 import 'planner_views.dart';
@@ -33,6 +36,10 @@ class PlannerScreen extends ConsumerWidget {
           main: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (state.horizon == PlanHorizon.series) ...[
+                DailyEntry(day),
+                gap16,
+              ],
               _PlannerHero(state: state),
               gap16,
               for (final lesson in review) ...[
@@ -78,7 +85,6 @@ class _PlannerHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(plannerProvider.notifier);
-    final updating = state.aiState is PlanAiUpdating;
 
     return Container(
       width: double.infinity,
@@ -100,11 +106,7 @@ class _PlannerHero extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Label(
-                PlannerZh.xpSummary(
-                  state.rewards.xp,
-                  state.rewards.level,
-                  state.rewards.streakDays,
-                ),
+                PlannerZh.xpSummary(state.rewards),
                 color: Colors.white,
                 foreground: teal,
               ),
@@ -135,11 +137,9 @@ class _PlannerHero extends ConsumerWidget {
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: updating ? null : notifier.recalibratePlan,
+                onPressed: notifier.recalibratePlan,
                 icon: const Icon(Icons.auto_awesome_rounded),
-                label: Text(
-                  updating ? PlannerZh.recalibrating : PlannerZh.recalibrate,
-                ),
+                label: const Text(PlannerZh.recalibrate),
               ),
               OutlinedButton.icon(
                 onPressed: () => context.go('/videos'),
@@ -153,63 +153,10 @@ class _PlannerHero extends ConsumerWidget {
               ),
             ],
           ),
-          ...switch (state.aiState) {
-            PlanAiIdle() => const <Widget>[],
-            PlanAiUpdating() => const [
-              gap16,
-              LinearProgressIndicator(semanticsLabel: PlannerZh.recalibrating),
-            ],
-            final PlanAiAdjusted adjusted => [
-              gap16,
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        const Text(PlannerZh.shiftBannerTitle, style: strong),
-                        Label(
-                          adjusted.usedByok
-                              ? PlannerZh.aiAdjustedBadge
-                              : PlannerZh.localAdjustedBadge,
-                          color: mint,
-                        ),
-                      ],
-                    ),
-                    gap8,
-                    Text(adjusted.summary, style: body),
-                    for (final note in adjusted.paceNotes.take(2))
-                      Text('• $note', style: caption),
-                    gap8,
-                    Text(
-                      '${PlannerZh.studyMethods}：${adjusted.methodTip}',
-                      style: caption.copyWith(color: teal),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            final PlanAiError error => [
-              gap16,
-              Semantics(
-                liveRegion: true,
-                child: Label(
-                  error.message,
-                  color: const Color(0xfffff0ee),
-                  foreground: const Color(0xffb42318),
-                ),
-              ),
-            ],
-          },
+          if (state.aiState case final PlanAiAdjusted result) ...[
+            gap16,
+            PaceFeedback(result),
+          ],
         ],
       ),
     );
@@ -360,6 +307,14 @@ class _QuickStudyLinks extends StatelessWidget {
             Zh.chapter(day.school),
             day.school.next == null ? Zh.finalChapter : Zh.sync,
             () => context.push('/school'),
+          ),
+          const Divider(height: 1),
+          Tile(
+            'book-open',
+            ConceptZh.title,
+            ConceptZh.subtitle,
+            () => context.push('/concepts'),
+            tint: mint,
           ),
         ],
       ),

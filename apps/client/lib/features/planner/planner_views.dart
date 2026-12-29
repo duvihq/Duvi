@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/studio.dart';
+import 'annual_study_links.dart';
+import 'checkpoint_dialog.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_controller.dart';
 import 'planner_models.dart';
@@ -162,26 +163,25 @@ class AnnualRoadmapSection extends ConsumerWidget {
                   gap8,
                   Text(m.subtitle, style: caption),
                   gap8,
-                  Row(
-                    children: [
-                      Text(
-                        '${PlannerZh.masteryLabel} ${PlannerZh.masteryPercent(m.mastery)}',
-                        style: caption.copyWith(
-                          color: ink,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: m.mastery.toDouble(),
-                          min: 0,
-                          max: 100,
-                          divisions: 20,
-                          onChanged: (v) =>
-                              notifier.updateMilestoneMastery(m.id, v.round()),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '${PlannerZh.masteryLabel} ${PlannerZh.masteryPercent(m.mastery)}',
+                    style: caption.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Semantics(
+                    label: '${m.title} · ${PlannerZh.masteryLabel}',
+                    child: Slider(
+                      value: m.mastery.toDouble(),
+                      min: 0,
+                      max: 100,
+                      divisions: 20,
+                      semanticFormatterCallback: (v) =>
+                          PlannerZh.masteryPercent(v.round()),
+                      onChanged: (v) =>
+                          notifier.updateMilestoneMastery(m.id, v.round()),
+                    ),
                   ),
                   Wrap(
                     spacing: 8,
@@ -192,14 +192,7 @@ class AnnualRoadmapSection extends ConsumerWidget {
                     ],
                   ),
                   gap8,
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: () => context.go('/videos?lesson=${m.videoId}'),
-                      icon: const Icon(Icons.play_circle_outline_rounded),
-                      label: const Text(PlannerZh.openVideoStudio),
-                    ),
-                  ),
+                  AnnualStudyLinks(m),
                 ],
               ),
             ),
@@ -303,14 +296,13 @@ class MonthlyPlanSection extends ConsumerWidget {
   }
 }
 
-class CheckpointMapPanel extends ConsumerWidget {
+class CheckpointMapPanel extends StatelessWidget {
   const CheckpointMapPanel({super.key, required this.state});
 
   final PlannerState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final notifier = ref.read(plannerProvider.notifier);
+  Widget build(BuildContext context) {
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,16 +311,20 @@ class CheckpointMapPanel extends ConsumerWidget {
           gap8,
           Text(
             '${PlannerZh.rankTitle(state.rewards.level)} · '
-            '${PlannerZh.xpSummary(state.rewards.xp, state.rewards.level, state.rewards.streakDays)}',
+            '${PlannerZh.xpSummary(state.rewards)}',
             style: caption.copyWith(color: teal, fontWeight: FontWeight.w700),
           ),
           gap8,
-          LinearProgressIndicator(
-            value: state.rewards.levelProgress,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: paper,
-            color: teal,
+          Semantics(
+            container: true,
+            child: LinearProgressIndicator(
+              value: state.rewards.levelProgress,
+              semanticsLabel: PlannerZh.levelProgress,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: paper,
+              color: teal,
+            ),
           ),
           gap16,
           for (final gate in state.gates) ...[
@@ -374,19 +370,29 @@ class CheckpointMapPanel extends ConsumerWidget {
                   const SizedBox(height: 8),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
-                    child: gate.status == GateStatus.active
-                        ? FilledButton(
-                            onPressed: () => notifier.completeGate(gate.id),
-                            child: const Text(PlannerZh.completeGate),
-                          )
-                        : Label(
-                            gate.status == GateStatus.completed
-                                ? PlannerZh.completed
-                                : PlannerZh.locked,
-                            color: gate.status == GateStatus.completed
-                                ? mint
-                                : paper,
+                    child: switch (gate.status) {
+                      GateStatus.active => FilledButton(
+                        onPressed: () => openCheckpoint(context, gate),
+                        child: Text(
+                          PlannerZh.startGate,
+                          semanticsLabel: PlannerZh.gateAction(
+                            gate.title,
+                            PlannerZh.startGate,
                           ),
+                        ),
+                      ),
+                      GateStatus.completed => TextButton(
+                        onPressed: () => openCheckpoint(context, gate),
+                        child: Text(
+                          PlannerZh.practiceGate,
+                          semanticsLabel: PlannerZh.gateAction(
+                            gate.title,
+                            PlannerZh.practiceGate,
+                          ),
+                        ),
+                      ),
+                      GateStatus.locked => const Label(PlannerZh.locked),
+                    },
                   ),
                 ],
               ),

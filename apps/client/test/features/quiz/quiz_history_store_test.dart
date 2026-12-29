@@ -74,6 +74,25 @@ void main() {
     expect(await store.read(), isEmpty);
   });
 
+  test('non-text score values survive failed reads and appends', () async {
+    for (final invalid in [
+      false,
+      7,
+      ['non-text'],
+    ]) {
+      SharedPreferences.setMockInitialValues({
+        LocalQuizHistoryStore.storageKey: invalid,
+      });
+      final saved = await SharedPreferences.getInstance();
+      await expectLater(store.read(), throwsFormatException);
+      await expectLater(store.append(record(1)), throwsFormatException);
+      expect(saved.get(LocalQuizHistoryStore.storageKey), invalid);
+    }
+    await store.clear();
+    await store.append(record(2));
+    expect((await store.read()).single.sequence, 2);
+  });
+
   test('corrupt data is not silently overwritten, clear recovers', () async {
     final preferences = await SharedPreferences.getInstance();
     await preferences.setString(LocalQuizHistoryStore.storageKey, '{broken');

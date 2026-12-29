@@ -9,7 +9,9 @@ import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
+import 'focus_card.dart';
 import 'geometry.dart';
+import 'homework_chapter.dart';
 import 'solids.dart';
 
 class Lesson extends ConsumerStatefulWidget {
@@ -26,7 +28,7 @@ class _LessonState extends ConsumerState<Lesson> {
   @override
   Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
-    final recommended = (day.applicableScore ?? 0) >= 80
+    final recommended = (day.applicableRepairPercent ?? 0) >= masteryThreshold
         ? 2
         : day.repair
         ? 0
@@ -106,6 +108,12 @@ class _LessonState extends ConsumerState<Lesson> {
           )
         else
           ChapterCard(chapter),
+        if (day.percent != null && (repair || task == StudyTask.review))
+          LessonStepCard(
+            key: ObjectKey(day),
+            task: task,
+            history: ref.watch(quizHistoryProvider),
+          ),
       ],
     );
     final actions = Wrap(
@@ -245,6 +253,33 @@ class _Practice extends StatelessWidget {
   );
 }
 
+class ChapterReview extends StatelessWidget {
+  const ChapterReview(this.chapter, {super.key});
+
+  final Chapter chapter;
+
+  @override
+  Widget build(BuildContext context) => Detail(
+    LessonZh.handout,
+    child: Pair(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(LessonZh.reviewOnly, style: caption),
+          gap16,
+          ChapterCard(chapter),
+        ],
+      ),
+      side: Column(
+        children: [
+          if (chapter == Chapter.solids) ...[const Solids(), gap16],
+          _Practice(chapter: chapter),
+        ],
+      ),
+    ),
+  );
+}
+
 class ChapterCard extends StatelessWidget {
   const ChapterCard(this.chapter, {super.key});
   final Chapter chapter;
@@ -280,13 +315,12 @@ class _SchoolState extends ConsumerState<School> {
   @override
   Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
-    final entries = day.paper?.source == PaperSource.homework
-        ? day.paper!.entries
-        : <Entry>[];
-    final vectors = entries
-        .where((e) => e.prompt.contains(LessonZh.vectorTerm))
-        .length;
-    final chapter = draft ?? day.school;
+    ref.listen(studyProvider.select((value) => value.paper), (_, _) {
+      if (draft != null) setState(() => draft = null);
+    });
+    final evidence = chapterEvidence(day.paper);
+    final suggestion = evidence?.suggestion;
+    final chapter = draft ?? day.chapter ?? suggestion ?? day.school;
     final confirmed = chapter == day.chapter;
     return Detail(
       Zh.school,
@@ -305,12 +339,30 @@ class _SchoolState extends ConsumerState<School> {
                   Text(
                     confirmed
                         ? LessonZh.confirmed
-                        : draft != null
+                        : draft != null || suggestion != null
                         ? LessonZh.browsing
-                        : vectors == 0
-                        ? LessonZh.example
-                        : LessonZh.confidence(vectors, entries.length),
+                        : LessonZh.example,
                   ),
+                  if (evidence != null) ...[
+                    gap8,
+                    Text(
+                      suggestion == null
+                          ? LessonZh.ambiguousHomework(evidence.distinctPrompts)
+                          : LessonZh.homeworkHint(
+                              Zh.chapter(suggestion),
+                              evidence.rows[suggestion]!,
+                              evidence.distinctPrompts,
+                            ),
+                      style: caption,
+                    ),
+                    if (suggestion != null && suggestion != chapter)
+                      TextButton(
+                        onPressed: () => setState(() => draft = suggestion),
+                        child: Text(
+                          LessonZh.inspectChapter(suggestion.index + 1),
+                        ),
+                      ),
+                  ],
                   gap16,
                   Wrap(
                     spacing: 8,
@@ -341,8 +393,10 @@ class _SchoolState extends ConsumerState<School> {
                   FilledButton(
                     onPressed: confirmed
                         ? null
-                        : () =>
-                              ref.read(studyProvider.notifier).confirm(chapter),
+                        : () {
+                            ref.read(studyProvider.notifier).confirm(chapter);
+                            setState(() => draft = null);
+                          },
                     child: Text(confirmed ? LessonZh.saved : LessonZh.chapter),
                   ),
                 ],
@@ -365,6 +419,29 @@ class _SchoolState extends ConsumerState<School> {
               ChapterCard(next),
             ] else
               const Text(LessonZh.finishBook),
+            if (confirmed) ...[
+              gap16,
+              if (day.cost(StudyTask.preview) > 0)
+                FilledButton(
+                  onPressed: () => context.push('/lesson/preview'),
+                  child: Text(
+                    LessonZh.startSchoolTask(
+                      chapter.next == null
+                          ? null
+                          : Zh.chapters[chapter.next!.index],
+                      day.cost(StudyTask.preview),
+                    ),
+                  ),
+                )
+              else ...[
+                _Practice(chapter: chapter.next ?? chapter),
+                gap8,
+                TextButton(
+                  onPressed: () => context.push('/plan'),
+                  child: const Text(LessonZh.backToPlan),
+                ),
+              ],
+            ],
           ],
         ),
       ),

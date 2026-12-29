@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/domain/study_plan.dart';
 import 'features/byok/byok_screen.dart';
+import 'features/concepts/concept_screen.dart';
 import 'features/desk/desk.dart';
 import 'features/desk/plan.dart';
+import 'features/desk/study_calendar.dart';
 import 'features/desk/study_controller.dart';
 import 'features/lesson/lesson.dart';
 import 'features/paper/capture.dart';
@@ -16,6 +18,7 @@ import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/video/video_screen.dart';
+import 'ui/progress_notice.dart';
 import 'ui/studio.dart';
 
 final _router = GoRouter(
@@ -40,6 +43,11 @@ final _router = GoRouter(
         GoRoute(path: 'plan', builder: (_, _) => const PlanScreen()),
         GoRoute(path: 'desk', builder: (_, _) => const Desk()),
         GoRoute(path: 'reference', builder: (_, _) => const Reference()),
+        GoRoute(path: 'concepts', builder: (_, _) => const ConceptLibrary()),
+        GoRoute(
+          path: 'concepts/:slug',
+          builder: (_, state) => ConceptScreen(state.pathParameters['slug']!),
+        ),
         GoRoute(path: 'diagnosis', builder: (_, _) => const Results()),
         GoRoute(path: 'school', builder: (_, _) => const School()),
         GoRoute(
@@ -89,13 +97,16 @@ class DuviApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Duvi',
-      theme: studioTheme(),
-      debugShowCheckedModeBanner: false,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('zh', 'CN')],
-      routerConfig: _router,
+    return StudyCalendar(
+      child: MaterialApp.router(
+        title: 'Duvi',
+        theme: studioTheme(),
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('zh', 'CN')],
+        builder: (_, child) => ProgressNotice(child: child!),
+        routerConfig: _router,
+      ),
     );
   }
 }
