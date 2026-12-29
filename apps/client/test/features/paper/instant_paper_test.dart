@@ -56,7 +56,7 @@ void main() {
   );
 
   testWidgets(
-    'BYOK vision profile analyzes paper photos directly and syncs plan and XP',
+    'BYOK analysis requires review before retaining paper evidence and XP',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1100, 900);
@@ -110,8 +110,33 @@ void main() {
       expect(gateway.calls, 1);
       expect(find.text(InstantPaperZh.byokReportBadge), findsOneWidget);
       expect(find.text('WorkBuddy 视觉直出整卷分析完成'), findsOneWidget);
+      expect(container.read(studyProvider).paper, isNull);
+      expect(container.read(plannerProvider).rewards.xp, xpBefore);
+      final confirm = find.text(InstantPaperZh.confirm);
+      expect(
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, InstantPaperZh.confirm),
+            )
+            .onPressed,
+        isNull,
+      );
+      final keep = find.text(InstantPaperZh.keep);
+      await tester.ensureVisible(keep);
+      await tester.tap(keep);
+      await tester.pumpAndSettle();
+      expect(find.text(InstantPaperZh.openPractice), findsOneWidget);
+      expect(find.text(InstantPaperZh.noRepair), findsOneWidget);
+      await tester.ensureVisible(confirm);
+      await tester.tap(confirm);
+      await tester.pumpAndSettle();
       expect(container.read(studyProvider).paper, isNotNull);
       expect(container.read(studyProvider).paper!.source, PaperSource.exam);
+      expect(
+        container.read(studyProvider).paper!.entries.single.mark,
+        Mark.unknown,
+      );
+      expect(container.read(studyProvider).repair, isFalse);
       expect(container.read(plannerProvider).rewards.xp, xpBefore + 40);
     },
   );

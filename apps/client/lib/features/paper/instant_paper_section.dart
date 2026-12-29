@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/study_plan.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/motion.dart';
 import '../../ui/studio.dart';
-import '../../ui/study_text.dart';
 import '../byok/byok_controller.dart';
+import '../byok/byok_models.dart';
 import 'instant_paper_controller.dart';
-import 'intake.dart';
+import 'instant_paper_photos.dart';
+import 'instant_paper_review.dart';
 import 'l10n/instant_paper_zh.dart';
 
 class InstantPaperSection extends ConsumerWidget {
@@ -19,106 +21,60 @@ class InstantPaperSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(instantPaperProvider);
-    final byokConfig = ref.watch(byokProvider).config;
-    final notifier = ref.read(instantPaperProvider.notifier);
-
     return switch (state) {
-      InstantPaperIdle(:final source, :final pages, :final error) => _ComposerCard(
-        source: source,
-        pages: pages,
-        error: error,
-        picking: false,
-        hasVisionByok: byokConfig.hasVisionConfigured,
-        visionModelName: byokConfig.effectiveVisionProfile?.model,
-        onSelectSource: notifier.setSource,
-        onPick: notifier.pickPhotos,
-        onRemove: notifier.removePhoto,
-        onAnalyze: notifier.analyzeCurrentPhotos,
-        onSampleInstant: notifier.analyzeSampleInstant,
-      ),
-      InstantPaperPicking(:final source, :final pages) => _ComposerCard(
-        source: source,
-        pages: pages,
-        error: null,
+      final InstantPaperDraft draft => _ComposerCard(draft: draft),
+      InstantPaperPicking(:final draft) => _ComposerCard(
+        draft: draft,
         picking: true,
-        hasVisionByok: byokConfig.hasVisionConfigured,
-        visionModelName: byokConfig.effectiveVisionProfile?.model,
-        onSelectSource: notifier.setSource,
-        onPick: notifier.pickPhotos,
-        onRemove: notifier.removePhoto,
-        onAnalyze: notifier.analyzeCurrentPhotos,
-        onSampleInstant: notifier.analyzeSampleInstant,
       ),
-      InstantPaperAnalyzing() => const Panel(
+      InstantPaperAnalyzing() => Panel(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SectionHeading(InstantPaperZh.title),
+            const SectionHeading(InstantPaperZh.title),
             gap16,
-            LinearProgressIndicator(semanticsLabel: InstantPaperZh.analyzing),
+            const DelayedProgressIndicator(
+              statusLabel: InstantPaperZh.analyzing,
+              linear: true,
+            ),
             gap8,
-            Text(InstantPaperZh.analyzing, style: body),
+            const Text(InstantPaperZh.cancelNote, style: caption),
+            gap8,
+            OutlinedButton(
+              onPressed: ref.read(instantPaperProvider.notifier).cancelAnalysis,
+              child: const Text(InstantPaperZh.cancel),
+            ),
           ],
         ),
       ),
-      InstantPaperAnalyzed(:final report, :final usedByok) => _ReportCard(
-        report: report,
-        usedByok: usedByok,
-        onReset: notifier.reset,
-      ),
-      InstantPaperError(:final message, :final source, :final pages) =>
-        _ComposerCard(
-          source: source,
-          pages: pages,
-          error: message,
-          picking: false,
-          hasVisionByok: byokConfig.hasVisionConfigured,
-          visionModelName: byokConfig.effectiveVisionProfile?.model,
-          onSelectSource: notifier.setSource,
-          onPick: notifier.pickPhotos,
-          onRemove: notifier.removePhoto,
-          onAnalyze: notifier.analyzeCurrentPhotos,
-          onSampleInstant: notifier.analyzeSampleInstant,
-        ),
+      final InstantPaperResult result => InstantPaperReview(result),
     };
   }
 }
 
-class _ComposerCard extends StatelessWidget {
-  const _ComposerCard({
-    required this.source,
-    required this.pages,
-    required this.error,
-    required this.picking,
-    required this.hasVisionByok,
-    required this.visionModelName,
-    required this.onSelectSource,
-    required this.onPick,
-    required this.onRemove,
-    required this.onAnalyze,
-    required this.onSampleInstant,
-  });
+class _ComposerCard extends ConsumerWidget {
+  const _ComposerCard({required this.draft, this.picking = false});
 
-  final PaperSource source;
-  final List<Photo> pages;
-  final String? error;
+  final InstantPaperDraft draft;
   final bool picking;
-  final bool hasVisionByok;
-  final String? visionModelName;
-  final ValueChanged<PaperSource> onSelectSource;
-  final ValueChanged<ImageSource> onPick;
-  final ValueChanged<int> onRemove;
-  final VoidCallback onAnalyze;
-  final VoidCallback onSampleInstant;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(instantPaperProvider.notifier);
+    final profile = ref.watch(
+      byokProvider.select((s) => s.config.effectiveVisionProfile),
+    );
+    final endpoint =
+        profile != null && profile.supportsImages && profile.hasValidCredentials
+        ? validateByokEndpoint(profile.endpointUrl)
+        : null;
     final canTake =
         kIsWeb ||
         const [
           TargetPlatform.android,
           TargetPlatform.iOS,
         ].contains(defaultTargetPlatform);
+    final pages = draft.pages;
 
     return Panel(
       child: Column(
@@ -131,15 +87,15 @@ class _ComposerCard extends StatelessWidget {
             children: [
               const SectionHeading(InstantPaperZh.title),
               const Label(InstantPaperZh.badge, color: mint),
-              if (hasVisionByok && visionModelName != null)
-                Label(visionModelName!, color: const Color(0xffe8e7ff)),
+              if (endpoint != null)
+                Label(profile!.model, color: const Color(0xffe8e7ff)),
             ],
           ),
           gap8,
           const Text(InstantPaperZh.subtitle, style: body),
           gap8,
           const Text(PaperZh.hint, style: caption),
-          if (!hasVisionByok) ...[
+          if (endpoint == null) ...[
             gap16,
             Container(
               width: double.infinity,
@@ -157,7 +113,7 @@ class _ComposerCard extends StatelessWidget {
                   const Text(InstantPaperZh.needByokBody, style: caption),
                   gap8,
                   OutlinedButton.icon(
-                    onPressed: () => context.push('/byok'),
+                    onPressed: picking ? null : () => context.push('/byok'),
                     icon: const Icon(Icons.vpn_key_outlined),
                     label: const Text(InstantPaperZh.configureByok),
                   ),
@@ -175,9 +131,9 @@ class _ComposerCard extends StatelessWidget {
               for (final s in PaperSource.values)
                 ChoiceChip(
                   label: Text(PaperZh.sources[s.index]),
-                  selected: source == s,
+                  selected: draft.source == s,
                   selectedColor: mint,
-                  onSelected: (_) => onSelectSource(s),
+                  onSelected: picking ? null : (_) => notifier.setSource(s),
                 ),
             ],
           ),
@@ -188,12 +144,16 @@ class _ComposerCard extends StatelessWidget {
             children: [
               if (canTake)
                 OutlinedButton.icon(
-                  onPressed: picking ? null : () => onPick(ImageSource.camera),
+                  onPressed: picking
+                      ? null
+                      : () => notifier.pickPhotos(ImageSource.camera),
                   icon: const Glyph('camera'),
                   label: const Text(PaperZh.camera),
                 ),
               OutlinedButton.icon(
-                onPressed: picking ? null : () => onPick(ImageSource.gallery),
+                onPressed: picking
+                    ? null
+                    : () => notifier.pickPhotos(ImageSource.gallery),
                 icon: const Glyph('images'),
                 label: const Text(PaperZh.album),
               ),
@@ -201,9 +161,12 @@ class _ComposerCard extends StatelessWidget {
           ),
           if (pages.isNotEmpty) ...[
             gap16,
-            Photos(pages, onRemove: onRemove),
+            InstantPaperPhotos(
+              pages,
+              onRemove: picking ? null : notifier.removePhoto,
+            ),
           ],
-          if (error case final message?) ...[
+          if (draft case InstantPaperError(:final message)) ...[
             gap8,
             Semantics(
               liveRegion: true,
@@ -213,169 +176,42 @@ class _ComposerCard extends StatelessWidget {
               ),
             ),
           ],
+          if (pages.isNotEmpty && endpoint != null) ...[
+            gap8,
+            Text(
+              isLoopbackHost(endpoint.host)
+                  ? InstantPaperZh.localRoute(endpoint.origin, pages.length)
+                  : InstantPaperZh.route(endpoint.origin, pages.length),
+              style: caption,
+            ),
+          ],
           gap16,
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: pages.isEmpty || picking ? null : onAnalyze,
+                onPressed: pages.isEmpty || picking || endpoint == null
+                    ? null
+                    : () => notifier.analyzeCurrentPhotos(destination: profile),
                 icon: const Icon(Icons.auto_awesome_rounded),
                 label: const Text(InstantPaperZh.analyzeAction),
               ),
-              OutlinedButton.icon(
-                onPressed: picking ? null : onSampleInstant,
-                icon: const Glyph('scan-text', size: 18),
-                label: const Text(InstantPaperZh.sampleInstantAction),
-              ),
+              if (pages.isEmpty)
+                OutlinedButton.icon(
+                  onPressed: picking ? null : notifier.analyzeSampleInstant,
+                  icon: const Glyph('scan-text', size: 18),
+                  label: const Text(InstantPaperZh.sampleInstantAction),
+                )
+              else
+                TextButton(
+                  onPressed: picking ? null : notifier.reset,
+                  child: const Text(InstantPaperZh.clearDraft),
+                ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ReportCard extends StatelessWidget {
-  const _ReportCard({
-    required this.report,
-    required this.usedByok,
-    required this.onReset,
-  });
-
-  final InstantPaperReport report;
-  final bool usedByok;
-  final VoidCallback onReset;
-
-  @override
-  Widget build(BuildContext context) {
-    final firstVideoId =
-        report.findings.where((f) => f.isWrong).firstOrNull?.recommendedVideoId ??
-        report.findings.firstOrNull?.recommendedVideoId ??
-        'bisector';
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Panel(
-          color: const Color(0xffe7f6f4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const SectionHeading(InstantPaperZh.reportTitle),
-                  Label(
-                    usedByok
-                        ? InstantPaperZh.byokReportBadge
-                        : InstantPaperZh.sampleReportBadge,
-                    color: usedByok ? mint : sun,
-                  ),
-                ],
-              ),
-              gap8,
-              Text(report.summary, style: body),
-              if (report.weakNodes.isNotEmpty) ...[
-                gap16,
-                const Text(InstantPaperZh.weakNodesTitle, style: caption),
-                gap8,
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final node in report.weakNodes)
-                      Label(node, color: Colors.white, foreground: ink),
-                  ],
-                ),
-              ],
-              gap16,
-              const Text(InstantPaperZh.planAdviceTitle, style: strong),
-              const SizedBox(height: 4),
-              Text(report.planAdvice, style: body),
-              gap16,
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  FilledButton(
-                    onPressed: () => context.go('/'),
-                    child: const Text(InstantPaperZh.openPlan),
-                  ),
-                  OutlinedButton(
-                    onPressed: () => context.go('/videos?lesson=$firstVideoId'),
-                    child: const Text(InstantPaperZh.openVideo),
-                  ),
-                  TextButton(
-                    onPressed: onReset,
-                    child: const Text(InstantPaperZh.reanalyzeNew),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        gap16,
-        const SectionHeading(InstantPaperZh.findingsTitle, style: strong),
-        gap8,
-        for (final finding in report.findings) ...[
-          Panel(
-            padding: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(finding.questionNumber, style: strong),
-                    Label(
-                      finding.isWrong
-                          ? InstantPaperZh.wrongBadge
-                          : InstantPaperZh.correctBadge,
-                      color: finding.isWrong ? sun : mint,
-                    ),
-                    Label(finding.knowledgeNode, color: paper),
-                  ],
-                ),
-                gap8,
-                StudyText(finding.prompt, style: body),
-                gap8,
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: paper,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(InstantPaperZh.studentStepLabel, style: caption),
-                      const SizedBox(height: 4),
-                      StudyText(finding.studentStep, style: strong),
-                    ],
-                  ),
-                ),
-                gap8,
-                Text(
-                  '${InstantPaperZh.rootCauseLabel}：${finding.rootCause}',
-                  style: body,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${InstantPaperZh.approachLabel}：${finding.correctApproach}',
-                  style: caption.copyWith(color: teal),
-                ),
-              ],
-            ),
-          ),
-          gap8,
-        ],
-      ],
     );
   }
 }

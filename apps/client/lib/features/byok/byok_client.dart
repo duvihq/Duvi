@@ -5,7 +5,10 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import 'byok_models.dart';
+import 'byok_paper_analysis.dart';
 import 'l10n/byok_zh.dart';
+
+export 'byok_paper_analysis.dart' show AiPaperAnalysis, AiPaperQuestionFinding;
 
 const _probeTimeout = Duration(seconds: 15);
 const _generationTimeout = Duration(seconds: 45);
@@ -91,38 +94,6 @@ final class PaperVisionRequest {
   const PaperVisionRequest({required this.sourceLabel, required this.images});
   final String sourceLabel;
   final List<PaperVisionImage> images;
-}
-
-final class AiPaperQuestionFinding {
-  const AiPaperQuestionFinding({
-    required this.questionNumber,
-    required this.prompt,
-    required this.studentStep,
-    required this.isWrong,
-    required this.rootCause,
-    required this.correctApproach,
-    required this.knowledgeNode,
-  });
-  final String questionNumber;
-  final String prompt;
-  final String studentStep;
-  final bool isWrong;
-  final String rootCause;
-  final String correctApproach;
-  final String knowledgeNode;
-}
-
-final class AiPaperAnalysis {
-  const AiPaperAnalysis({
-    required this.summary,
-    required this.weakNodes,
-    required this.planAdvice,
-    required this.findings,
-  });
-  final String summary;
-  final List<String> weakNodes;
-  final String planAdvice;
-  final List<AiPaperQuestionFinding> findings;
 }
 
 abstract interface class StudyAiGateway {
@@ -247,37 +218,11 @@ final class HttpByokAiGateway implements StudyAiGateway {
       maxTokens: 1200,
       timeout: _generationTimeout,
     );
-    final json = _parseJsonObject(result.text);
-    final rawFindings = json['findings'];
-    final findings = <AiPaperQuestionFinding>[];
-    if (rawFindings is List<Object?>) {
-      for (final item in rawFindings) {
-        if (item is! Map<String, Object?>) continue;
-        findings.add(
-          AiPaperQuestionFinding(
-            questionNumber: _stringOr(item['question_number'], '${findings.length + 1}'),
-            prompt: _stringOr(item['prompt'], ByokZh.fallbackFindingPrompt),
-            studentStep: _stringOr(item['student_step'], ByokZh.fallbackFindingStep),
-            isWrong: item['is_wrong'] as bool? ?? true,
-            rootCause: _stringOr(item['root_cause'], ByokZh.fallbackFindingCause),
-            correctApproach: _stringOr(
-              item['correct_approach'],
-              ByokZh.fallbackFindingApproach,
-            ),
-            knowledgeNode: _stringOr(item['knowledge_node'], ByokZh.fallbackFindingNode),
-          ),
-        );
-      }
-    }
-    if (findings.isEmpty) {
+    try {
+      return AiPaperAnalysis.parse(result.text);
+    } on FormatException {
       throw const ByokGatewayException('invalid_schema', ByokZh.errorInvalidSchema);
     }
-    return AiPaperAnalysis(
-      summary: _stringOr(json['summary'], ByokZh.fallbackPaperSummary),
-      weakNodes: _stringList(json['weak_nodes']),
-      planAdvice: _stringOr(json['plan_advice'], ByokZh.fallbackPaperAdvice),
-      findings: List.unmodifiable(findings),
-    );
   }
 
   Future<({String text, String model})> _completeText({

@@ -4,7 +4,7 @@ abstract final class PaperZh {
   static const title = '拍卷诊断',
       choose = '添加试卷',
       hint = '请先遮住姓名、学校等个人信息。未成年同学请在监护人同意后使用个人照片。',
-      privacy = '在本机核对，不会上传照片。当前未连接识别服务，请对照照片手动录入题目和作答。',
+      privacy = '手动录入只在本机核对，不上传照片。使用 BYOK 或学校服务时，照片会发送到对应服务。',
       camera = '拍一张',
       album = '从相册添加',
       manual = '手动录入',

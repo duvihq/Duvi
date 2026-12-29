@@ -109,20 +109,36 @@ final class Entry {
       prompt.trim().isEmpty && step.trim().isEmpty && mark == Mark.unknown;
 }
 
+enum PaperOrigin { manual, sample, byok, school }
+
 final class Paper {
   Paper(
     this.source,
     List<Entry> entries, {
     this.remotePaperId,
     this.remoteNeedsRepair,
-    this.isSample = false,
-  }) : indexed = List.unmodifiable(
-         entries.indexed.where((row) => !row.$2.untouched),
-       );
+    bool isSample = false,
+  }) : origin = remotePaperId != null
+           ? PaperOrigin.school
+           : isSample
+           ? PaperOrigin.sample
+           : PaperOrigin.manual,
+       indexed = _index(entries);
+
+  Paper.byok(this.source, List<Entry> entries, {required bool needsRepair})
+    : origin = PaperOrigin.byok,
+      remotePaperId = null,
+      remoteNeedsRepair = needsRepair,
+      indexed = _index(entries);
+
+  static List<(int, Entry)> _index(List<Entry> entries) =>
+      List.unmodifiable(entries.indexed.where((row) => !row.$2.untouched));
+
   final PaperSource source;
+  final PaperOrigin origin;
   final String? remotePaperId;
   final bool? remoteNeedsRepair;
-  final bool isSample;
+  bool get isSample => origin == PaperOrigin.sample;
   final List<(int, Entry)> indexed;
   Iterable<Entry> get entries => indexed.map((row) => row.$2);
 }
