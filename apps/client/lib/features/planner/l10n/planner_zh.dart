@@ -25,6 +25,7 @@ abstract final class PlannerZh {
       sendAdvice = '同意发送并获取建议',
       localAdjustedBadge = '本机已校准',
       rewardTitle = '闯关激励与成长值',
+      levelProgress = '本级进度',
       checkpointMapTitle = '本阶段闯关地图',
       seriesTitle = '学科全系列进阶体系（7 级细分）',
       seriesHint = '从课本基础到同步提高、中/高考过关，直至小学浅奥/深奥、初联、高联一试二试与 CMO。点击任意层级设为目标。',
@@ -72,8 +73,8 @@ abstract final class PlannerZh {
   static String passed(int points) => '两步都答对了，本关已通过。获得 $points 积分。';
   static String yourStep(String label, String value) => '$label · 你的答案 $value';
 
-  static String xpSummary(int xp, int level, int streak) =>
-      '$xp 积分 · Lv.$level · 连胜 $streak 天';
+  static String xpSummary(RewardProfile rewards) =>
+      '${rewards.xp} 积分 · Lv.${rewards.level} · 升级还差 ${rewards.xpToNextLevel} 积分';
 
   static String rankTitle(int level) => switch (level) {
     1 => '启航探索者',

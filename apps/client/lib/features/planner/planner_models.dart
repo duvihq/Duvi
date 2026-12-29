@@ -127,17 +127,17 @@ final class CheckpointGate {
 }
 
 final class RewardProfile {
-  const RewardProfile({this.xp = 120, this.streakDays = 3});
+  const RewardProfile({this.xp = 120});
 
+  static const _xpPerLevel = 150;
   final int xp;
-  final int streakDays;
 
-  int get level => (xp ~/ 150) + 1;
-  int get xpIntoLevel => xp % 150;
-  double get levelProgress => (xpIntoLevel / 150).clamp(0.0, 1.0);
+  int get level => (xp ~/ _xpPerLevel) + 1;
+  int get xpIntoLevel => xp % _xpPerLevel;
+  int get xpToNextLevel => _xpPerLevel - xpIntoLevel;
+  double get levelProgress => xpIntoLevel / _xpPerLevel;
 
-  RewardProfile earn(int points) =>
-      RewardProfile(xp: xp + points, streakDays: streakDays);
+  RewardProfile earn(int points) => RewardProfile(xp: xp + points);
 }
 
 sealed class PlanAiState {

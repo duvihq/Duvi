@@ -106,11 +106,7 @@ class _PlannerHero extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Label(
-                PlannerZh.xpSummary(
-                  state.rewards.xp,
-                  state.rewards.level,
-                  state.rewards.streakDays,
-                ),
+                PlannerZh.xpSummary(state.rewards),
                 color: Colors.white,
                 foreground: teal,
               ),
