@@ -25,6 +25,15 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** With a 15-minute budget, a review used 10 minutes and the
+  forecast put the retest tomorrow. A fresh day could repeat the review
+  forever, even with the same budget and chapter.
+  - **Root cause:** Discarding all completions at midnight lost which
+    prerequisites and tasks had already been covered in the current round.
+  - **Guard / Check:** Track prior coverage separately from today's work,
+    reset daily minutes and skips, and compare actual calendar advances
+    against the forecast in `apps/client/test/study_resume_test.dart`.
+
 - **Symptom:** A 16/20 quiz with 4/8 on angle bisectors could skip repair
   until restart. A 12/20 quiz with 8/8 on that node could add it instead.
   - **Root cause:** The completion callback sent only totals. Recall read

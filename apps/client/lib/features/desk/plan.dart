@@ -16,7 +16,7 @@ class PlanScreen extends ConsumerWidget {
     final day = ref.watch(studyProvider);
     return Detail(
       Zh.plan,
-      bottom: usesBottomBar(context) ? const StudyNavigation(1) : null,
+      bottom: usesBottomBar(context) ? const StudyNavigation(0) : null,
       child: LayoutBuilder(
         builder: (context, box) {
           final split = Pair.canSplit(context, box.maxWidth);
@@ -24,7 +24,7 @@ class PlanScreen extends ConsumerWidget {
             main: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(Zh.date(DateTime.now()), style: caption),
+                Text(Zh.date(day.date), style: caption),
                 gap8,
                 const SectionHeading(Zh.today, style: title),
                 gap16,
@@ -54,7 +54,7 @@ class _Week extends StatelessWidget {
   final StudyDay day;
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
+    final today = day.date;
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +73,11 @@ class _Week extends StatelessWidget {
                     style: body,
                   ),
                   Text(
-                    items.isEmpty ? Zh.free : Zh.duration(total(items)),
+                    items.isEmpty
+                        ? i == 0
+                              ? Zh.free
+                              : Zh.roundDone
+                        : Zh.duration(total(items)),
                     style: strong,
                   ),
                 ],
@@ -167,6 +171,8 @@ class Budget extends ConsumerWidget {
             ],
           ),
         ),
+        gap8,
+        const Text(Zh.dayScope, style: caption),
         if (day.spent > 0) ...[gap16, Text(Zh.used(day.spent), style: caption)],
       ],
     ),
@@ -234,6 +240,12 @@ class _BudgetChipState extends State<_BudgetChip> {
   );
 }
 
+String studyTaskRoute(StudyTask task) => switch (task) {
+  StudyTask.practice => '/quiz',
+  StudyTask.review || StudyTask.repair || StudyTask.preview =>
+    '/lesson/${task.name}',
+};
+
 class PlanCard extends ConsumerWidget {
   const PlanCard(this.day, {super.key, this.compact = false});
   final StudyDay day;
@@ -298,7 +310,7 @@ class PlanCard extends ConsumerWidget {
             ),
           if (!compact &&
               day.repair &&
-              !day.completed.contains(StudyTask.practice))
+              !day.finished.contains(StudyTask.practice))
             const Text(Zh.priority, style: caption),
           for (final (index, a) in tasks.indexed) ...[
             if (index > 0) const Divider(height: 1),
@@ -311,14 +323,7 @@ class PlanCard extends ConsumerWidget {
               ][a.task.index],
               Zh.name(a),
               '${Zh.duration(a.minutes)} · ${Zh.reason(a, day)}',
-              () => context.push(
-                [
-                  '/lesson/review',
-                  '/lesson/repair',
-                  '/quiz',
-                  '/lesson/preview',
-                ][a.task.index],
-              ),
+              () => context.push(studyTaskRoute(a.task)),
               tint: const [
                 Color(0xffe3faf4),
                 Color(0xffece7ff),

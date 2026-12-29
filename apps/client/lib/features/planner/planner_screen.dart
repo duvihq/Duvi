@@ -10,6 +10,7 @@ import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../video/video_controller.dart';
 import 'concept_animation.dart';
+import 'daily_entry.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_controller.dart';
 import 'planner_models.dart';
@@ -33,6 +34,10 @@ class PlannerScreen extends ConsumerWidget {
           main: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (state.horizon == PlanHorizon.series) ...[
+                DailyEntry(day),
+                gap16,
+              ],
               _PlannerHero(state: state),
               gap16,
               for (final lesson in review) ...[

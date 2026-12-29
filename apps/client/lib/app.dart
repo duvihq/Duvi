@@ -6,6 +6,7 @@ import 'core/domain/study_plan.dart';
 import 'features/byok/byok_screen.dart';
 import 'features/desk/desk.dart';
 import 'features/desk/plan.dart';
+import 'features/desk/study_calendar.dart';
 import 'features/desk/study_controller.dart';
 import 'features/lesson/lesson.dart';
 import 'features/paper/capture.dart';
@@ -89,13 +90,15 @@ class DuviApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp.router(
-      title: 'Duvi',
-      theme: studioTheme(),
-      debugShowCheckedModeBanner: false,
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      supportedLocales: const [Locale('zh', 'CN')],
-      routerConfig: _router,
+    return StudyCalendar(
+      child: MaterialApp.router(
+        title: 'Duvi',
+        theme: studioTheme(),
+        debugShowCheckedModeBanner: false,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        supportedLocales: const [Locale('zh', 'CN')],
+        routerConfig: _router,
+      ),
     );
   }
 }

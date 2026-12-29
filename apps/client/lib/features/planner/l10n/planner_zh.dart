@@ -68,7 +68,7 @@ abstract final class PlannerZh {
 
   static String trackNote(StudyTrackId id) => switch (id) {
     StudyTrackId.grade5ToJuniorAlgebra =>
-      '小学核心知识已扎实掌握，已自动跨级开启初中整式、分式与函数主线。',
+      '从小学数学衔接初中代数，逐步学习整式、分式与函数。',
     StudyTrackId.highSchoolVectors =>
       '紧跟高中必修同步进度，结合平面向量与角平分线专项修复稳步进阶。',
   };
