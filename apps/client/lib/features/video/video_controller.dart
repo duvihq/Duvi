@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/learning_progress.dart';
@@ -7,6 +9,8 @@ import '../planner/planner_controller.dart';
 import 'l10n/video_zh.dart';
 import 'video_catalog.dart';
 import 'video_models.dart';
+import 'video_progress.dart';
+import 'video_response.dart';
 
 final class VideoStudioState {
   const VideoStudioState({
@@ -17,12 +21,8 @@ final class VideoStudioState {
     this.selectedChoices = const {},
     this.submittedExercises = const {},
     this.retrying = const {},
+    this.guidedLessons = const {},
   });
-
-  factory VideoStudioState.initial() {
-    final catalog = initialVideoCatalog();
-    return VideoStudioState(lessons: catalog, activeLessonId: catalog.first.id);
-  }
 
   final List<VideoLesson> lessons;
   final String activeLessonId;
@@ -31,6 +31,7 @@ final class VideoStudioState {
   final Map<String, int> selectedChoices;
   final Set<String> submittedExercises;
   final Set<String> retrying;
+  final Set<String> guidedLessons;
 
   bool needsReview(ChapterExercise exercise) =>
       retrying.contains(exercise.id) ||
@@ -53,6 +54,7 @@ final class VideoStudioState {
     Map<String, int>? selectedChoices,
     Set<String>? submittedExercises,
     Set<String>? retrying,
+    Set<String>? guidedLessons,
   }) => VideoStudioState(
     lessons: lessons ?? this.lessons,
     activeLessonId: activeLessonId ?? this.activeLessonId,
@@ -61,6 +63,7 @@ final class VideoStudioState {
     selectedChoices: selectedChoices ?? this.selectedChoices,
     submittedExercises: submittedExercises ?? this.submittedExercises,
     retrying: retrying ?? this.retrying,
+    guidedLessons: guidedLessons ?? this.guidedLessons,
   );
 }
 
@@ -74,35 +77,69 @@ class VideoStudioController extends Notifier<VideoStudioState> {
   VideoStudioState build() {
     final store = ref.read(progressProvider);
     final saved = store.read('video');
-    final initial = VideoStudioState.initial();
-    final lesson =
-        initial.lessons.where((l) => l.id == saved['lesson']).firstOrNull ??
-        initial.activeLesson;
+    final rawPaths = saved['paths'];
+    final paths = rawPaths is Map<String, Object?>
+        ? rawPaths
+        : const <String, Object?>{};
+    final guided = saved['guided'];
+    final catalog = initialVideoCatalog();
+    final lessons = [
+      for (final lesson in catalog) restoreLesson(lesson, paths[lesson.id]),
+    ];
+    final active = lessons.where((l) => l.id == saved['lesson']).firstOrNull;
     final scene = saved['scene'];
     final answers = <String, int>{};
-    for (final exercise in initial.lessons.expand((l) => l.exercises)) {
+    for (final exercise in lessons.expand((l) => l.exercises)) {
       final answer = saved[exercise.id];
       if (answer is int && answer >= 0 && answer < exercise.choices.length) {
         answers[exercise.id] = answer;
       }
     }
+    ref.listen(byokProvider.select((value) => value.config.activeProfile), (
+      _,
+      _,
+    ) {
+      if (state.adaptation is VideoRegenerating ||
+          state.adaptation is VideoProbing ||
+          state.adaptation is VideoAdaptationError) {
+        cancelProbe();
+      }
+    });
+    // A model draft is session-only. Keep the last resumable local lesson
+    // and its cursor while the learner browses the temporary draft.
+    final local = {for (final lesson in lessons) lesson.id: lesson};
+    final positions = <String, int>{};
     listenSelf((_, next) {
+      final current = next.activeLesson;
+      if (current.canResume) {
+        local[current.id] = current;
+        positions[current.id] = next.activeSceneIndex;
+      }
       store.save('video', {
         for (final id in next.retrying) id: store.read('video')[id],
-        'lesson': next.activeLessonId,
-        'scene': next.activeLesson.version == initial.activeLesson.version
-            ? next.activeSceneIndex
-            : 0,
+        'lesson': current.id,
+        'scene': positions[current.id] ?? 0,
+        'paths': saveLessonPaths(local.values),
+        'guided': next.guidedLessons.toList(),
         for (final id in next.submittedExercises) id: next.selectedChoices[id],
       });
     });
-    return initial.copyWith(
-      activeLessonId: lesson.id,
-      activeSceneIndex: scene is int
-          ? scene.clamp(0, lesson.scenes.length - 1)
+    return VideoStudioState(
+      lessons: List.unmodifiable(lessons),
+      activeLessonId: active?.id ?? lessons.first.id,
+      activeSceneIndex:
+          active != null &&
+              scene is int &&
+              (!paths.containsKey(active.id) || active.path != null)
+          ? scene.clamp(0, active.scenes.length - 1)
           : 0,
       selectedChoices: answers,
       submittedExercises: answers.keys.toSet(),
+      guidedLessons: {
+        if (guided is List<Object?>)
+          for (final lesson in lessons)
+            if (guided.contains(lesson.id)) lesson.id,
+      },
     );
   }
 
@@ -110,7 +147,9 @@ class VideoStudioController extends Notifier<VideoStudioState> {
     if (!state.lessons.any((l) => l.id == lessonId)) return;
     state = state.copyWith(
       activeLessonId: lessonId,
-      activeSceneIndex: 0,
+      activeSceneIndex: lessonId == state.activeLessonId
+          ? state.activeSceneIndex
+          : 0,
       adaptation: const VideoWatching(),
     );
   }
@@ -122,12 +161,36 @@ class VideoStudioController extends Notifier<VideoStudioState> {
 
   void startFeedback(VideoFeedbackKind feedback) {
     final lesson = state.activeLesson;
+    if (feedback == VideoFeedbackKind.tooFast ||
+        feedback == VideoFeedbackKind.justRight) {
+      state = state.copyWith(
+        guidedLessons: feedback == VideoFeedbackKind.tooFast
+            ? {...state.guidedLessons, lesson.id}
+            : ({...state.guidedLessons}..remove(lesson.id)),
+        adaptation: const VideoWatching(),
+      );
+      return;
+    }
+    final missed = lesson.exercises.where(state.needsReview).firstOrNull;
+    final choice = state.selectedChoices[missed?.id];
+    final suggestion = missed == null || choice == null
+        ? null
+        : reviewFocus(missed.id, choice);
     state = state.copyWith(
-      adaptation: VideoProbing(
+      adaptation: VideoProbing((
         feedback: feedback,
-        probePrompt: lesson.probeQuestion,
-        quickAnswers: lesson.probeChoices,
-      ),
+        focus: suggestion ?? lesson.path?.focus ?? lesson.focuses.first,
+      )),
+    );
+  }
+
+  void selectFocus(VideoFocus focus) {
+    final probe = state.adaptation;
+    if (probe is! VideoProbing || !state.activeLesson.focuses.contains(focus)) {
+      return;
+    }
+    state = state.copyWith(
+      adaptation: VideoProbing((feedback: probe.path.feedback, focus: focus)),
     );
   }
 
@@ -135,133 +198,147 @@ class VideoStudioController extends Notifier<VideoStudioState> {
     state = state.copyWith(adaptation: const VideoWatching());
   }
 
-  Future<void> submitProbeAnswer({
-    required VideoFeedbackKind feedback,
-    required String studentAnswer,
-  }) async {
+  void leaveStudio() {
+    if (!ref.mounted) return;
+    final pending = state.adaptation;
+    if (pending is VideoWatching || pending is VideoAdapted) return;
+    // A route may be disposed while Flutter is still building the next one.
+    scheduleMicrotask(() {
+      if (ref.mounted && identical(state.adaptation, pending)) cancelProbe();
+    });
+  }
+
+  void useOriginalLesson() {
+    final original = initialVideoCatalog().firstWhere(
+      (l) => l.id == state.activeLessonId,
+    );
+    _replace(original, const VideoWatching());
+    startFeedback(VideoFeedbackKind.justRight);
+  }
+
+  void explainMiss(ChapterExercise exercise) {
+    final choice = state.selectedChoices[exercise.id];
+    if (choice == null ||
+        !state.activeLesson.exercises.contains(exercise) ||
+        !state.submittedExercises.contains(exercise.id) ||
+        choice == exercise.correctIndex) {
+      return;
+    }
+    final focus = reviewFocus(exercise.id, choice);
+    if (focus == null) return;
+    final explanation = adaptLessonDeterministically(
+      current: state.activeLesson,
+      path: (feedback: VideoFeedbackKind.tooHard, focus: focus),
+    );
+    _showLesson(explanation);
+  }
+
+  void useLocalLesson() {
+    final path = switch (state.adaptation) {
+      VideoProbing(:final path) || VideoAdaptationError(:final path) => path,
+      _ => null,
+    };
+    if (path == null) return;
+    _showLesson(
+      adaptLessonDeterministically(current: state.activeLesson, path: path),
+    );
+    _awardLesson();
+  }
+
+  void retryProbe() {
+    if (state.adaptation case VideoAdaptationError(:final path)) {
+      state = state.copyWith(adaptation: VideoProbing(path));
+    }
+  }
+
+  Future<void> requestModelLesson(String note) async {
+    final probe = state.adaptation;
     final current = state.activeLesson;
-    final cleanAnswer = studentAnswer.trim().isEmpty
-        ? VideoZh.feedbackLabel(feedback)
-        : studentAnswer.trim();
-    final activeProfile = ref.read(byokProvider).config.activeProfile;
-    if (activeProfile == null) {
-      final upgraded = adaptLessonDeterministically(
-        current: current,
-        feedback: feedback,
-        studentAnswer: cleanAnswer,
-      );
-      _applyUpgradedLesson(
-        upgraded,
-        summary: upgraded.adaptationLog ?? VideoZh.adaptedBannerTitle,
-        usedByok: false,
+    final profile = ref.read(byokProvider).config.activeProfile;
+    if (probe is! VideoProbing || profile == null) return;
+    final request = VideoRegenerating(probe.path);
+    state = state.copyWith(adaptation: request);
+    final AiVideoAdaptation response;
+    try {
+      response = await ref
+          .read(byokGatewayProvider)
+          .adaptVideoLesson(
+            profile: profile,
+            request: VideoAdaptationRequest(
+              lessonTitle: current.title,
+              sourceStyle: VideoZh.original,
+              currentDepth: current.depth.name,
+              feedbackLabel: VideoZh.feedbackLabel(probe.path.feedback),
+              probeQuestion: VideoZh.probeTitle,
+              studentAnswer: [
+                VideoZh.focusLabel(probe.path.focus),
+                if (note.trim().isNotEmpty) note.trim(),
+              ].join(' '),
+            ),
+          );
+    } on Object {
+      if (!ref.mounted || !identical(state.adaptation, request)) return;
+      state = state.copyWith(
+        adaptation: VideoAdaptationError(request.path, VideoZh.offlineError),
       );
       return;
     }
-
-    final request = VideoRegenerating(feedback: feedback);
-    state = state.copyWith(adaptation: request);
-    try {
-      final response = await ref
-          .read(byokGatewayProvider)
-          .adaptVideoLesson(
-            profile: activeProfile,
-            request: VideoAdaptationRequest(
-              lessonTitle: current.title,
-              sourceStyle: current.sourceStyle,
-              currentDepth: current.depth.name,
-              feedbackLabel: VideoZh.feedbackLabel(feedback),
-              probeQuestion: current.probeQuestion,
-              studentAnswer: cleanAnswer,
-            ),
-          );
-      if (!ref.mounted || !identical(state.adaptation, request)) return;
-      final base = adaptLessonDeterministically(
-        current: current,
-        feedback: feedback,
-        studentAnswer: cleanAnswer,
+    if (!ref.mounted || !identical(state.adaptation, request)) return;
+    final lesson = validateVideoResponse(current, response);
+    if (lesson == null) {
+      state = state.copyWith(
+        adaptation: VideoAdaptationError(request.path, VideoZh.invalidResponse),
       );
-      final customScenes = <VideoScene>[];
-      final count =
-          response.sceneTitles.length < response.sceneNarrations.length
-          ? response.sceneTitles.length
-          : response.sceneNarrations.length;
-      for (var i = 0; i < count; i++) {
-        final fallbackScene = base.scenes[i % base.scenes.length];
-        customScenes.add(
-          VideoScene(
-            title: response.sceneTitles[i],
-            narration: response.sceneNarrations[i],
-            formula: fallbackScene.formula,
-            durationSeconds: fallbackScene.durationSeconds,
-            animationStep: (i + 1).clamp(0, 3),
-          ),
-        );
-      }
-      final upgraded = base.copyWith(
-        depth: parseVideoDepth(response.recommendedDepth, base.depth),
-        sourceStyle: 'BYOK (${activeProfile.model}) · v${base.version} 实时定制',
-        scenes: customScenes.isEmpty
-            ? base.scenes
-            : List.unmodifiable(customScenes),
-        techniques: response.techniques.isEmpty
-            ? base.techniques
-            : List.unmodifiable(response.techniques),
-        adaptationLog: response.changeSummary,
-      );
-      _applyUpgradedLesson(
-        upgraded,
-        summary: response.changeSummary,
-        usedByok: true,
-      );
-    } on ByokGatewayException catch (error) {
-      if (!ref.mounted || !identical(state.adaptation, request)) return;
-      state = state.copyWith(adaptation: VideoAdaptationError(error.message));
-    } on Object {
-      if (!ref.mounted || !identical(state.adaptation, request)) return;
-      final fallback = adaptLessonDeterministically(
-        current: current,
-        feedback: feedback,
-        studentAnswer: cleanAnswer,
-      );
-      _applyUpgradedLesson(
-        fallback,
-        summary: fallback.adaptationLog ?? VideoZh.adaptedBannerTitle,
-        usedByok: false,
-      );
+      return;
     }
+    _showLesson(lesson);
+    _awardLesson();
   }
 
-  void _applyUpgradedLesson(
-    VideoLesson upgraded, {
-    required String summary,
-    required bool usedByok,
-  }) {
-    final updatedLessons = [
-      for (final item in state.lessons)
-        item.id == upgraded.id ? upgraded : item,
-    ];
+  void _awardLesson() {
+    ref
+        .read(plannerProvider.notifier)
+        .awardOnce('lesson/${state.activeLessonId}', 30);
+  }
+
+  void _showLesson(VideoLesson lesson) => _replace(
+    lesson,
+    VideoAdapted(
+      version: lesson.version,
+      depth: lesson.depth,
+      summary: lesson.adaptationLog!,
+      usedByok: lesson.path == null,
+    ),
+  );
+
+  void _replace(VideoLesson lesson, VideoAdaptationState adaptation) {
     state = state.copyWith(
-      lessons: List.unmodifiable(updatedLessons),
+      lessons: List.unmodifiable([
+        for (final item in state.lessons) item.id == lesson.id ? lesson : item,
+      ]),
       activeSceneIndex: 0,
-      adaptation: VideoAdapted(
-        version: upgraded.version,
-        depth: upgraded.depth,
-        summary: summary,
-        usedByok: usedByok,
-      ),
+      adaptation: adaptation,
     );
-    ref.read(plannerProvider.notifier).awardOnce('lesson/${upgraded.id}', 30);
   }
 
   void selectExerciseChoice(String exerciseId, int choiceIndex) {
-    if (state.submittedExercises.contains(exerciseId)) return;
+    final exercise = state.activeLesson.exercises
+        .where((item) => item.id == exerciseId)
+        .firstOrNull;
+    if (exercise == null ||
+        choiceIndex < 0 ||
+        choiceIndex >= exercise.choices.length ||
+        state.submittedExercises.contains(exerciseId)) {
+      return;
+    }
     state = state.copyWith(
       selectedChoices: {...state.selectedChoices, exerciseId: choiceIndex},
     );
   }
 
   void retryExercise(ChapterExercise exercise) {
-    if (!state.submittedExercises.contains(exercise.id) ||
+    if (!state.activeLesson.exercises.contains(exercise) ||
+        !state.submittedExercises.contains(exercise.id) ||
         state.selectedChoices[exercise.id] == exercise.correctIndex) {
       return;
     }
@@ -274,7 +351,9 @@ class VideoStudioController extends Notifier<VideoStudioState> {
 
   void submitExercise(ChapterExercise exercise) {
     final chosen = state.selectedChoices[exercise.id];
-    if (chosen == null || state.submittedExercises.contains(exercise.id)) {
+    if (chosen == null ||
+        !state.activeLesson.exercises.contains(exercise) ||
+        state.submittedExercises.contains(exercise.id)) {
       return;
     }
     state = state.copyWith(
