@@ -112,7 +112,18 @@ and scores are excluded. Only `QuizHistoryStore` supplies quiz evidence.
 The calendar rolls over at local midnight, on app resume and before actions.
 The forecast covers the current round. A new round starts on the day after
 all applicable tasks have been completed. Unavailable device storage keeps
-progress for the current session only.
+progress for the current session only. If the initial read fails, the app
+shows a session-only warning and does not write defaults over unread data.
+After a failed write the app keeps the newest unsaved snapshot per section
+in memory. An explicit retry writes only affected sections through the
+same serialized queue. The notice clears once those writes succeed.
+Quiz history has its own storage and recovery controls.
+
+A preferences reload replaces the plugin's entire in-memory cache. The client
+serializes history reads, updates and clears with progress writes through
+one queue per shared preferences cache. A failure releases the queue.
+This protects against overlapping operations in the running app. Separate
+tabs and devices do not share a transaction or synchronize progress.
 
 ---
 

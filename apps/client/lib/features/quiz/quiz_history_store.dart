@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/preference_queue.dart';
 import 'quiz_models.dart';
 
 abstract interface class QuizHistoryStore {
@@ -34,12 +35,30 @@ class LocalQuizHistoryStore implements QuizHistoryStore {
   static const storageKey = 'duvi.quiz.scores.v1';
   static Future<void> _writes = Future.value();
 
+  // Browser storage can throw outside Dart's Exception hierarchy. Translate
+  // only plugin calls so the quiz can offer a retry without hiding app bugs.
+  Future<T> _platform<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object {
+      throw const QuizHistoryStorageException('Score storage unavailable.');
+    }
+  }
+
+  Future<T> _access<T>(Future<T> Function(SharedPreferences) operation) async =>
+      withPreferenceCache(
+        await _platform(SharedPreferences.getInstance),
+        operation,
+      );
+
   @override
-  Future<List<ScoreRecord>> read() async {
-    final preferences = await SharedPreferences.getInstance();
-    await preferences.reload();
-    final raw = preferences.getString(storageKey);
+  Future<List<ScoreRecord>> read() => _access(_read);
+
+  Future<List<ScoreRecord>> _read(SharedPreferences preferences) async {
+    await _platform(preferences.reload);
+    final raw = preferences.get(storageKey);
     if (raw == null) return const [];
+    if (raw is! String) throw const FormatException('Non-text score history.');
     final decoded = jsonDecode(raw);
     if (decoded is! Map<String, dynamic> ||
         decoded['version'] != 1 ||
@@ -51,26 +70,27 @@ class LocalQuizHistoryStore implements QuizHistoryStore {
     return List.unmodifiable(records.map((value) => _decodeRecord(value)));
   }
 
-  Future<void> _serialize(Future<void> Function() operation) {
-    final result = _writes.then(
-      (_) => operation(),
-      onError: (Object error) => operation(),
+  // Two initial getInstance calls can complete in reverse order. Reserve a
+  // write position before opening the cache so a later clear always wins.
+  Future<void> _write(Future<void> Function(SharedPreferences) operation) {
+    final next = _writes.then(
+      (_) => _access(operation),
+      onError: (Object error) => _access(operation),
     );
-    _writes = result;
-    return result;
+    _writes = next;
+    return next;
   }
 
   @override
-  Future<void> append(ScoreRecord record) => _serialize(() async {
-    final records = await read();
+  Future<void> append(ScoreRecord record) => _write((preferences) async {
+    final records = await _read(preferences);
     final updated = [
       record,
       ...records.where((r) => r.id != record.id),
     ].take(50).map(_encodeRecord).toList();
-    final preferences = await SharedPreferences.getInstance();
-    final accepted = await preferences.setString(
-      storageKey,
-      jsonEncode({'version': 1, 'records': updated}),
+    final encoded = jsonEncode({'version': 1, 'records': updated});
+    final accepted = await _platform(
+      () => preferences.setString(storageKey, encoded),
     );
     if (!accepted) {
       throw const QuizHistoryStorageException('Score history was not saved.');
@@ -78,9 +98,8 @@ class LocalQuizHistoryStore implements QuizHistoryStore {
   });
 
   @override
-  Future<void> clear() => _serialize(() async {
-    final preferences = await SharedPreferences.getInstance();
-    if (!await preferences.remove(storageKey)) {
+  Future<void> clear() => _write((preferences) async {
+    if (!await _platform(() => preferences.remove(storageKey))) {
       throw const QuizHistoryStorageException('Score history was not cleared.');
     }
   });

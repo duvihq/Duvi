@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 GoRouter mountRouter(
   QuizHistoryStore store,
@@ -196,6 +197,34 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('unreadable scores require confirmation before removal', (
+    tester,
+  ) async {
+    const key = LocalQuizHistoryStore.storageKey;
+    SharedPreferences.setMockInitialValues({key: false, 'other': 42});
+    addTearDown(SharedPreferences.resetStatic);
+    final router = mountRouter(
+      const LocalQuizHistoryStore(),
+      (_) => fail('No score'),
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+    await tester.pumpAndSettle();
+    expect(find.text(QuizZh.loadFailed), findsOneWidget);
+    await activate(tester, QuizZh.retry);
+    await activate(tester, QuizZh.clear);
+    await activate(tester, QuizZh.cancel);
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.get(key), isFalse);
+    expect(find.text(QuizZh.loadFailed), findsOneWidget);
+    await activate(tester, QuizZh.clear);
+    await activate(tester, QuizZh.clear);
+    expect(find.text(QuizZh.start), findsOneWidget);
+    expect(preferences.containsKey(key), isFalse);
+    expect(preferences.get('other'), 42);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('failed save retries without calling completion a second time', (
     tester,
