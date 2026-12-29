@@ -16,14 +16,18 @@ class QuizQuestionView extends StatelessWidget {
     required this.onSubmit,
     required this.onNext,
     this.score,
+    this.practice,
   });
   final QuizQuestion question;
   final int index;
   final Map<String, String> answers;
   final void Function(String id, String value)? onAnswer;
   final VoidCallback? onSubmit;
-  final VoidCallback onNext;
+  final VoidCallback? onNext;
+  final ({int size, String title})? practice;
   final QuestionScore? score;
+
+  int get _count => practice?.size ?? 5;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -32,17 +36,17 @@ class QuizQuestionView extends StatelessWidget {
       Semantics(
         liveRegion: true,
         child: Text(
-          QuizZh.progress(index + 1),
+          QuizZh.progress(index + 1, total: _count),
           style: const TextStyle(color: quizMuted, fontWeight: FontWeight.w600),
         ),
       ),
       const SizedBox(height: 12),
       LinearProgressIndicator(
-        value: (index + (score == null ? 0 : 1)) / 5,
+        value: (index + (score == null ? 0 : 1)) / _count,
         color: quizInk,
         backgroundColor: Colors.white,
         minHeight: 4,
-        semanticsLabel: QuizZh.quiz,
+        semanticsLabel: practice?.title ?? QuizZh.quiz,
       ),
       const SizedBox(height: 24),
       QuizSurface(
@@ -160,16 +164,17 @@ class QuizQuestionView extends StatelessWidget {
               QuizStepFeedback(score: result),
               const SizedBox(height: 24),
             ],
-            FilledButton(
-              onPressed: score == null ? onSubmit : onNext,
-              child: Text(
-                score == null
-                    ? QuizZh.submit
-                    : index == 4
-                    ? QuizZh.results
-                    : QuizZh.next,
+            if (score == null || onNext != null)
+              FilledButton(
+                onPressed: score == null ? onSubmit : onNext,
+                child: Text(
+                  score == null
+                      ? QuizZh.submit
+                      : index + 1 == _count
+                      ? QuizZh.results
+                      : QuizZh.next,
+                ),
               ),
-            ),
           ],
         ),
       ),
