@@ -11,6 +11,7 @@ import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import 'focus_card.dart';
 import 'geometry.dart';
+import 'homework_chapter.dart';
 import 'solids.dart';
 
 class Lesson extends ConsumerStatefulWidget {
@@ -287,13 +288,12 @@ class _SchoolState extends ConsumerState<School> {
   @override
   Widget build(BuildContext context) {
     final day = ref.watch(studyProvider);
-    final entries = day.paper?.source == PaperSource.homework
-        ? day.paper!.entries
-        : <Entry>[];
-    final vectors = entries
-        .where((e) => e.prompt.contains(LessonZh.vectorTerm))
-        .length;
-    final chapter = draft ?? day.school;
+    ref.listen(studyProvider.select((value) => value.paper), (_, _) {
+      if (draft != null) setState(() => draft = null);
+    });
+    final evidence = chapterEvidence(day.paper);
+    final suggestion = evidence?.suggestion;
+    final chapter = draft ?? day.chapter ?? suggestion ?? day.school;
     final confirmed = chapter == day.chapter;
     return Detail(
       Zh.school,
@@ -312,12 +312,30 @@ class _SchoolState extends ConsumerState<School> {
                   Text(
                     confirmed
                         ? LessonZh.confirmed
-                        : draft != null
+                        : draft != null || suggestion != null
                         ? LessonZh.browsing
-                        : vectors == 0
-                        ? LessonZh.example
-                        : LessonZh.confidence(vectors, entries.length),
+                        : LessonZh.example,
                   ),
+                  if (evidence != null) ...[
+                    gap8,
+                    Text(
+                      suggestion == null
+                          ? LessonZh.ambiguousHomework(evidence.distinctPrompts)
+                          : LessonZh.homeworkHint(
+                              Zh.chapter(suggestion),
+                              evidence.rows[suggestion]!,
+                              evidence.distinctPrompts,
+                            ),
+                      style: caption,
+                    ),
+                    if (suggestion != null && suggestion != chapter)
+                      TextButton(
+                        onPressed: () => setState(() => draft = suggestion),
+                        child: Text(
+                          LessonZh.inspectChapter(suggestion.index + 1),
+                        ),
+                      ),
+                  ],
                   gap16,
                   Wrap(
                     spacing: 8,
@@ -348,8 +366,10 @@ class _SchoolState extends ConsumerState<School> {
                   FilledButton(
                     onPressed: confirmed
                         ? null
-                        : () =>
-                              ref.read(studyProvider.notifier).confirm(chapter),
+                        : () {
+                            ref.read(studyProvider.notifier).confirm(chapter);
+                            setState(() => draft = null);
+                          },
                     child: Text(confirmed ? LessonZh.saved : LessonZh.chapter),
                   ),
                 ],
@@ -372,6 +392,29 @@ class _SchoolState extends ConsumerState<School> {
               ChapterCard(next),
             ] else
               const Text(LessonZh.finishBook),
+            if (confirmed) ...[
+              gap16,
+              if (day.cost(StudyTask.preview) > 0)
+                FilledButton(
+                  onPressed: () => context.push('/lesson/preview'),
+                  child: Text(
+                    LessonZh.startSchoolTask(
+                      chapter.next == null
+                          ? null
+                          : Zh.chapters[chapter.next!.index],
+                      day.cost(StudyTask.preview),
+                    ),
+                  ),
+                )
+              else ...[
+                _Practice(chapter: chapter.next ?? chapter),
+                gap8,
+                TextButton(
+                  onPressed: () => context.push('/plan'),
+                  child: const Text(LessonZh.backToPlan),
+                ),
+              ],
+            ],
           ],
         ),
       ),
