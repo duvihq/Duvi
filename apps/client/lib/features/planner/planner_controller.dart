@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/learning_progress.dart';
 import '../byok/byok_client.dart';
 import '../byok/byok_controller.dart';
+import '../byok/byok_models.dart';
 import '../desk/study_controller.dart';
 import 'checkpoint_items.dart';
 import 'checkpoint_round.dart';
@@ -88,6 +89,14 @@ class PlannerController extends Notifier<PlannerState> {
 
   @override
   PlannerState build() {
+    ref.listen(
+      byokProvider.select((s) => s.config.activeProfile),
+      (_, _) => stopAdvice(),
+    );
+    ref.listen(
+      studyProvider.select((day) => day.budget),
+      (_, _) => stopAdvice(),
+    );
     final store = ref.read(progressProvider);
     final saved = store.read('planner');
     final track = enumOr(
@@ -279,82 +288,84 @@ class PlannerController extends Notifier<PlannerState> {
   }
 
   Future<void> recalibratePlan() async {
-    final revision = ++_revision;
+    _revision++;
     final baseline = defaultAnnualMilestones(state.track);
-    final recalibrated = recalibrateAnnualMilestones([
+    final result = recalibrateAnnualMilestones([
       for (final (i, item) in baseline.indexed)
         item.copyWith(mastery: state.milestones[i].mastery),
     ]);
-    RewardProfile reward(int points) => _earned.add('pace/${state.track.name}')
-        ? state.rewards.earn(points)
-        : state.rewards;
     final paceNotes = <String>[
-      for (final (title, saved) in recalibrated.acceleratedTitles)
+      for (final (title, saved) in result.acceleratedTitles)
         PlannerZh.paceShiftAccelerated(title, saved),
-      for (final title in recalibrated.reinforcedTitles)
+      for (final title in result.reinforcedTitles)
         PlannerZh.paceShiftReinforced(title),
-      if (recalibrated.acceleratedTitles.isEmpty &&
-          recalibrated.reinforcedTitles.isEmpty)
-        PlannerZh.paceShiftSteady(),
+      for (final title in result.unchangedWeakTitles)
+        PlannerZh.paceShiftUnchanged(title),
     ];
-    final activeProfile = ref.read(byokProvider).config.activeProfile;
-    if (activeProfile == null) {
-      state = state.copyWith(
-        milestones: recalibrated.milestones,
-        rewards: reward(15),
-        aiState: PlanAiAdjusted(
-          summary: paceNotes.first,
-          methodTip: state.monthlyStages.first.methods.first,
-          paceNotes: List.unmodifiable(paceNotes),
-          usedByok: false,
-        ),
-      );
+    if (paceNotes.isEmpty) paceNotes.add(PlannerZh.paceShiftSteady());
+    state = state.copyWith(
+      milestones: result.milestones,
+      rewards: _earned.add('pace/${state.track.name}')
+          ? state.rewards.earn(15)
+          : state.rewards,
+      aiState: PlanAiAdjusted(List.unmodifiable(paceNotes)),
+    );
+  }
+
+  void stopAdvice() {
+    final current = state.aiState;
+    if (current is! PlanAiAdjusted || current.advice is AdviceIdle) return;
+    _revision++;
+    state = state.copyWith(aiState: PlanAiAdjusted(current.paceNotes));
+  }
+
+  Future<void> requestAdvice({
+    required PlanAiAdjusted plan,
+    required ByokProfile confirmed,
+    required int minutes,
+  }) async {
+    final current = state.aiState;
+    if (current is! PlanAiAdjusted ||
+        !identical(current, plan) ||
+        current.advice is AdvicePending ||
+        current.advice is AdviceReady ||
+        minutes != ref.read(studyProvider).budget ||
+        !identical(confirmed, ref.read(byokProvider).config.activeProfile) ||
+        validateByokEndpoint(confirmed.endpointUrl) == null ||
+        !confirmed.hasValidCredentials) {
       return;
     }
-
-    state = state.copyWith(
-      milestones: recalibrated.milestones,
-      aiState: const PlanAiUpdating(),
+    final revision = ++_revision;
+    final request = PlanAiRequest(
+      trackTitle: PlannerZh.trackName(state.track),
+      currentTierTitle: PlannerZh.tierTitle(state.targetTier),
+      dailyMinutes: minutes,
+      milestoneSummaries: [
+        for (final m in state.milestones)
+          '${m.title} (${PlannerZh.monthRange(m.startMonth, m.endMonth)}, ${m.mastery}%)',
+      ],
     );
+    void show(PlanAdvice advice) {
+      if (!ref.mounted || revision != _revision) return;
+      state = state.copyWith(
+        aiState: PlanAiAdjusted(current.paceNotes, advice),
+      );
+    }
+
+    show(const AdvicePending());
     try {
-      final day = ref.read(studyProvider);
       final suggestion = await ref
           .read(byokGatewayProvider)
-          .generatePlanAdjustment(
-            profile: activeProfile,
-            request: PlanAiRequest(
-              trackTitle: PlannerZh.trackName(state.track),
-              currentTierTitle: PlannerZh.tierTitle(state.targetTier),
-              dailyMinutes: day.budget,
-              milestoneSummaries: [
-                for (final m in recalibrated.milestones)
-                  '${m.title} (${PlannerZh.monthRange(m.startMonth, m.endMonth)}, ${m.mastery}%)',
-              ],
-            ),
-          );
-      if (!ref.mounted || revision != _revision) return;
-      state = state.copyWith(
-        rewards: reward(20),
-        aiState: PlanAiAdjusted(
-          summary: suggestion.summary,
-          methodTip: suggestion.studyMethodTip,
-          paceNotes: List.unmodifiable([suggestion.paceNote, ...paceNotes]),
-          usedByok: true,
+          .generatePlanAdjustment(profile: confirmed, request: request);
+      show(
+        AdviceReady(
+          suggestion.summary,
+          suggestion.studyMethodTip,
+          suggestion.paceNote,
         ),
       );
-    } on ByokGatewayException catch (error) {
-      if (!ref.mounted || revision != _revision) return;
-      state = state.copyWith(aiState: PlanAiError(error.message));
     } on Object {
-      if (!ref.mounted || revision != _revision) return;
-      state = state.copyWith(
-        aiState: PlanAiAdjusted(
-          summary: paceNotes.first,
-          methodTip: state.monthlyStages.first.methods.first,
-          paceNotes: List.unmodifiable(paceNotes),
-          usedByok: false,
-        ),
-      );
+      show(const AdviceFailed());
     }
   }
 }

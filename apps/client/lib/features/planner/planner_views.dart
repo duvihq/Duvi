@@ -163,26 +163,25 @@ class AnnualRoadmapSection extends ConsumerWidget {
                   gap8,
                   Text(m.subtitle, style: caption),
                   gap8,
-                  Row(
-                    children: [
-                      Text(
-                        '${PlannerZh.masteryLabel} ${PlannerZh.masteryPercent(m.mastery)}',
-                        style: caption.copyWith(
-                          color: ink,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Expanded(
-                        child: Slider(
-                          value: m.mastery.toDouble(),
-                          min: 0,
-                          max: 100,
-                          divisions: 20,
-                          onChanged: (v) =>
-                              notifier.updateMilestoneMastery(m.id, v.round()),
-                        ),
-                      ),
-                    ],
+                  Text(
+                    '${PlannerZh.masteryLabel} ${PlannerZh.masteryPercent(m.mastery)}',
+                    style: caption.copyWith(
+                      color: ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Semantics(
+                    label: '${m.title} · ${PlannerZh.masteryLabel}',
+                    child: Slider(
+                      value: m.mastery.toDouble(),
+                      min: 0,
+                      max: 100,
+                      divisions: 20,
+                      semanticFormatterCallback: (v) =>
+                          PlannerZh.masteryPercent(v.round()),
+                      onChanged: (v) =>
+                          notifier.updateMilestoneMastery(m.id, v.round()),
+                    ),
                   ),
                   Wrap(
                     spacing: 8,
@@ -196,7 +195,8 @@ class AnnualRoadmapSection extends ConsumerWidget {
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
                     child: TextButton.icon(
-                      onPressed: () => context.go('/videos?lesson=${m.videoId}'),
+                      onPressed: () =>
+                          context.go('/videos?lesson=${m.videoId}'),
                       icon: const Icon(Icons.play_circle_outline_rounded),
                       label: const Text(PlannerZh.openVideoStudio),
                     ),

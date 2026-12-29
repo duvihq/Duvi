@@ -11,16 +11,21 @@ abstract final class PlannerZh {
       horizonAnnual = '全年规划',
       horizonMonthly = '月度计划',
       horizonDaily = '每日计划',
-      recalibrate = '按掌握度动态调优',
-      recalibrating = '正在校准规划…',
-      aiAdjustedBadge = 'BYOK AI 已校准',
-      localAdjustedBadge = '本地算法已校准',
+      recalibrate = '在本机调整全年计划',
+      recalibrating = '正在等待模型建议…',
+      adviceSent = '已发出请求。停止等待会忽略回复，已发出的请求仍可能计费。',
+      stopAdvice = '停止等待',
+      dismissAdvice = '收起建议',
+      adviceLabel = '模型建议 · 仅供参考，未改动本机计划',
+      adviceFailed = '未能获取有效建议，本机计划已保留。',
+      sendAdvice = '同意发送并获取建议',
+      localAdjustedBadge = '本机已校准',
       rewardTitle = '闯关激励与成长值',
       checkpointMapTitle = '本阶段闯关地图',
       seriesTitle = '学科全系列进阶体系（7 级细分）',
       seriesHint = '从课本基础到同步提高、中/高考过关，直至小学浅奥/深奥、初联、高联一试二试与 CMO。点击任意层级设为目标。',
       annualTitle = '全年动态学习规划',
-      annualHint = '根据实际掌握度随时提速或巩固。例如小学五年级掌握扎实即可跨级学习初中整式与分式。',
+      annualHint = '初始值为示例，自评不影响测验成绩。每次都从基础计划计算，先为自评达到 85% 的模块提速，再按顺序给低于 65% 的模块分配空出的月份。',
       monthlyTitle = '月度阶段任务与学习方法',
       monthlyHint = '每个阶段拆解明确的学习任务与配套学习方法，完成打卡即可赢取积分。通过闯关练习后解锁下一关。',
       dailyTitle = '今日学习执行',
@@ -33,7 +38,7 @@ abstract final class PlannerZh {
       openHistory = '成长记录',
       openSchool = '课堂同步',
       openReference = '参考资料',
-      masteryLabel = '掌握度',
+      masteryLabel = '自评掌握度',
       targetTier = '设为当前目标',
       currentTarget = '当前目标',
       completed = '已通关',
@@ -128,12 +133,18 @@ abstract final class PlannerZh {
   static String masteryPercent(int mastery) => '$mastery%';
 
   static String paceShiftAccelerated(String title, int monthsSaved) =>
-      '$title 掌握扎实（≥85%），已提前 $monthsSaved 个月进入下一模块';
+      '$title · 自评达到 85%，比基础计划缩短 $monthsSaved 个月。';
 
   static String paceShiftReinforced(String title) =>
-      '$title 仍有薄弱点（<65%），已自动增加巩固周并插入专项微课';
+      '$title · 自评低于 65%，分到 1 个月巩固时间。';
 
-  static String paceShiftSteady() => '当前各模块节奏与掌握度匹配，保持稳步推进。';
+  static String paceShiftUnchanged(String title) =>
+      '$title · 自评低于 65%，本次未增加时间，保留原时长。';
+
+  static String paceShiftSteady() => '各模块保持基础计划的时长。';
+
+  static String adviceNotice(String origin, int minutes) =>
+      '可选：向 $origin 发送学习路线、目标、每天 $minutes 分钟的预算、模块名称、月份和自评。模型服务可能计费。';
 
   static String animationStepLabel(int step, int total) => '第 ${step + 1} / $total 步';
 
