@@ -4,6 +4,8 @@ import 'package:duvi_client/features/paper/diagnosis.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/plan_score.dart';
+
 void main() {
   late ProviderContainer container;
   late StudyController actions;
@@ -22,7 +24,7 @@ void main() {
   });
 
   test('a new misconception supersedes a previous perfect retest', () {
-    actions.grade(20, 20);
+    actions.grade(planScore(20, 20));
     actions.record(Paper(PaperSource.homework, examples()));
     expect(day().plan.first.minutes, 12);
     expect(day().completed, isNot(contains(StudyTask.practice)));
@@ -31,14 +33,14 @@ void main() {
   test('an off-plan retest still consumes the daily allowance', () {
     actions.adjust(15);
     expect(day().cost(StudyTask.practice), 0);
-    actions.grade(20, 20);
+    actions.grade(planScore(20, 20));
     expect(day().spent, 15);
     expect(day().plan, isEmpty);
     expect(day().week[1], isNotEmpty);
   });
 
   test('clearing a paper does not clear an earlier failed retest', () {
-    actions.grade(8, 20);
+    actions.grade(planScore(8, 20));
     actions.record(Paper(PaperSource.homework, examples()));
     actions.reset();
     expect(day().repair, isTrue);
@@ -47,7 +49,7 @@ void main() {
   });
 
   test('clearing a new diagnosis restores finished quiz work', () {
-    actions.grade(8, 20);
+    actions.grade(planScore(8, 20));
     actions.complete(StudyTask.repair);
     actions.record(Paper(PaperSource.homework, examples()));
     expect(day().completed, isEmpty);
@@ -61,13 +63,35 @@ void main() {
   });
 
   test('a later failed quiz overrides repair work before the paper', () {
-    actions.grade(8, 20);
+    actions.grade(planScore(8, 20));
     actions.complete(StudyTask.repair);
     actions.record(Paper(PaperSource.homework, examples()));
-    actions.grade(9, 20);
+    actions.grade(planScore(9, 20));
     actions.reset();
     expect(day().completed, {StudyTask.practice});
     expect(day().week[1].first.task, StudyTask.repair);
+  });
+
+  test('a replacement paper releases work reopened only by the first', () {
+    actions.grade(planScore(20, 20));
+    actions.record(Paper(PaperSource.homework, examples()));
+    expect(day().completed, isEmpty);
+    actions.record(
+      Paper(PaperSource.exam, examples(), remoteNeedsRepair: false),
+    );
+    expect(day().repair, isFalse);
+    expect(day().completed, {StudyTask.practice});
+    expect(day().cost(StudyTask.practice), 0);
+    expect(day().spent, 15);
+  });
+
+  test('reset removes a skipped repair belonging only to that paper', () {
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.skip(StudyTask.repair);
+    actions.skip(StudyTask.review);
+    actions.reset();
+    expect(day().repair, isFalse);
+    expect(day().skipped, {StudyTask.review});
   });
 
   test('retest gets the next slot before unrelated review or preview', () {
@@ -94,7 +118,7 @@ void main() {
       expect(day().plan, isEmpty);
       expect(day().week[1].single.task, StudyTask.practice);
       actions.complete(StudyTask.review);
-      actions.grade(20, 20);
+      actions.grade(planScore(20, 20));
       expect(day().week.expand((p) => p).single.task, StudyTask.preview);
     },
   );
