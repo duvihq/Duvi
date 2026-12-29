@@ -23,9 +23,17 @@ void main() {
     final app = await start();
     final plan = app.read(plannerProvider.notifier);
     final initial = app.read(plannerProvider);
-    plan.completeGate('g4');
+    final locked = initial
+        .checkpoint('g4')
+        .edit('candidate', '3')
+        .edit('roots', '0');
+    expect(plan.submitCheckpoint(locked), isNull);
     expect(app.read(plannerProvider).rewards.xp, initial.rewards.xp);
-    plan.completeGate('g2');
+    final draft = initial
+        .checkpoint('g2')
+        .edit('small', '3')
+        .edit('large', '6');
+    expect(plan.submitCheckpoint(draft)?.passed, isTrue);
     plan.selectHorizon(PlanHorizon.monthly);
     plan.selectTargetTier(CurriculumTier.examCapstone);
     plan.toggleMonthlyStage('m-w2');
@@ -50,7 +58,12 @@ void main() {
     expect(resumed.milestones.first.endMonth, 2);
     controller.toggleMonthlyStage('m-w2');
     controller.toggleMonthlyStage('m-w2');
-    controller.completeGate('g2');
+    expect(controller.submitCheckpoint(draft), isNull);
+    final replay = resumed
+        .checkpoint('g2')
+        .edit('small', '4')
+        .edit('large', '7');
+    expect(controller.submitCheckpoint(replay)?.passed, isTrue);
     expect(reopened.read(plannerProvider).rewards.xp, earned);
   });
 

@@ -4,6 +4,7 @@ import 'package:duvi_client/features/planner/planner_catalog.dart';
 import 'package:duvi_client/features/planner/planner_controller.dart';
 import 'package:duvi_client/features/planner/planner_models.dart';
 import 'package:duvi_client/features/planner/planner_screen.dart';
+import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
 import 'package:duvi_client/ui/studio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,7 +36,12 @@ void main() {
     expect(container.read(plannerProvider).gates[1].status, GateStatus.active);
     expect(container.read(plannerProvider).gates[2].status, GateStatus.locked);
 
-    notifier.completeGate('g2');
+    final draft = container
+        .read(plannerProvider)
+        .checkpoint('g2')
+        .edit('small', '3')
+        .edit('large', '6');
+    expect(notifier.submitCheckpoint(draft)?.passed, isTrue);
     final next = container.read(plannerProvider);
     expect(next.rewards.xp, initialXp + 40);
     expect(next.gates[1].status, GateStatus.completed);
@@ -57,7 +63,10 @@ void main() {
       await tester.pumpAndSettle();
 
       // Series horizon shows fine-grained tiers up to L7 CMO.
-      expect(find.text(PlannerZh.tierTitle(CurriculumTier.textbook)), findsOneWidget);
+      expect(
+        find.text(PlannerZh.tierTitle(CurriculumTier.textbook)),
+        findsOneWidget,
+      );
       expect(
         find.text(PlannerZh.tierTitle(CurriculumTier.juniorOlympiad)),
         findsWidgets,
@@ -88,9 +97,18 @@ void main() {
       expect(find.text(PlannerZh.studyMethods), findsWidgets);
 
       // Complete active checkpoint gate and verify XP grows.
-      final gateBtn = find.text(PlannerZh.completeGate);
+      final gateBtn = find.text(PlannerZh.startGate);
       await tester.ensureVisible(gateBtn);
       await tester.tap(gateBtn);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('135 积分'), findsWidgets);
+      await tester.enterText(find.byType(TextFormField).first, '3');
+      await tester.enterText(find.byType(TextFormField).last, '6');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(QuizZh.submit));
+      await tester.pumpAndSettle();
+      expect(find.text(PlannerZh.passed(40)), findsOneWidget);
+      await tester.tap(find.text(PlannerZh.backToMap));
       await tester.pumpAndSettle();
       expect(find.textContaining('175 积分'), findsWidgets);
     },
@@ -103,10 +121,7 @@ void main() {
       MaterialApp(
         theme: studioTheme(),
         home: const MediaQuery(
-          data: MediaQueryData(
-            size: Size(600, 800),
-            disableAnimations: true,
-          ),
+          data: MediaQueryData(size: Size(600, 800), disableAnimations: true),
           child: Scaffold(
             body: SingleChildScrollView(
               child: ConceptAnimationPlayer(kind: ConceptAnimationKind.vectors),

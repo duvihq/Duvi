@@ -4,6 +4,8 @@ import '../../core/learning_progress.dart';
 import '../byok/byok_client.dart';
 import '../byok/byok_controller.dart';
 import '../desk/study_controller.dart';
+import 'checkpoint_items.dart';
+import 'checkpoint_round.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_catalog.dart';
 import 'planner_models.dart';
@@ -18,6 +20,7 @@ final class PlannerState {
     required this.gates,
     required this.rewards,
     required this.animationKind,
+    this.variants = const {},
     this.aiState = const PlanAiIdle(),
   });
 
@@ -45,6 +48,10 @@ final class PlannerState {
   final RewardProfile rewards;
   final ConceptAnimationKind animationKind;
   final PlanAiState aiState;
+  final Map<String, int> variants;
+
+  CheckpointDraft checkpoint(String gateId) =>
+      CheckpointDraft(gateId, variants[gateId] ?? 0);
 
   PlannerState copyWith({
     StudyTrackId? track,
@@ -55,6 +62,7 @@ final class PlannerState {
     List<CheckpointGate>? gates,
     RewardProfile? rewards,
     ConceptAnimationKind? animationKind,
+    Map<String, int>? variants,
     PlanAiState? aiState,
   }) => PlannerState(
     track: track ?? this.track,
@@ -66,6 +74,7 @@ final class PlannerState {
     rewards: rewards ?? this.rewards,
     animationKind: animationKind ?? this.animationKind,
     aiState: aiState ?? this.aiState,
+    variants: variants ?? this.variants,
   );
 }
 
@@ -116,6 +125,7 @@ class PlannerController extends Notifier<PlannerState> {
 
   Map<String, Object?> _snapshot(PlannerState value) => {
     'tier': value.targetTier.name,
+    'variants': value.variants,
     'mastery': {for (final m in value.milestones) m.id: m.mastery},
     'completed': [
       for (final s in value.monthlyStages)
@@ -135,6 +145,16 @@ class PlannerController extends Notifier<PlannerState> {
     final mastery = data['mastery'];
     final completed = data['completed'];
     final gates = data['gates'];
+    final variants = data['variants'];
+    final validVariants = <String, int>{};
+    if (variants is Map<String, Object?>) {
+      for (final gate in initial.gates) {
+        final variant = variants[gate.id];
+        if (variant is int && variant >= 0 && variant < checkpointVariants) {
+          validVariants[gate.id] = variant;
+        }
+      }
+    }
     var restored = initial.gates;
     if (gates is List<Object?>) {
       for (final g in initial.gates) {
@@ -167,6 +187,7 @@ class PlannerController extends Notifier<PlannerState> {
         initial.targetTier,
       ),
       gates: restored,
+      variants: Map.unmodifiable(validVariants),
       milestones: milestones,
       monthlyStages: completed is List<Object?>
           ? [
@@ -210,14 +231,26 @@ class PlannerController extends Notifier<PlannerState> {
     );
   }
 
-  void completeGate(String gateId) {
-    final target = state.gates.where((g) => g.id == gateId).firstOrNull;
-    if (target == null || target.status != GateStatus.active) return;
-    final nextGates = completeCheckpointGate(state.gates, gateId);
+  CheckpointReview? submitCheckpoint(CheckpointDraft draft) {
+    final id = draft.gateId;
+    final gate = state.gates.where((g) => g.id == id).firstOrNull;
+    if (gate == null ||
+        gate.status == GateStatus.locked ||
+        draft.variant != (state.variants[id] ?? 0) ||
+        !draft.complete) {
+      return null;
+    }
+    final result = draft.grade();
+    final advance = result.passed && gate.status == GateStatus.active;
     state = state.copyWith(
-      gates: nextGates,
-      rewards: state.rewards.earn(target.xpReward),
+      variants: Map.unmodifiable({
+        ...state.variants,
+        id: (draft.variant + 1) % checkpointVariants,
+      }),
+      gates: advance ? completeCheckpointGate(state.gates, id) : null,
+      rewards: advance ? state.rewards.earn(gate.xpReward) : null,
     );
+    return result;
   }
 
   void toggleMonthlyStage(String stageId) {

@@ -22,7 +22,7 @@ abstract final class PlannerZh {
       annualTitle = '全年动态学习规划',
       annualHint = '根据实际掌握度随时提速或巩固。例如小学五年级掌握扎实即可跨级学习初中整式与分式。',
       monthlyTitle = '月度阶段任务与学习方法',
-      monthlyHint = '每个阶段拆解明确的学习任务与配套学习方法，完成打卡即可赢取积分并解锁下一关。',
+      monthlyHint = '每个阶段拆解明确的学习任务与配套学习方法，完成打卡即可赢取积分。通过闯关练习后解锁下一关。',
       dailyTitle = '今日学习执行',
       dailyMethodsTitle = '今日配套学习方法',
       animationCardTitle = '概念动画与微课预览',
@@ -39,8 +39,16 @@ abstract final class PlannerZh {
       completed = '已通关',
       active = '闯关中',
       locked = '待解锁',
-      completeGate = '完成本关 (+40 积分)',
-      gateDone = '本关已通关',
+      startGate = '开始闯关',
+      practiceGate = '已通关 · 再练一次',
+      replay = '复习不重复计分',
+      replayPassed = '两步都答对了，复习完成。',
+      retryGate = '换道同类题再试',
+      reviewLesson = '回看相关基础课',
+      backToMap = '返回闯关地图',
+      tryAnother = '先核对还没答对的步骤，再试一道变式。',
+      checkpointInstructions = '两步都答对即可过关。可填整数或小数，答案仅在本次练习中使用，不计入五题复测。',
+      checkpointNumber = '请输入整数或小数，例如 −2 或 3.5',
       studyTasks = '核心学习任务',
       studyMethods = '配套学习方法',
       shiftBannerTitle = '进度动态调整记录',
@@ -49,6 +57,11 @@ abstract final class PlannerZh {
       prevStep = '上一步',
       nextStep = '下一步',
       reduceMotionNote = '已遵循系统减弱动态效果：请点击步进按钮分步查看';
+
+  static String gateAction(String title, String action) => '$title · $action';
+  static String gateReward(int points) => '通关可得 $points 积分';
+  static String passed(int points) => '两步都答对了，本关已通过。获得 $points 积分。';
+  static String yourStep(String label, String value) => '$label · 你的答案 $value';
 
   static String xpSummary(int xp, int level, int streak) =>
       '$xp 积分 · Lv.$level · 连胜 $streak 天';
