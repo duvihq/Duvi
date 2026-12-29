@@ -12,6 +12,7 @@ import '../video/video_controller.dart';
 import 'concept_animation.dart';
 import 'daily_entry.dart';
 import 'l10n/planner_zh.dart';
+import 'pace_feedback.dart';
 import 'planner_controller.dart';
 import 'planner_models.dart';
 import 'planner_views.dart';
@@ -83,7 +84,6 @@ class _PlannerHero extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notifier = ref.read(plannerProvider.notifier);
-    final updating = state.aiState is PlanAiUpdating;
 
     return Container(
       width: double.infinity,
@@ -140,11 +140,9 @@ class _PlannerHero extends ConsumerWidget {
             runSpacing: 8,
             children: [
               FilledButton.icon(
-                onPressed: updating ? null : notifier.recalibratePlan,
+                onPressed: notifier.recalibratePlan,
                 icon: const Icon(Icons.auto_awesome_rounded),
-                label: Text(
-                  updating ? PlannerZh.recalibrating : PlannerZh.recalibrate,
-                ),
+                label: const Text(PlannerZh.recalibrate),
               ),
               OutlinedButton.icon(
                 onPressed: () => context.go('/videos'),
@@ -158,63 +156,10 @@ class _PlannerHero extends ConsumerWidget {
               ),
             ],
           ),
-          ...switch (state.aiState) {
-            PlanAiIdle() => const <Widget>[],
-            PlanAiUpdating() => const [
-              gap16,
-              LinearProgressIndicator(semanticsLabel: PlannerZh.recalibrating),
-            ],
-            final PlanAiAdjusted adjusted => [
-              gap16,
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        const Text(PlannerZh.shiftBannerTitle, style: strong),
-                        Label(
-                          adjusted.usedByok
-                              ? PlannerZh.aiAdjustedBadge
-                              : PlannerZh.localAdjustedBadge,
-                          color: mint,
-                        ),
-                      ],
-                    ),
-                    gap8,
-                    Text(adjusted.summary, style: body),
-                    for (final note in adjusted.paceNotes.take(2))
-                      Text('• $note', style: caption),
-                    gap8,
-                    Text(
-                      '${PlannerZh.studyMethods}：${adjusted.methodTip}',
-                      style: caption.copyWith(color: teal),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-            final PlanAiError error => [
-              gap16,
-              Semantics(
-                liveRegion: true,
-                child: Label(
-                  error.message,
-                  color: const Color(0xfffff0ee),
-                  foreground: const Color(0xffb42318),
-                ),
-              ),
-            ],
-          },
+          if (state.aiState case final PlanAiAdjusted result) ...[
+            gap16,
+            PaceFeedback(result),
+          ],
         ],
       ),
     );

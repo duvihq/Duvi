@@ -154,14 +154,24 @@ final class HttpByokAiGateway implements StudyAiGateway {
       maxTokens: 420,
       timeout: _generationTimeout,
     );
-    final json = _parseJsonObject(result.text);
+    const invalid = ByokGatewayException('invalid_schema', ByokZh.errorInvalidSchema);
+    final Object? data;
+    try {
+      data = jsonDecode(result.text);
+    } on FormatException {
+      throw invalid;
+    }
+    if (data is! Map<String, Object?> || data.length != 3) throw invalid;
+    String field(Object? value) {
+      if (value is! String || value.trim().isEmpty || value.length > 400) {
+        throw invalid;
+      }
+      return value.trim();
+    }
     return AiPlanSuggestion(
-      summary: _stringOr(json['summary'], ByokZh.fallbackPlanSummary),
-      studyMethodTip: _stringOr(
-        json['study_method_tip'],
-        ByokZh.fallbackPlanMethod,
-      ),
-      paceNote: _stringOr(json['pace_note'], ByokZh.fallbackPlanPace),
+      summary: field(data['summary']),
+      studyMethodTip: field(data['study_method_tip']),
+      paceNote: field(data['pace_note']),
     );
   }
 
