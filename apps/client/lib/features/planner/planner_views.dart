@@ -311,16 +311,20 @@ class CheckpointMapPanel extends StatelessWidget {
           gap8,
           Text(
             '${PlannerZh.rankTitle(state.rewards.level)} · '
-            '${PlannerZh.xpSummary(state.rewards.xp, state.rewards.level, state.rewards.streakDays)}',
+            '${PlannerZh.xpSummary(state.rewards)}',
             style: caption.copyWith(color: teal, fontWeight: FontWeight.w700),
           ),
           gap8,
-          LinearProgressIndicator(
-            value: state.rewards.levelProgress,
-            minHeight: 8,
-            borderRadius: BorderRadius.circular(8),
-            backgroundColor: paper,
-            color: teal,
+          Semantics(
+            container: true,
+            child: LinearProgressIndicator(
+              value: state.rewards.levelProgress,
+              semanticsLabel: PlannerZh.levelProgress,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(8),
+              backgroundColor: paper,
+              color: teal,
+            ),
           ),
           gap16,
           for (final gate in state.gates) ...[
