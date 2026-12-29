@@ -240,6 +240,12 @@ class _BudgetChipState extends State<_BudgetChip> {
   );
 }
 
+String studyTaskRoute(StudyTask task) => switch (task) {
+  StudyTask.practice => '/quiz',
+  StudyTask.review || StudyTask.repair || StudyTask.preview =>
+    '/lesson/${task.name}',
+};
+
 class PlanCard extends ConsumerWidget {
   const PlanCard(this.day, {super.key, this.compact = false});
   final StudyDay day;
@@ -317,14 +323,7 @@ class PlanCard extends ConsumerWidget {
               ][a.task.index],
               Zh.name(a),
               '${Zh.duration(a.minutes)} · ${Zh.reason(a, day)}',
-              () => context.push(
-                [
-                  '/lesson/review',
-                  '/lesson/repair',
-                  '/quiz',
-                  '/lesson/preview',
-                ][a.task.index],
-              ),
+              () => context.push(studyTaskRoute(a.task)),
               tint: const [
                 Color(0xffe3faf4),
                 Color(0xffece7ff),
