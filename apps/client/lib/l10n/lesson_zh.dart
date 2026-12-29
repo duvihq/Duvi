@@ -22,6 +22,7 @@ abstract final class LessonZh {
       finish = '完成并返回书桌',
       test = '完成并开始五题复测',
       handout = '本章复习讲义',
+      reviewOnly = '查看讲义和自测，不会更改课堂进度或扣除今日学习时间。',
       preview = '下一章预习',
       fallback = '暂无已审核视频，先读图文讲义。',
       finishBook = '这是必修最后一章，今天可以复习概率。',

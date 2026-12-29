@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/domain/study_plan.dart';
 import 'features/byok/byok_screen.dart';
+import 'features/concepts/concept_screen.dart';
 import 'features/desk/desk.dart';
 import 'features/desk/plan.dart';
 import 'features/desk/study_calendar.dart';
@@ -41,6 +42,11 @@ final _router = GoRouter(
         GoRoute(path: 'plan', builder: (_, _) => const PlanScreen()),
         GoRoute(path: 'desk', builder: (_, _) => const Desk()),
         GoRoute(path: 'reference', builder: (_, _) => const Reference()),
+        GoRoute(path: 'concepts', builder: (_, _) => const ConceptLibrary()),
+        GoRoute(
+          path: 'concepts/:slug',
+          builder: (_, state) => ConceptScreen(state.pathParameters['slug']!),
+        ),
         GoRoute(path: 'diagnosis', builder: (_, _) => const Results()),
         GoRoute(path: 'school', builder: (_, _) => const School()),
         GoRoute(

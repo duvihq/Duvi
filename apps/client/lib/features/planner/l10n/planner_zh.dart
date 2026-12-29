@@ -1,6 +1,10 @@
 import '../planner_models.dart';
 
 abstract final class PlannerZh {
+  static const localTopics = '本机讲义与自测 · 选择一个基础知识点';
+  static const unavailableTopic = '暂时没有对应的讲义。';
+  static String videoFor(String title) => '$title · $openVideoStudio';
+
   static String review(String title) => '错题重练 · $title';
 
   static const navPlan = '学习规划',

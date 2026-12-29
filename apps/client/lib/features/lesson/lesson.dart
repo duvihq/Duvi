@@ -253,6 +253,33 @@ class _Practice extends StatelessWidget {
   );
 }
 
+class ChapterReview extends StatelessWidget {
+  const ChapterReview(this.chapter, {super.key});
+
+  final Chapter chapter;
+
+  @override
+  Widget build(BuildContext context) => Detail(
+    LessonZh.handout,
+    child: Pair(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(LessonZh.reviewOnly, style: caption),
+          gap16,
+          ChapterCard(chapter),
+        ],
+      ),
+      side: Column(
+        children: [
+          if (chapter == Chapter.solids) ...[const Solids(), gap16],
+          _Practice(chapter: chapter),
+        ],
+      ),
+    ),
+  );
+}
+
 class ChapterCard extends StatelessWidget {
   const ChapterCard(this.chapter, {super.key});
   final Chapter chapter;
