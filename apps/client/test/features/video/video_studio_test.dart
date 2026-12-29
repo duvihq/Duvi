@@ -49,7 +49,7 @@ void main() {
   );
 
   testWidgets(
-    'vectors lesson adapts from Yishu foundation to advanced via AI probe feedback',
+    'an original local vectors lesson adapts from foundation to advanced',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1200, 1100);
@@ -69,15 +69,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Initial v1 vectors video references Yishu foundation style.
-      expect(find.textContaining('一数'), findsWidgets);
+      expect(find.text('Duvi 原创 · 本机基础讲稿'), findsOneWidget);
+      expect(find.textContaining('一数'), findsNothing);
       expect(
         find.text(VideoZh.versionBadge(1, VideoDepth.foundation)),
         findsOneWidget,
       );
 
-      // Student clicks "Too easy", receives an AI probe question, and submits answer.
-      final tooEasy = find.text(VideoZh.feedbackLabel(VideoFeedbackKind.tooEasy));
+      // Student clicks "Too easy", selects the default focus, and submits answer.
+      final tooEasy = find.text(
+        VideoZh.feedbackLabel(VideoFeedbackKind.tooEasy),
+      );
       await tester.ensureVisible(tooEasy);
       await tester.pumpAndSettle();
       await tester.tap(tooEasy);
@@ -100,80 +102,83 @@ void main() {
     },
   );
 
-  testWidgets('video studio uses BYOK gateway when configured and grades chapter exercises', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1200, 1100);
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'video studio uses BYOK gateway when configured and grades chapter exercises',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1200, 1100);
+      addTearDown(tester.view.reset);
 
-    const profile = ByokProfile(
-      id: 'wb-1',
-      name: 'WorkBuddy',
-      preset: ByokPreset.workbuddy,
-      protocol: ByokProtocol.openAiCompatible,
-      endpointUrl: 'https://wb.example.com/v1/chat/completions',
-      apiKey: 'sk-test-1234',
-      model: 'gpt-4o',
-    );
-    final store = MemoryByokConfigStore(
-      const ByokWorkspaceConfig(profiles: [profile], activeProfileId: 'wb-1'),
-    );
-    final gateway = _FakeVideoGateway();
-    final container = ProviderContainer(
-      overrides: [
-        byokStoreProvider.overrideWithValue(store),
-        byokGatewayProvider.overrideWithValue(gateway),
-      ],
-    );
-    addTearDown(container.dispose);
+      const profile = ByokProfile(
+        id: 'wb-1',
+        name: 'WorkBuddy',
+        preset: ByokPreset.workbuddy,
+        protocol: ByokProtocol.openAiCompatible,
+        endpointUrl: 'https://wb.example.com/v1/chat/completions',
+        apiKey: 'sk-test-1234',
+        model: 'gpt-4o',
+      );
+      final store = MemoryByokConfigStore(
+        const ByokWorkspaceConfig(profiles: [profile], activeProfileId: 'wb-1'),
+      );
+      final gateway = _FakeVideoGateway();
+      final container = ProviderContainer(
+        overrides: [
+          byokStoreProvider.overrideWithValue(store),
+          byokGatewayProvider.overrideWithValue(gateway),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: studioTheme(),
-          home: const VideoStudioScreen(),
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: studioTheme(),
+            home: const VideoStudioScreen(),
+          ),
         ),
-      ),
-    );
-    await container.read(byokProvider.notifier).settled;
-    await tester.pumpAndSettle();
+      );
+      await container.read(byokProvider.notifier).settled;
+      await tester.pumpAndSettle();
 
-    final xpBefore = container.read(plannerProvider).rewards.xp;
+      final xpBefore = container.read(plannerProvider).rewards.xp;
 
-    final tooEasy = find.text(VideoZh.feedbackLabel(VideoFeedbackKind.tooEasy));
-    await tester.ensureVisible(tooEasy);
-    await tester.pumpAndSettle();
-    await tester.tap(tooEasy);
-    await tester.pumpAndSettle();
+      final tooEasy = find.text(
+        VideoZh.feedbackLabel(VideoFeedbackKind.tooEasy),
+      );
+      await tester.ensureVisible(tooEasy);
+      await tester.pumpAndSettle();
+      await tester.tap(tooEasy);
+      await tester.pumpAndSettle();
 
-    final submitProbe = find.text(VideoZh.probeSubmit);
-    await tester.ensureVisible(submitProbe);
-    await tester.pumpAndSettle();
-    await tester.tap(submitProbe);
-    await tester.pumpAndSettle();
+      final submitProbe = find.text(VideoZh.modelSubmit);
+      await tester.ensureVisible(submitProbe);
+      await tester.pumpAndSettle();
+      await tester.tap(submitProbe);
+      await tester.pumpAndSettle();
 
-    expect(gateway.calls, 1);
-    expect(find.text(VideoZh.byokBadge), findsOneWidget);
-    expect(find.textContaining('BYOK 定制极化恒等式'), findsWidgets);
+      expect(gateway.calls, 1);
+      expect(find.text(VideoZh.byokBadge), findsOneWidget);
+      expect(find.textContaining('BYOK 定制极化恒等式'), findsWidgets);
 
-    // Solve chapter exercise in side pane and verify XP award.
-    final firstChoice = find.text('3').first;
-    await tester.ensureVisible(firstChoice);
-    await tester.pumpAndSettle();
-    await tester.tap(firstChoice);
-    await tester.pumpAndSettle();
+      // Solve chapter exercise in side pane and verify XP award.
+      final firstChoice = find.text('3').first;
+      await tester.ensureVisible(firstChoice);
+      await tester.pumpAndSettle();
+      await tester.tap(firstChoice);
+      await tester.pumpAndSettle();
 
-    final checkBtn = find.text(VideoZh.checkAnswer).first;
-    await tester.ensureVisible(checkBtn);
-    await tester.pumpAndSettle();
-    await tester.tap(checkBtn);
-    await tester.pumpAndSettle();
+      final checkBtn = find.text(VideoZh.checkAnswer).first;
+      await tester.ensureVisible(checkBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(checkBtn);
+      await tester.pumpAndSettle();
 
-    expect(find.text(VideoZh.correct), findsOneWidget);
-    expect(container.read(plannerProvider).rewards.xp, xpBefore + 50);
-  });
+      expect(find.text(VideoZh.correct), findsOneWidget);
+      expect(container.read(plannerProvider).rewards.xp, xpBefore + 50);
+    },
+  );
 }
 
 class _FakeVideoGateway implements StudyAiGateway {

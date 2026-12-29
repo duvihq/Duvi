@@ -9,6 +9,25 @@ enum StudyTask {
   final int minutes;
 }
 
+const masteryThreshold = 80;
+
+final class QuizEvidence {
+  const QuizEvidence({
+    required this.id,
+    required this.percent,
+    this.repairPercent,
+    this.reviewPercent,
+  });
+
+  final String id;
+  final int percent;
+  final int? repairPercent;
+  final int? reviewPercent;
+
+  // Older records may only have an overall score for this decision.
+  bool get needsRepair => (repairPercent ?? percent) < masteryThreshold;
+}
+
 typedef Allocation = ({StudyTask task, int minutes, Chapter? school});
 typedef Plan = List<Allocation>;
 
@@ -18,7 +37,8 @@ Plan schedule({
   required int budget,
   required bool needsRepair,
   required Set<StudyTask> completed,
-  int? scorePercent,
+  int? repairPercent,
+  int? reviewPercent,
   Chapter school = Chapter.vectors,
   Set<StudyTask> skipped = const {},
   List<StudyTask>? ranking,
@@ -46,8 +66,8 @@ Plan schedule({
         !completed.contains(StudyTask.repair) &&
         !result.any((a) => a.task == StudyTask.repair);
     final minutes = switch (task) {
-      StudyTask.repair when (scorePercent ?? 0) >= 80 => 5,
-      StudyTask.review when (scorePercent ?? 0) >= 80 => 6,
+      StudyTask.repair when (repairPercent ?? 0) >= masteryThreshold => 5,
+      StudyTask.review when (reviewPercent ?? 0) >= masteryThreshold => 6,
       _ => task.minutes,
     };
     if (blocked || total(result) + minutes > budget) {
@@ -56,7 +76,8 @@ Plan schedule({
           budget: budget,
           needsRepair: needsRepair,
           completed: completed,
-          scorePercent: scorePercent,
+          repairPercent: repairPercent,
+          reviewPercent: reviewPercent,
           school: school,
           skipped: skipped,
         );
@@ -137,58 +158,79 @@ enum SavedQuiz { pending, absent, restored }
 
 final class StudyDay {
   const StudyDay({
+    required this.date,
+    this.covered = const {},
     this.budget = 45,
     this.completed = const {},
     this.reopenedByPaper = const {},
+    this.skippedBeforePaper = const {},
     this.skipped = const {},
     this.spent = 0,
     this.paper,
     this.chapter,
-    this.percent,
+    this.evidence,
     this.previous,
-    this.repair = false,
+    this.paperNeedsRepair = false,
     this.reports = const [],
     this.savedQuiz = SavedQuiz.pending,
   });
+  final DateTime date;
   final int budget;
+
+  /// Work done on earlier days of the current round. Do not charge its
+  /// minutes again or list it among today's completions.
+  final Set<StudyTask> covered;
   final Set<StudyTask> completed;
   final Set<StudyTask> reopenedByPaper;
+  // A new diagnosis can resume a skipped task for this paper only.
+  final Set<StudyTask> skippedBeforePaper;
   final Set<StudyTask> skipped;
   final int spent;
   final Paper? paper;
   final Chapter? chapter;
-  final int? percent;
+  final QuizEvidence? evidence;
   final Plan? previous;
-  final bool repair;
+  final bool paperNeedsRepair;
   final List<String> reports;
   final SavedQuiz savedQuiz;
+  Set<StudyTask> get finished => {
+    ...covered.difference(reopenedByPaper),
+    ...completed,
+  };
+
+  int? get percent => evidence?.percent;
+  bool get repair => paperNeedsRepair || (evidence?.needsRepair ?? false);
   bool get hasPlanEvidence =>
       paper != null || percent != null || chapter != null;
   bool get awaitingQuizRecall =>
       savedQuiz == SavedQuiz.pending && !hasPlanEvidence;
   Chapter get school => chapter ?? Chapter.vectors;
-  int? get applicableScore =>
-      repair && !completed.contains(StudyTask.practice) ? null : percent;
+  int? get applicableRepairPercent =>
+      paperNeedsRepair && !finished.contains(StudyTask.practice)
+      ? null
+      : evidence?.repairPercent;
   Plan get plan => schedule(
     budget: budget - spent,
     needsRepair: repair,
-    completed: completed,
+    completed: finished,
     skipped: skipped,
     school: school,
-    scorePercent: applicableScore,
+    repairPercent: applicableRepairPercent,
+    reviewPercent: evidence?.reviewPercent,
   );
 
   List<Plan> get week {
     final days = [plan];
-    final covered = {...completed};
+    final projected = finished;
     while (days.length < 7) {
-      covered.addAll(days.last.map((a) => a.task));
+      projected.addAll(days.last.map((a) => a.task));
       days.add(
         schedule(
           budget: budget,
           needsRepair: repair,
-          completed: covered,
-          scorePercent: applicableScore,
+          completed: projected,
+          repairPercent: applicableRepairPercent,
+          reviewPercent: evidence?.reviewPercent,
           school: school,
         ),
       );
@@ -201,43 +243,95 @@ final class StudyDay {
 
   StudyDay change({
     int? minutes,
+    Set<StudyTask>? prior,
     Set<StudyTask>? done,
     Set<StudyTask>? reopened,
+    Set<StudyTask>? skippedBeforePaper,
     Set<StudyTask>? deferred,
     int? used,
     Paper? submitted,
     Chapter? confirmed,
-    int? score,
-    bool? needsRepair,
+    QuizEvidence? evidence,
+    bool? paperNeedsRepair,
     String? report,
     Plan? before,
     SavedQuiz? quiz,
   }) => StudyDay(
+    date: date,
+    covered: prior ?? covered,
     budget: minutes ?? budget,
     completed: done ?? completed,
     reopenedByPaper: reopened ?? reopenedByPaper,
+    skippedBeforePaper: skippedBeforePaper ?? this.skippedBeforePaper,
     skipped: deferred ?? skipped,
     spent: used ?? spent,
     paper: submitted ?? paper,
     chapter: confirmed ?? chapter,
-    percent: score ?? percent,
+    evidence: evidence ?? this.evidence,
     previous: before ?? previous,
-    repair: needsRepair ?? repair,
+    paperNeedsRepair: paperNeedsRepair ?? this.paperNeedsRepair,
     reports: report == null ? reports : List.unmodifiable([...reports, report]),
     savedQuiz: quiz ?? savedQuiz,
   );
 
-  StudyDay withoutSavedQuiz({required bool repair}) => StudyDay(
+  StudyDay onDate(DateTime today) {
+    if (today == date) return this;
+    return StudyDay(
+      date: today,
+      budget: budget,
+      chapter: chapter,
+      covered: {...covered, ...completed, ...reopenedByPaper},
+      reopenedByPaper: reopenedByPaper,
+      paper: paper,
+      paperNeedsRepair: paperNeedsRepair,
+      reports: reports,
+      evidence: evidence,
+      savedQuiz: savedQuiz,
+    )._startNextRoundIfDue();
+  }
+
+  StudyDay _startNextRoundIfDue() {
+    final candidates = StudyTask.values.where(
+      (task) => task != StudyTask.repair || repair,
+    );
+    final priorDone = covered.difference(reopenedByPaper);
+    return priorDone.containsAll(candidates)
+        ? change(prior: const {}, reopened: const {})
+        : this;
+  }
+
+  StudyDay withoutPaper() {
+    final deferred = {...skipped, ...skippedBeforePaper}
+      ..removeAll(reopenedByPaper);
+    if (!(evidence?.needsRepair ?? false)) deferred.remove(StudyTask.repair);
+    return StudyDay(
+      date: date,
+      budget: budget,
+      chapter: chapter,
+      covered: covered,
+      completed: {...completed, ...reopenedByPaper.difference(covered)},
+      skipped: deferred,
+      spent: spent,
+      evidence: evidence,
+      savedQuiz: savedQuiz,
+    )._startNextRoundIfDue();
+  }
+
+  StudyDay withoutSavedQuiz() => StudyDay(
+    date: date,
+    covered: covered,
     budget: budget,
     completed: completed,
     reopenedByPaper: reopenedByPaper,
-    skipped: skipped,
+    skippedBeforePaper: skippedBeforePaper.difference({StudyTask.repair}),
+    skipped: paperNeedsRepair
+        ? skipped
+        : skipped.difference({StudyTask.repair}),
     spent: spent,
     paper: paper,
     chapter: chapter,
-    previous: previous,
-    repair: repair,
+    paperNeedsRepair: paperNeedsRepair,
     reports: reports,
     savedQuiz: SavedQuiz.absent,
-  );
+  )._startNextRoundIfDue();
 }

@@ -1,36 +1,25 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
+import '../byok/byok_controller.dart';
 import 'l10n/video_zh.dart';
+import 'transfer_practice.dart';
+import 'transfer_view.dart';
 import 'video_controller.dart';
 import 'video_models.dart';
 
-class VideoFeedbackAndProbeCard extends StatelessWidget {
-  const VideoFeedbackAndProbeCard({
-    super.key,
-    required this.state,
-    required this.byokConfigured,
-    required this.selectedQuickAnswer,
-    required this.probeNote,
-    required this.onPickFeedback,
-    required this.onSelectQuickAnswer,
-    required this.onCancelProbe,
-    required this.onSubmitProbe,
-  });
+class VideoFeedbackAndProbeCard extends ConsumerWidget {
+  const VideoFeedbackAndProbeCard({super.key, required this.onPaceChanged});
 
-  final VideoStudioState state;
-  final bool byokConfigured;
-  final String? selectedQuickAnswer;
-  final TextEditingController probeNote;
-  final ValueChanged<VideoFeedbackKind> onPickFeedback;
-  final ValueChanged<String> onSelectQuickAnswer;
-  final VoidCallback onCancelProbe;
-  final ValueChanged<VideoFeedbackKind> onSubmitProbe;
+  final VoidCallback onPaceChanged;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(videoStudioProvider);
+    final controller = ref.read(videoStudioProvider.notifier);
     final adaptation = state.adaptation;
     return Panel(
       child: Column(
@@ -48,136 +37,205 @@ class VideoFeedbackAndProbeCard extends StatelessWidget {
                 OutlinedButton(
                   onPressed: adaptation is VideoRegenerating
                       ? null
-                      : () => onPickFeedback(kind),
+                      : () {
+                          controller.startFeedback(kind);
+                          if (kind == VideoFeedbackKind.tooFast) {
+                            onPaceChanged();
+                          } else if (kind == VideoFeedbackKind.justRight) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text(VideoZh.retained)),
+                            );
+                          }
+                        },
                   child: Text(VideoZh.feedbackLabel(kind)),
                 ),
             ],
           ),
           ...switch (adaptation) {
             VideoWatching() => const <Widget>[],
-            final VideoProbing probing => [
+            VideoProbing(:final path) => [
               gap16,
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xfffff7de),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: sun),
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
+              _Probe(
+                key: ValueKey((state.activeLessonId, path.feedback)),
+                path: path,
+                focuses: state.activeLesson.focuses,
+              ),
+            ],
+            VideoRegenerating() => [
+              gap16,
+              const LinearProgressIndicator(
+                semanticsLabel: VideoZh.regenerating,
+              ),
+              gap8,
+              const Text(VideoZh.regenerating, style: caption),
+              const Text(VideoZh.stopNotice, style: caption),
+              TextButton(
+                onPressed: controller.cancelProbe,
+                child: const Text(VideoZh.stopWaiting),
+              ),
+            ],
+            final VideoAdapted adapted => [
+              gap16,
+              Semantics(
+                liveRegion: true,
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xffe1fbf3),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(VideoZh.probeTitle, style: strong),
+                      const Text(VideoZh.adaptedBannerTitle, style: strong),
                       gap8,
-                      Text(probing.probePrompt, style: body),
-                      gap16,
-                      RadioGroup<String>(
-                        groupValue: selectedQuickAnswer,
-                        onChanged: (v) {
-                          if (v != null) onSelectQuickAnswer(v);
-                        },
-                        child: Column(
-                          children: [
-                            for (final option in probing.quickAnswers)
-                              RadioListTile<String>(
-                                contentPadding: EdgeInsets.zero,
-                                value: option,
-                                title: Text(option, style: body),
-                              ),
-                          ],
-                        ),
-                      ),
-                      gap8,
-                      TextField(
-                        controller: probeNote,
-                        autofillHints: null,
-                        maxLines: 2,
-                        decoration: const InputDecoration(
-                          labelText: VideoZh.probeInputLabel,
-                        ),
-                      ),
-                      gap16,
                       Wrap(
                         spacing: 8,
-                        runSpacing: 8,
+                        runSpacing: 6,
                         children: [
-                          FilledButton(
-                            onPressed: () => onSubmitProbe(probing.feedback),
-                            child: const Text(VideoZh.probeSubmit),
+                          Label(
+                            VideoZh.versionBadge(
+                              adapted.version,
+                              adapted.depth,
+                            ),
+                            color: Colors.white,
+                            foreground: teal,
                           ),
-                          TextButton(
-                            onPressed: onCancelProbe,
-                            child: const Text(VideoZh.probeCancel),
+                          Label(
+                            adapted.usedByok
+                                ? VideoZh.byokBadge
+                                : VideoZh.localBadge,
+                            color: mint,
                           ),
                         ],
                       ),
+                      gap8,
+                      Text(adapted.summary, style: body),
                     ],
                   ),
                 ),
               ),
             ],
-            VideoRegenerating() => const [
-              gap16,
-              LinearProgressIndicator(semanticsLabel: VideoZh.regenerating),
-              gap8,
-              Text(VideoZh.regenerating, style: caption),
-            ],
-            final VideoAdapted adapted => [
-              gap16,
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: const Color(0xffe1fbf3),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        const Text(VideoZh.adaptedBannerTitle, style: strong),
-                        Label(
-                          VideoZh.versionBadge(adapted.version, adapted.depth),
-                          color: Colors.white,
-                          foreground: teal,
-                        ),
-                        Label(
-                          adapted.usedByok
-                              ? VideoZh.byokBadge
-                              : VideoZh.localBadge,
-                          color: mint,
-                        ),
-                      ],
-                    ),
-                    gap8,
-                    Text(adapted.summary, style: body),
-                  ],
-                ),
-              ),
-            ],
-            final VideoAdaptationError error => [
+            VideoAdaptationError(:final message) => [
               gap16,
               Semantics(
                 liveRegion: true,
                 child: Label(
-                  error.message,
+                  message,
                   color: const Color(0xfffff0ee),
                   foreground: const Color(0xffb42318),
                 ),
               ),
+              gap8,
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton(
+                    onPressed: controller.useLocalLesson,
+                    child: const Text(VideoZh.probeSubmit),
+                  ),
+                  OutlinedButton(
+                    onPressed: controller.retryProbe,
+                    child: const Text(VideoZh.retryModel),
+                  ),
+                  TextButton(
+                    onPressed: controller.cancelProbe,
+                    child: const Text(VideoZh.probeCancel),
+                  ),
+                ],
+              ),
             ],
           },
-          if (!byokConfigured) ...[
+        ],
+      ),
+    );
+  }
+}
+
+class _Probe extends ConsumerStatefulWidget {
+  const _Probe({super.key, required this.path, required this.focuses});
+  final VideoPath path;
+  final List<VideoFocus> focuses;
+  @override
+  ConsumerState<_Probe> createState() => _ProbeState();
+}
+
+class _ProbeState extends ConsumerState<_Probe> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = ref.read(videoStudioProvider.notifier);
+    final profile = ref.watch(
+      byokProvider.select((s) => s.config.activeProfile),
+    );
+    return Ink(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xfffff7de),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: sun),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(VideoZh.feedbackLabel(widget.path.feedback), style: caption),
+          gap8,
+          const Text(VideoZh.probeTitle, style: strong),
+          gap8,
+          RadioGroup<VideoFocus>(
+            groupValue: widget.path.focus,
+            onChanged: (value) {
+              if (value != null) controller.selectFocus(value);
+            },
+            child: Column(
+              children: [
+                for (final option in widget.focuses)
+                  RadioListTile<VideoFocus>(
+                    contentPadding: EdgeInsets.zero,
+                    value: option,
+                    title: Text(VideoZh.focusLabel(option), style: body),
+                  ),
+              ],
+            ),
+          ),
+          gap8,
+          FilledButton(
+            onPressed: controller.useLocalLesson,
+            child: const Text(VideoZh.probeSubmit),
+          ),
+          if (profile != null) ...[
             gap16,
-            const Text(VideoZh.connectByokHint, style: caption),
+            const Text(VideoZh.modelNotice, style: caption),
+            gap8,
+            TextField(
+              controller: _note,
+              autofillHints: null,
+              maxLines: 2,
+              maxLength: 240,
+              decoration: const InputDecoration(
+                labelText: VideoZh.probeInputLabel,
+              ),
+            ),
+            gap8,
+            OutlinedButton(
+              onPressed: () => controller.requestModelLesson(_note.text),
+              child: const Text(VideoZh.modelSubmit),
+            ),
           ],
+          TextButton(
+            onPressed: controller.cancelProbe,
+            child: const Text(VideoZh.probeCancel),
+          ),
         ],
       ),
     );
@@ -221,11 +279,13 @@ class ChapterTechniquesCard extends StatelessWidget {
 class ChapterExercisesCard extends StatelessWidget {
   const ChapterExercisesCard({
     super.key,
+    required this.exerciseKey,
     required this.exercises,
     required this.state,
     required this.onSelectChoice,
     required this.onSubmit,
     required this.onRetry,
+    required this.onExplain,
   });
 
   final List<ChapterExercise> exercises;
@@ -233,6 +293,8 @@ class ChapterExercisesCard extends StatelessWidget {
   final void Function(String exerciseId, int index) onSelectChoice;
   final ValueChanged<ChapterExercise> onSubmit;
   final ValueChanged<ChapterExercise> onRetry;
+  final ValueChanged<ChapterExercise> onExplain;
+  final Key Function(String) exerciseKey;
 
   @override
   Widget build(BuildContext context) {
@@ -247,12 +309,14 @@ class ChapterExercisesCard extends StatelessWidget {
           for (final (i, exercise) in exercises.indexed) ...[
             if (i > 0) const Divider(height: 28),
             _ExerciseItem(
+              key: exerciseKey(exercise.id),
               exercise: exercise,
               selectedIndex: state.selectedChoices[exercise.id],
               submitted: state.submittedExercises.contains(exercise.id),
               onSelect: (choice) => onSelectChoice(exercise.id, choice),
               onSubmit: () => onSubmit(exercise),
               onRetry: () => onRetry(exercise),
+              onExplain: () => onExplain(exercise),
             ),
           ],
           gap16,
@@ -271,12 +335,14 @@ class ChapterExercisesCard extends StatelessWidget {
 
 class _ExerciseItem extends StatelessWidget {
   const _ExerciseItem({
+    super.key,
     required this.exercise,
     required this.selectedIndex,
     required this.submitted,
     required this.onSelect,
     required this.onSubmit,
     required this.onRetry,
+    required this.onExplain,
   });
 
   final ChapterExercise exercise;
@@ -285,6 +351,7 @@ class _ExerciseItem extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onSubmit;
   final VoidCallback onRetry;
+  final VoidCallback onExplain;
 
   @override
   Widget build(BuildContext context) {
@@ -326,11 +393,30 @@ class _ExerciseItem extends StatelessWidget {
           gap8,
           const Text(VideoZh.explanationLabel, style: caption),
           StudyText(exercise.explanation, style: body),
-          if (!isCorrect)
-            OutlinedButton(
-              onPressed: onRetry,
-              child: const Text(VideoZh.retry),
+          if (!isCorrect) ...[
+            gap8,
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (transferPractice(exercise, selectedIndex)
+                    case final practice?)
+                  TransferButton(
+                    practice: practice,
+                    onRetry: onRetry,
+                    onExplain: onExplain,
+                  ),
+                OutlinedButton(
+                  onPressed: onRetry,
+                  child: const Text(VideoZh.retry),
+                ),
+                TextButton(
+                  onPressed: onExplain,
+                  child: const Text(VideoZh.review),
+                ),
+              ],
             ),
+          ],
         ],
       ],
     );

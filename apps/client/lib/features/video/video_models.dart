@@ -2,21 +2,34 @@ import '../planner/planner_models.dart';
 
 enum VideoDepth { foundation, standard, advanced, olympiad }
 
-enum VideoFeedbackKind { tooEasy, justRight, tooHard, moreExamples }
+enum VideoFeedbackKind { tooEasy, justRight, tooHard, moreExamples, tooFast }
+
+enum VideoFocus {
+  angle,
+  coordinates,
+  factorPair,
+  signs,
+  domain,
+  roots,
+  ratio,
+  midpoint,
+}
+
+typedef VideoPath = ({VideoFeedbackKind feedback, VideoFocus focus});
 
 final class VideoScene {
   const VideoScene({
     required this.title,
     required this.narration,
-    required this.formula,
-    required this.durationSeconds,
+    this.formula,
+    this.durationSeconds,
     required this.animationStep,
   });
 
   final String title;
   final String narration;
-  final String formula;
-  final int durationSeconds;
+  final String? formula;
+  final int? durationSeconds;
   final int animationStep;
 }
 
@@ -51,8 +64,8 @@ final class VideoLesson {
     required this.techniques,
     required this.pitfalls,
     required this.exercises,
-    required this.probeQuestion,
-    required this.probeChoices,
+    required this.focuses,
+    this.path,
     this.adaptationLog,
   });
 
@@ -67,33 +80,36 @@ final class VideoLesson {
   final List<String> techniques;
   final List<String> pitfalls;
   final List<ChapterExercise> exercises;
-  final String probeQuestion;
-  final List<String> probeChoices;
+  final List<VideoFocus> focuses;
+  final VideoPath? path;
   final String? adaptationLog;
 
-  VideoLesson copyWith({
-    String? sourceStyle,
-    int? version,
-    VideoDepth? depth,
-    List<VideoScene>? scenes,
-    List<String>? techniques,
+  bool get canResume => path != null || adaptationLog == null;
+
+  VideoLesson adapt({
+    required String sourceStyle,
+    required int version,
+    required VideoDepth depth,
+    required List<VideoScene> scenes,
+    required List<String> techniques,
+    required String adaptationLog,
+    VideoPath? path,
     List<String>? pitfalls,
-    String? adaptationLog,
   }) => VideoLesson(
     id: id,
     chapterLabel: chapterLabel,
     title: title,
-    sourceStyle: sourceStyle ?? this.sourceStyle,
-    version: version ?? this.version,
-    depth: depth ?? this.depth,
+    sourceStyle: sourceStyle,
+    version: version,
+    depth: depth,
     animationKind: animationKind,
-    scenes: scenes ?? this.scenes,
-    techniques: techniques ?? this.techniques,
-    pitfalls: pitfalls ?? this.pitfalls,
+    scenes: List.unmodifiable(scenes),
+    techniques: List.unmodifiable(techniques),
+    pitfalls: List.unmodifiable(pitfalls ?? this.pitfalls),
     exercises: exercises,
-    probeQuestion: probeQuestion,
-    probeChoices: probeChoices,
-    adaptationLog: adaptationLog ?? this.adaptationLog,
+    focuses: focuses,
+    path: path,
+    adaptationLog: adaptationLog,
   );
 }
 
@@ -106,20 +122,13 @@ final class VideoWatching extends VideoAdaptationState {
 }
 
 final class VideoProbing extends VideoAdaptationState {
-  const VideoProbing({
-    required this.feedback,
-    required this.probePrompt,
-    required this.quickAnswers,
-  });
-
-  final VideoFeedbackKind feedback;
-  final String probePrompt;
-  final List<String> quickAnswers;
+  const VideoProbing(this.path);
+  final VideoPath path;
 }
 
 final class VideoRegenerating extends VideoAdaptationState {
-  const VideoRegenerating({required this.feedback});
-  final VideoFeedbackKind feedback;
+  const VideoRegenerating(this.path);
+  final VideoPath path;
 }
 
 final class VideoAdapted extends VideoAdaptationState {
@@ -137,15 +146,7 @@ final class VideoAdapted extends VideoAdaptationState {
 }
 
 final class VideoAdaptationError extends VideoAdaptationState {
-  const VideoAdaptationError(this.message);
+  const VideoAdaptationError(this.path, this.message);
+  final VideoPath path;
   final String message;
 }
-
-VideoDepth parseVideoDepth(String raw, VideoDepth fallback) =>
-    switch (raw.trim().toLowerCase()) {
-      'foundation' => VideoDepth.foundation,
-      'standard' => VideoDepth.standard,
-      'advanced' => VideoDepth.advanced,
-      'olympiad' => VideoDepth.olympiad,
-      _ => fallback,
-    };

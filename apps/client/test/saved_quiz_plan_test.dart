@@ -16,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/quiz/quiz_history_store_test.dart' show record;
+import 'support/plan_score.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -86,6 +87,35 @@ void main() {
     );
   });
 
+  test('clearing a paper preserves node evidence over a weak total', () async {
+    final store = MemoryQuizHistoryStore();
+    await store.append(
+      _quiz(id: 'mixed', earned: 12, maximum: 20, mixed: true),
+    );
+    final container = open(store);
+    final actions = container.read(studyProvider.notifier);
+    await actions.settled;
+    final plan = day(container).plan;
+    actions.record(Paper(PaperSource.exam, examples()));
+    expect(day(container).repair, isTrue);
+    actions.reset();
+    expect(day(container).repair, isFalse);
+    expect(day(container).plan, plan);
+  });
+
+  test('a successful retest retires an earlier quiz repair', () async {
+    final store = MemoryQuizHistoryStore();
+    await store.append(_quiz(id: 'weak', earned: 10, maximum: 20, weak: true));
+    final container = open(store);
+    final actions = container.read(studyProvider.notifier);
+    await actions.settled;
+    expect(day(container).repair, isTrue);
+    actions.grade(planScore(20, 20));
+    expect(day(container).repair, isFalse);
+    expect(day(container).cost(StudyTask.repair), 0);
+    expect(day(container).spent, StudyTask.practice.minutes);
+  });
+
   test('no saved quiz leaves the plan without evidence', () async {
     final container = open(MemoryQuizHistoryStore());
     await container.read(studyProvider.notifier).settled;
@@ -112,7 +142,7 @@ void main() {
           ),
         );
         expect(day(container).repair, repair);
-        actions.grade(1, 5);
+        actions.grade(planScore(1, 5));
         actions.dropClearedQuiz();
         expect(day(container).repair, repair);
         expect(day(container).percent, isNull);
@@ -166,7 +196,7 @@ void main() {
     ]);
     final container = openHeld(store);
     final actions = container.read(studyProvider.notifier);
-    actions.grade(20, 20);
+    actions.grade(planScore(20, 20));
     store.release();
     await actions.settled;
     final active = day(container);
@@ -207,6 +237,21 @@ void main() {
     expect(active.spent, 0);
   });
 
+  test('resetting a new paper cannot revive a stale startup read', () async {
+    final store = _HoldingStore([
+      _quiz(id: 'weak', earned: 10, maximum: 20, weak: true),
+    ]);
+    final container = openHeld(store);
+    final actions = container.read(studyProvider.notifier);
+    actions.record(Paper(PaperSource.homework, examples()));
+    actions.reset();
+    store.release();
+    await actions.settled;
+    expect(day(container).paper, isNull);
+    expect(day(container).percent, isNull);
+    expect(day(container).savedQuiz, SavedQuiz.absent);
+  });
+
   test('clearing during the read discards the saved quiz', () async {
     final store = _HoldingStore([
       _quiz(id: 'weak', earned: 10, maximum: 20, weak: true),
@@ -233,6 +278,7 @@ void main() {
 
     expect(find.text(Zh.restart), findsNothing);
     expect(find.text(Zh.tasks[1]), findsOneWidget);
+    expect(find.textContaining('没有本项分数，按总得分率 75%'), findsOneWidget);
     expect(find.text(Zh.used(StudyTask.practice.minutes)), findsNothing);
   });
 
@@ -308,16 +354,7 @@ ScoreRecord _quiz({
       DemoQuizQuestionSource.vectorNode: NodeScore(10, 12),
     };
   }
-  return ScoreRecord(
-    id: id,
-    sequence: 0,
-    completedAt: DateTime.utc(2026, 12, 1),
-    earned: earned,
-    maximum: maximum,
-    itemCount: 5,
-    nodes: nodes,
-    steps: {'total': NodeScore(earned, maximum)},
-  );
+  return planScore(earned, maximum, id: id, nodes: nodes);
 }
 
 String _tomorrow() {

@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 GoRouter mountRouter(
   QuizHistoryStore store,
-  void Function(int, int) onComplete,
+  ValueChanged<ScoreRecord> onComplete,
 ) => GoRouter(
   initialLocation: '/quiz',
   routes: [
@@ -48,7 +48,11 @@ Future<void> activate(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> completeQuiz(WidgetTester tester, {bool fromIntro = true}) async {
+Future<void> completeQuiz(
+  WidgetTester tester, {
+  bool fromIntro = true,
+  Set<String> missed = const {},
+}) async {
   const source = DemoQuizQuestionSource();
   if (fromIntro) await activate(tester, QuizZh.start);
   for (var i = 0; i < 5; i++) {
@@ -67,17 +71,20 @@ Future<void> completeQuiz(WidgetTester tester, {bool fromIntro = true}) async {
     );
     var fieldIndex = 0;
     for (final criterion in question.criteria) {
+      final value = missed.contains(criterion.id)
+          ? criterion.expected + 1
+          : criterion.expected;
       if (criterion.choices.isNotEmpty) {
         final row = find.widgetWithText(
           RadioListTile<int>,
-          criterion.choices[criterion.expected.toInt()],
+          criterion.choices[value.toInt() % criterion.choices.length],
         );
         await tester.ensureVisible(row);
         await tester.tap(row);
       } else {
         final field = find.byType(TextFormField).at(fieldIndex++);
         await tester.ensureVisible(field);
-        await tester.enterText(field, '${criterion.expected}');
+        await tester.enterText(field, '$value');
       }
       await tester.pump();
     }
@@ -117,7 +124,7 @@ void main() {
     'retest score is a single live region and frozen radios cannot take focus',
     (tester) async {
       final semantics = tester.ensureSemantics();
-      final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+      final router = mountRouter(MemoryQuizHistoryStore(), (_) {});
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
@@ -155,17 +162,16 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final store = MemoryQuizHistoryStore();
-      final callbacks = <(int, int)>[];
-      final router = mountRouter(
-        store,
-        (earned, maximum) => callbacks.add((earned, maximum)),
-      );
+      final callbacks = <ScoreRecord>[];
+      final router = mountRouter(store, callbacks.add);
       addTearDown(router.dispose);
       await tester.pumpWidget(MaterialApp.router(routerConfig: router));
       await tester.pumpAndSettle();
       await completeQuiz(tester);
-      expect(callbacks, [(20, 20)]);
-      expect((await store.read()).length, 1);
+      expect(callbacks.single.earned, 20);
+      expect(callbacks.single.maximum, 20);
+      expect(callbacks.single.nodes, hasLength(2));
+      expect((await store.read()).single, same(callbacks.single));
       expect(find.text(QuizZh.saved), findsOneWidget);
       await activate(tester, QuizZh.reflect);
       for (var i = 0; i < 3; i++) {
@@ -200,7 +206,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final store = FlakyStore();
     var calls = 0;
-    final router = mountRouter(store, (_, _) => calls++);
+    final router = mountRouter(store, (_) => calls++);
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
@@ -216,7 +222,7 @@ void main() {
     tester,
   ) async {
     final store = FlakyClearStore();
-    final router = mountRouter(store, (_, _) {});
+    final router = mountRouter(store, (_) {});
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
@@ -237,7 +243,7 @@ void main() {
     tester,
   ) async {
     final store = MemoryQuizHistoryStore();
-    final router = mountRouter(store, (_, _) {});
+    final router = mountRouter(store, (_) {});
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();
@@ -268,7 +274,7 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+      final router = mountRouter(MemoryQuizHistoryStore(), (_) {});
       addTearDown(router.dispose);
       await tester.pumpWidget(
         MaterialApp.router(
@@ -304,7 +310,7 @@ void main() {
   testWidgets('radio choice supports keyboard without revealing a grade', (
     tester,
   ) async {
-    final router = mountRouter(MemoryQuizHistoryStore(), (_, _) {});
+    final router = mountRouter(MemoryQuizHistoryStore(), (_) {});
     addTearDown(router.dispose);
     await tester.pumpWidget(MaterialApp.router(routerConfig: router));
     await tester.pumpAndSettle();

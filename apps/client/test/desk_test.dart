@@ -19,6 +19,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'support/plan_score.dart';
+
 void main() {
   testWidgets('narrow safe area places plan support before the questions', (
     tester,
@@ -164,7 +166,7 @@ void main() {
   test('a perfect first retest does not introduce new remediation', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.read(studyProvider.notifier).grade(20, 20);
+    container.read(studyProvider.notifier).grade(planScore(20, 20));
     expect(container.read(studyProvider).repair, isFalse);
   });
   test('clearing a paper keeps unrelated progress', () {
@@ -174,7 +176,7 @@ void main() {
     actions.record(Paper(PaperSource.homework, examples()));
     actions.adjust(30);
     actions.confirm(Chapter.sets);
-    actions.grade(16, 20);
+    actions.grade(planScore(16, 20));
     actions.report('recheck this step');
     actions.reset();
     final day = container.read(studyProvider);
@@ -235,7 +237,7 @@ void main() {
     final day = container.read(studyProvider);
     expect(day.previous, before);
     expect(day.plan.first.task, StudyTask.repair);
-    actions.grade(8, 10);
+    actions.grade(planScore(8, 10));
     final adjusted = container.read(studyProvider);
     expect(adjusted.previous, day.plan);
     expect(total(adjusted.plan), lessThan(total(day.plan)));
@@ -264,10 +266,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(
-          find.widgetWithText(FilledButton, Zh.capture),
-          findsOneWidget,
-        );
+        expect(find.widgetWithText(FilledButton, Zh.capture), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
     });

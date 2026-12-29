@@ -23,7 +23,7 @@ class QuizScreen extends StatefulWidget {
     this.questionSource = const DemoQuizQuestionSource(),
     this.entry = QuizEntry.intro,
   });
-  final void Function(int earned, int maximum) onComplete;
+  final ValueChanged<ScoreRecord> onComplete;
   final void Function()? onHistoryCleared;
   final QuizHistoryStore historyStore;
   final QuizQuestionSource questionSource;
@@ -105,7 +105,7 @@ class _QuizScreenState extends State<QuizScreen> {
       );
       setState(() => _state = QuizFinished(run, record, SaveStatus.saving));
       if (_scroll.hasClients) _scroll.jumpTo(0);
-      widget.onComplete(record.earned, record.maximum);
+      widget.onComplete(record);
       await _save(run, record);
     }
   }

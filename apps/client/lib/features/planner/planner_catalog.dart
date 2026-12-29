@@ -137,7 +137,7 @@ List<MonthlyStage> defaultMonthlyStages(StudyTrackId track) => switch (track) {
       id: 'hs-w1',
       weekLabel: '第 1 周 · 概念与运算',
       title: '平面向量的线性运算与单位向量',
-      tasks: ['观看《平面向量》一数风格视频并做难度反馈', '完成向量线性表示 6 题'],
+      tasks: ['观看《平面向量》课并反馈讲解难度', '完成向量线性表示 6 题'],
       methods: ['首尾相接三角形法则可视化记忆', '单位向量定向不改长口诀'],
       xpReward: 40,
       completed: true,
