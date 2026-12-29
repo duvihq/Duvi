@@ -1,4 +1,5 @@
 import '../../core/domain/study_plan.dart';
+import 'l10n/live_diagnosis_zh.dart';
 import 'live_paper_models.dart';
 
 enum DiagnosisErrorCause {
@@ -50,7 +51,17 @@ final class AttemptDiagnosis {
   final List<DiagnosisCause> causes;
   final ExplanationDepth depth;
   final String depthReason;
+
+  Set<LivePaperLesson> get lessons {
+    final nodes = causes.expand((cause) => cause.nodeIds).toSet();
+    return {
+      if (nodes.contains(StudyTask.repair.nodeId)) LivePaperLesson.bisector,
+      if (nodes.contains(StudyTask.review.nodeId)) LivePaperLesson.vectors,
+    };
+  }
 }
+
+enum LivePaperLesson { bisector, vectors }
 
 sealed class CandidateDiagnosisResult {
   const CandidateDiagnosisResult();
@@ -83,6 +94,10 @@ final class CandidateDiagnosisDegraded extends CandidateDiagnosisResult {
 
 final class CandidateDiagnosisTeacherCorrect extends CandidateDiagnosisResult {
   const CandidateDiagnosisTeacherCorrect();
+}
+
+final class CandidateDiagnosisUnmatched extends CandidateDiagnosisResult {
+  const CandidateDiagnosisUnmatched();
 }
 
 final class CandidateDiagnosisSkippedBlank extends CandidateDiagnosisResult {
@@ -132,56 +147,35 @@ CandidateDiagnosisResult validateDiagnosisAgainstAttempt(
 }
 
 List<String> inferCandidateNodeIds(RemoteCandidate candidate) {
-  final text =
-      '${candidate.printedText} ${candidate.formulaLatex} ${candidate.studentHandwritingLatex}'
-          .toLowerCase();
-  final nodes = <String>[];
-  void add(String id) {
-    if (!nodes.contains(id)) nodes.add(id);
-  }
-
-  if (text.contains('平分') ||
-      text.contains('bisect') ||
-      text.contains('triangle') ||
-      text.contains('三角形') ||
-      text.contains('中点')) {
-    add('math.geometry.angle_bisector');
-  }
-  if (text.contains('向量') || text.contains('vector')) {
-    add('math.vectors.operations');
-  }
-  if (text.contains('不等式') || text.contains('inequal')) {
-    add('math.algebra.inequalities');
-  }
-  if (text.contains('函数') || text.contains('function')) {
-    add('math.functions.concept');
-  }
-  if (text.contains('指数') || text.contains('对数') || text.contains('log')) {
-    add('math.algebra.exponents');
-  }
-  if (text.contains('sin') ||
-      text.contains('cos') ||
-      text.contains('三角') ||
-      text.contains('弧度')) {
-    add('math.trigonometry.radians');
-  }
-  if (text.contains('复数') || text.contains('complex')) {
-    add('math.algebra.complex_numbers');
-  }
-  if (text.contains('立体') || text.contains('棱') || text.contains('solid')) {
-    add('math.geometry.solids');
-  }
-  if (text.contains('概率') || text.contains('probab')) {
-    add('math.probability.events');
-  }
-  if (text.contains('统计') || text.contains('样本')) {
-    add('math.statistics.sampling');
-  }
-  if (text.contains('集合') || text.contains('set')) {
-    add('math.sets.concept');
-  }
-  if (nodes.isEmpty) {
-    add('math.geometry.angle_bisector');
-  }
+  // Only the reviewed question is topic evidence. A student's mistaken step
+  // may itself name a different concept.
+  final text = candidate.displayQuestion.toLowerCase();
+  final compact = text.replaceAll(RegExp(r'\s+'), '');
+  bool matches(List<String> terms) => terms.any(compact.contains);
+  final angle =
+      matches(LiveDiagnosisZh.bisector) ||
+      RegExp(r'\b(angle\s+bisector|bisects\s+(the\s+)?angle)\b').hasMatch(text);
+  final vector =
+      matches(LiveDiagnosisZh.vector) || RegExp(r'\bvectors?\b').hasMatch(text);
+  final nodes = [
+    if (angle && !matches(LiveDiagnosisZh.exterior)) StudyTask.repair.nodeId!,
+    if (vector && !matches(LiveDiagnosisZh.unrelatedVector))
+      StudyTask.review.nodeId!,
+    if (matches(LiveDiagnosisZh.inequalities))
+      Chapter.logicAndInequalities.firstNode,
+    if (matches(LiveDiagnosisZh.functions)) Chapter.functions.firstNode,
+    if (matches(LiveDiagnosisZh.exponents) ||
+        RegExp(r'\b(log|ln)\b').hasMatch(text))
+      Chapter.exponents.firstNode,
+    if (matches(LiveDiagnosisZh.trigonometry) ||
+        RegExp(r'\b(sin|cos|tan)\b').hasMatch(text))
+      Chapter.trigonometry.firstNode,
+    if (matches(LiveDiagnosisZh.complex)) Chapter.complex.firstNode,
+    if (matches(LiveDiagnosisZh.solids)) Chapter.solids.firstNode,
+    if (matches(LiveDiagnosisZh.probability)) Chapter.probability.firstNode,
+    if (matches(LiveDiagnosisZh.statistics)) Chapter.statistics.firstNode,
+    if (matches(LiveDiagnosisZh.sets) || RegExp(r'\bsets?\b').hasMatch(text))
+      Chapter.sets.firstNode,
+  ];
   return List.unmodifiable(nodes.take(6));
 }

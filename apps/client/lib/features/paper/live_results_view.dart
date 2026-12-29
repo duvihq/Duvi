@@ -11,6 +11,8 @@ import '../../ui/motion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/plan.dart';
+import '../video/video_catalog.dart';
+import 'l10n/live_diagnosis_zh.dart';
 import 'live_diagnosis_models.dart';
 import 'live_paper_controller.dart';
 import 'live_paper_models.dart';
@@ -40,7 +42,8 @@ class LiveResultsView extends ConsumerWidget {
         .where(
           (c) =>
               results[c.candidateId] is CandidateDiagnosisReady ||
-              results[c.candidateId] is CandidateDiagnosisDegraded,
+              results[c.candidateId] is CandidateDiagnosisDegraded ||
+              results[c.candidateId] is CandidateDiagnosisUnmatched,
         )
         .firstOrNull
         ?.candidateId;
@@ -122,6 +125,9 @@ class LiveResultsView extends ConsumerWidget {
                             '第 ${candidate.questionNumber} 题',
                             style: strong,
                           ),
+                          if (results[candidate.candidateId]
+                              is CandidateDiagnosisUnmatched)
+                            const Label(LiveDiagnosisZh.unmatchedBadge),
                           Label(
                             PaperZh.markLabel(candidate.teacherMark),
                             color: switch (candidate.teacherMark) {
@@ -203,6 +209,10 @@ class _LiveDiagnosisCardBody extends StatelessWidget {
         ),
         CandidateDiagnosisTeacherCorrect() => const Text(
           LivePaperZh.teacherCorrectPreserved,
+          style: body,
+        ),
+        CandidateDiagnosisUnmatched() => const Text(
+          LiveDiagnosisZh.unmatched,
           style: body,
         ),
         CandidateDiagnosisSkippedBlank() => const Text(
@@ -309,6 +319,10 @@ class _ReadyDiagnosisDetails extends StatelessWidget {
           ),
           gap16,
         ],
+      if (diagnosis.causes.isNotEmpty) ...[
+        _LessonChoices(diagnosis.lessons),
+        gap16,
+      ],
       MotionStateBox(
         color: const Color(0xffe1fbf3),
         borderColor: edge,
@@ -326,4 +340,52 @@ class _ReadyDiagnosisDetails extends StatelessWidget {
       ),
     ],
   );
+}
+
+class _LessonChoices extends StatelessWidget {
+  const _LessonChoices(this.targets);
+
+  final Set<LivePaperLesson> targets;
+
+  @override
+  Widget build(BuildContext context) {
+    final lessons = initialVideoCatalog().where(
+      (lesson) => targets.any((target) => lesson.id == target.name),
+    );
+    if (lessons.isEmpty) {
+      return const Text(LiveDiagnosisZh.noLesson, style: caption);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          targets.contains(LivePaperLesson.bisector)
+              ? LiveDiagnosisZh.repair
+              : LiveDiagnosisZh.noRepair,
+          style: caption,
+        ),
+        for (final lesson in lessons) ...[
+          gap8,
+          Text(LiveDiagnosisZh.related(lesson.title), style: strong),
+          gap8,
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: () => context.push('/videos?lesson=${lesson.id}'),
+                child: const Text(LiveDiagnosisZh.watch),
+              ),
+              if (lesson.exercises.isNotEmpty)
+                TextButton(
+                  onPressed: () =>
+                      context.push('/videos?lesson=${lesson.id}&review=1'),
+                  child: const Text(LiveDiagnosisZh.practice),
+                ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
 }

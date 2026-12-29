@@ -283,14 +283,11 @@ LivePaperState transitionLivePaper(LivePaperState state, LivePaperEvent event) {
       final LiveCompleted completed,
       BeginRetryCandidateDiagnosis(:final candidateId),
     ) =>
-      completed.retryingCandidateIds.contains(candidateId)
+      !completed.canRetry(candidateId)
           ? state
           : LiveCompleted(
               paper: completed.paper,
-              results: Map.unmodifiable({
-                ...completed.results,
-                candidateId: const CandidateDiagnosisRunning(),
-              }),
+              results: completed.results,
               retryingCandidateIds: Set.unmodifiable({
                 ...completed.retryingCandidateIds,
                 candidateId,
@@ -300,13 +297,18 @@ LivePaperState transitionLivePaper(LivePaperState state, LivePaperEvent event) {
       final LiveCompleted completed,
       FinishRetryCandidateDiagnosis(:final candidateId, :final result),
     ) =>
-      LiveCompleted(
-        paper: completed.paper,
-        results: Map.unmodifiable({...completed.results, candidateId: result}),
-        retryingCandidateIds: Set.unmodifiable(
-          {...completed.retryingCandidateIds}..remove(candidateId),
-        ),
-      ),
+      !completed.retryingCandidateIds.contains(candidateId)
+          ? state
+          : LiveCompleted(
+              paper: completed.paper,
+              results: Map.unmodifiable({
+                ...completed.results,
+                candidateId: result,
+              }),
+              retryingCandidateIds: Set.unmodifiable(
+                {...completed.retryingCandidateIds}..remove(candidateId),
+              ),
+            ),
     (
       final LiveUploading uploading,
       LiveOperationFailed(
