@@ -91,6 +91,22 @@ formulas) that are read-heavy and latency-sensitive across devices:
   Stale`) so offline/weak-network playback and prefetching remain isolated
   from UI widgets.
 
+### 2.4 Local daily study progress
+
+The two math tracks share one daily budget. The Flutter client uses
+`LearningProgress` to save `duvi.progress.v1.study` on this device. Its
+allowlist contains the local calendar date, budget in minutes, confirmed
+chapter, estimated minutes spent, and task names completed today, skipped
+today or covered on previous days of the current round.
+
+A paper can temporarily reopen tasks. Saving removes that overlay and keeps
+the reusable work. Paper content and IDs, answers, reports, learner identity
+and scores are excluded. Only `QuizHistoryStore` supplies quiz evidence.
+The calendar rolls over at local midnight, on app resume and before actions.
+The forecast covers the current round. A new round starts on the day after
+all applicable tasks have been completed. Unavailable device storage keeps
+progress for the current session only.
+
 ---
 
 ## 3. Monorepo Layout & Dependency Rules

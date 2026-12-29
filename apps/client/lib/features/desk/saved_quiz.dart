@@ -34,6 +34,6 @@ QuizEvidence? quizEvidence(ScoreRecord record) {
 StudyDay restoreSavedQuiz(StudyDay day, ScoreRecord record) {
   final evidence = quizEvidence(record);
   return evidence == null
-      ? day.change(quiz: SavedQuiz.absent)
+      ? day.withoutSavedQuiz()
       : day.change(evidence: evidence, quiz: SavedQuiz.restored);
 }
