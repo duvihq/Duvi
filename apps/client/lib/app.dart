@@ -18,6 +18,7 @@ import 'features/quiz/quiz_screen.dart';
 import 'features/reference/reference.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/video/video_screen.dart';
+import 'ui/progress_notice.dart';
 import 'ui/studio.dart';
 
 final _router = GoRouter(
@@ -103,6 +104,7 @@ class DuviApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         supportedLocales: const [Locale('zh', 'CN')],
+        builder: (_, child) => ProgressNotice(child: child!),
         routerConfig: _router,
       ),
     );
