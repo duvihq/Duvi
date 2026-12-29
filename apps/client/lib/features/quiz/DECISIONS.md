@@ -1,7 +1,9 @@
 # Quiz integration decisions
 
-- `QuizScreen(onComplete: ...)` reports integer earned/maximum once after
-  the learner accepts the fifth question's grading. It does not navigate.
+- `QuizScreen(onComplete: ...)` reports an anonymous `ScoreRecord` once after
+  the learner accepts the fifth question's grading. The plan uses the same
+  node evidence on completion and recall. The overall score is a fallback
+  for legacy records without a repair node. Saving retries never charge time.
 - Clearing history calls optional `onHistoryCleared` after the delete
   succeeds, so restored plan evidence does not outlive the scores.
 - Mount `QuizScreen` on `/quiz`, `QuizHistoryScreen` on `/history`, and

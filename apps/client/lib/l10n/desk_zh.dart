@@ -37,7 +37,9 @@ abstract final class Zh {
       skip = '今天跳过',
       restore = '撤销跳过',
       free = '暂无任务',
-      forecast = '假设每天按计划完成，只列出已知任务。新的诊断会更新安排。',
+      forecast = '按每天完成计划预估，只列本次任务。全部完成后，次日重新安排。新的诊断会更新计划。',
+      dayScope = '两个学习方向共用每日预算。用时和跳过记录按本机日期重置。',
+      roundDone = '本次任务已排完',
       budgetLimit = '今天剩余时间不够',
       afterRepair = '先完成专项修复，再复测',
       priority = '先修复错题，再做五题复测，最后预习。',
@@ -75,8 +77,26 @@ abstract final class Zh {
   }
 
   static String name(Allocation a) => task(a.task, a.school ?? Chapter.vectors);
-  static String reason(Allocation a) =>
-      a.school == null ? reasons[a.task.index] : '课堂同步 · ${chapter(a.lesson!)}';
+  static String reason(Allocation a, StudyDay day) {
+    if (a.school != null) return '课堂同步 · ${chapter(a.lesson!)}';
+    final reason = reasons[a.task.index];
+    final percent = switch (a.task) {
+      StudyTask.review => day.evidence?.reviewPercent,
+      StudyTask.repair => day.applicableRepairPercent,
+      _ => null,
+    };
+    if (percent != null) {
+      final pace = percent < masteryThreshold ? '完整复习' : '缩短复习';
+      return '上次复测本项得分率 $percent%，$pace。$reason';
+    }
+    if (a.task == StudyTask.repair &&
+        !day.paperNeedsRepair &&
+        day.evidence != null) {
+      return '上次复测没有本项分数，按总得分率 ${day.percent}% 安排检查。$reason';
+    }
+    return reason;
+  }
+
   static String used(int n) => '已完成约 ${duration(n)}';
   static String skipTask(String task) => '今天跳过：$task';
   static String deferred(String name, int days, String reason) =>
