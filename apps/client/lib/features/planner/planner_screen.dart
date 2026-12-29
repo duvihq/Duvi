@@ -6,6 +6,7 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_navigation.dart';
+import '../concepts/l10n/concept_zh.dart';
 import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../video/video_controller.dart';
@@ -310,6 +311,14 @@ class _QuickStudyLinks extends StatelessWidget {
             Zh.chapter(day.school),
             day.school.next == null ? Zh.finalChapter : Zh.sync,
             () => context.push('/school'),
+          ),
+          const Divider(height: 1),
+          Tile(
+            'book-open',
+            ConceptZh.title,
+            ConceptZh.subtitle,
+            () => context.push('/concepts'),
+            tint: mint,
           ),
         ],
       ),

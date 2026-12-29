@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/studio.dart';
+import 'annual_study_links.dart';
 import 'checkpoint_dialog.dart';
 import 'l10n/planner_zh.dart';
 import 'planner_controller.dart';
@@ -192,15 +192,7 @@ class AnnualRoadmapSection extends ConsumerWidget {
                     ],
                   ),
                   gap8,
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton.icon(
-                      onPressed: () =>
-                          context.go('/videos?lesson=${m.videoId}'),
-                      icon: const Icon(Icons.play_circle_outline_rounded),
-                      label: const Text(PlannerZh.openVideoStudio),
-                    ),
-                  ),
+                  AnnualStudyLinks(m),
                 ],
               ),
             ),

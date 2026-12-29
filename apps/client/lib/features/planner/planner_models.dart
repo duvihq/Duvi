@@ -16,6 +16,22 @@ enum ConceptAnimationKind { vectors, polynomials, angleBisector }
 
 enum GateStatus { completed, active, locked }
 
+sealed class AnnualResource {
+  const AnnualResource();
+}
+
+final class AnnualVideo extends AnnualResource {
+  const AnnualVideo(this.lessonId);
+
+  final String lessonId;
+}
+
+final class AnnualReadings extends AnnualResource {
+  const AnnualReadings(this.nodes);
+
+  final List<String> nodes;
+}
+
 final class AnnualMilestone {
   const AnnualMilestone({
     required this.id,
@@ -25,7 +41,7 @@ final class AnnualMilestone {
     required this.endMonth,
     required this.mastery,
     required this.tier,
-    required this.videoId,
+    required this.resource,
     required this.methods,
   });
 
@@ -36,7 +52,7 @@ final class AnnualMilestone {
   final int endMonth;
   final int mastery;
   final CurriculumTier tier;
-  final String videoId;
+  final AnnualResource resource;
   final List<String> methods;
 
   AnnualMilestone copyWith({int? startMonth, int? endMonth, int? mastery}) =>
@@ -48,7 +64,7 @@ final class AnnualMilestone {
         endMonth: endMonth ?? this.endMonth,
         mastery: mastery ?? this.mastery,
         tier: tier,
-        videoId: videoId,
+        resource: resource,
         methods: methods,
       );
 }
