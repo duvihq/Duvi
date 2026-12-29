@@ -9,6 +9,7 @@ import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
+import 'focus_card.dart';
 import 'geometry.dart';
 import 'solids.dart';
 
@@ -106,6 +107,12 @@ class _LessonState extends ConsumerState<Lesson> {
           )
         else
           ChapterCard(chapter),
+        if (day.percent != null && (repair || task == StudyTask.review))
+          LessonStepCard(
+            key: ObjectKey(day),
+            task: task,
+            history: ref.watch(quizHistoryProvider),
+          ),
       ],
     );
     final actions = Wrap(
