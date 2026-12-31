@@ -60,7 +60,19 @@ def test_content_requires_trusted_identity_and_serves_chinese_catalog(
         shell = client.get("/curriculum/")
         assert 'lang="zh-CN"' in shell.text
         assert "form-action 'none'" in shell.headers["content-security-policy"]
+        assert "img-src 'self'" in shell.headers["content-security-policy"]
         assert 'id="actor"' not in shell.text
+        for asset in ("app.png", "word.png", "scan-text.png", "duvi.css"):
+            url = f"/curriculum/assets/{asset}"
+            assert url in shell.text
+            static = client.get(url)
+            assert static.status_code == 200
+            if asset.endswith(".png"):
+                assert static.content.startswith(b"\x89PNG\r\n\x1a\n")
+            else:
+                assert "--duvi-title:" in static.text
+        assert client.get("/curriculum/assets/Kubai-LICENSE.txt").status_code == 200
+        assert client.get("/curriculum/assets/unknown.png").status_code == 404
         catalog = client.get("/curriculum/zh-CN.json").json()
         assert catalog["signInTitle"] == "登录课程工作台"
         assert catalog["importTitle"] == "导入内容包"

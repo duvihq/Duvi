@@ -33,6 +33,7 @@ from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.content_docx import MissingDocxSections, WordPaperAdapter
 from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
 from duvi_api.infrastructure.content_store import ContentStore
+from duvi_api.interfaces.http.console_assets import CONSOLE_ASSETS
 from duvi_api.interfaces.http.content_docx import DOCX_MEDIA_TYPE, preview_docx
 from duvi_api.interfaces.http.content_identity import ContentIdentity
 from duvi_api.interfaces.http.content_math import MathPart, render_math
@@ -348,13 +349,20 @@ def install_content(app: FastAPI, database: Path, credentials_file: Path | None)
     def catalog() -> FileResponse:
         return FileResponse(CONSOLE / "zh-CN.json")
 
+    @app.get("/curriculum/assets/{name}", include_in_schema=False)
+    def console_asset(name: str) -> FileResponse:
+        asset = CONSOLE_ASSETS.get(name)
+        if asset is None or not asset.is_file():
+            raise Missing("Console asset not found.")
+        return FileResponse(asset)
+
 
 def _console_index() -> FileResponse:
     return FileResponse(
         CONSOLE / "index.html",
         headers={
             "Content-Security-Policy": (
-                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
                 "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
             ),
             "Referrer-Policy": "no-referrer",
