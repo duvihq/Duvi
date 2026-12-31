@@ -74,11 +74,7 @@ class InMemoryLearningStore:
             else:
                 current = self._mastery.get(learner, MasterySnapshot(learner, {}))
                 graded, score = evaluate(current.score_for(node_id))
-                snapshot = MasterySnapshot(
-                    learner,
-                    {**current.node_scores, node_id: score},
-                    (*current.recent_question_ids[-9:], submission.question_id),
-                )
+                snapshot = current.after_attempt(node_id, score, submission.question_id)
                 self._mastery[learner] = snapshot
                 self._attempts[key] = submission, graded, snapshot
             return graded, replace(snapshot, node_scores=snapshot.node_scores.copy())

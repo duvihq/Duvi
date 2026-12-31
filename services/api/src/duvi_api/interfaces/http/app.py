@@ -27,7 +27,7 @@ from duvi_api.domain.paper_capture import (
     PrivateObjectWriter,
 )
 from duvi_api.domain.paper_recognition_schema import PaperRecognizer
-from duvi_api.domain.ports import AssetUrlSigner, KnowledgeGraphReader
+from duvi_api.domain.ports import AssetUrlSigner, AttemptStore, KnowledgeGraphReader, MasteryReader
 from duvi_api.domain.student_identity import IdentityPolicy
 from duvi_api.infrastructure.asset_repository import configured_minio_assets
 from duvi_api.infrastructure.config import Settings
@@ -55,6 +55,10 @@ from duvi_api.interfaces.http.schemas import (
     SubmitAttemptRequest,
     SubmitAttemptResponse,
 )
+
+
+class DemoProgress(AttemptStore, MasteryReader, Protocol):
+    pass
 
 
 class DurablePaperStore(PaperCaptureStore, PaperLifecycleStore, ObjectPurgeQueue, Protocol):
@@ -136,6 +140,7 @@ def _build_private_paper_storage(
 def create_app(
     settings: Settings | None = None,
     *,
+    demo_progress: DemoProgress | None = None,
     identity_store: IdentityStore | None = None,
     identity_verifier: IdentityTokenVerifier | None = None,
     model_gateway: ModelGateway | None = None,
@@ -158,6 +163,10 @@ def create_app(
         identity_verifier = KeycloakTokenVerifier(
             resolved_settings.duvi_keycloak_issuer, resolved_settings.duvi_keycloak_audience
         )
+    if demo_progress is not None and (
+        identity_verifier is not None or resolved_settings.app_env not in {"development", "test"}
+    ):
+        raise ValueError("Demo progress requires an isolated development or test app.")
     if identity_store is None:
         if identity_verifier is not None and database_dsn is None:
             raise ValueError("DATABASE_URL is required when student identity is enabled")
@@ -218,11 +227,12 @@ def create_app(
                 stop.set()
 
     learning_store, lesson_store = build_seed_stores()
+    progress = learning_store if demo_progress is None else demo_progress
     service = AssessmentService(
         questions=learning_store,
         graph=learning_store,
-        mastery_reader=learning_store,
-        attempts=learning_store,
+        mastery_reader=progress,
+        attempts=progress,
         selector=EloLikeAdaptiveSelector(),
         grader=MultipleChoiceGrader(),
         lessons=lesson_store,
@@ -270,7 +280,7 @@ def create_app(
         build_diagnosis_router(
             DiagnosisService(
                 gateway=gateway,
-                mastery=learning_store,
+                mastery=progress,
                 papers=paper_service,
                 knowledge_graph=knowledge_graph,
             ),
