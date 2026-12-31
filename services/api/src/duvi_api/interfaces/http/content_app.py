@@ -33,6 +33,7 @@ from duvi_api.infrastructure.config import Settings
 from duvi_api.infrastructure.content_docx import MissingDocxSections, WordPaperAdapter
 from duvi_api.infrastructure.content_fallbacks import KeywordTagging, PastedTextRecognition
 from duvi_api.infrastructure.content_store import ContentStore
+from duvi_api.interfaces.http.console_assets import CONSOLE_ASSETS
 from duvi_api.interfaces.http.content_docx import DOCX_MEDIA_TYPE, preview_docx
 from duvi_api.interfaces.http.content_identity import ContentIdentity
 from duvi_api.interfaces.http.content_math import MathPart, render_math
@@ -58,19 +59,6 @@ from duvi_api.interfaces.http.content_sample import SAMPLE
 
 STAFF = {Role.OPERATOR, Role.CURRICULUM, Role.SUPPORT}
 CONSOLE = Path(__file__).with_name("content_console")
-REPO_ROOT = CONSOLE.parents[6]
-CLIENT_ASSETS = REPO_ROOT / "apps/client/assets"
-CONSOLE_ASSETS = {
-    "duvi.css": REPO_ROOT / "design/tokens/duvi.css",
-    "app.png": CLIENT_ASSETS / "brand/app.png",
-    "word.png": CLIENT_ASSETS / "brand/word.png",
-    "scan-text.png": CLIENT_ASSETS / "icons/scan-text.png",
-    "clipboard-check.png": CLIENT_ASSETS / "icons/clipboard-check.png",
-    "notebook-pen.png": CLIENT_ASSETS / "icons/notebook-pen.png",
-    "book-open.png": CLIENT_ASSETS / "icons/book-open.png",
-    "chart-line.png": CLIENT_ASSETS / "icons/chart-line.png",
-    "Kubai-LICENSE.txt": CLIENT_ASSETS / "icons/Kubai-LICENSE.txt",
-}
 
 
 class ReviewAction(StrictBody):

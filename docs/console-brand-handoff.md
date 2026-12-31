@@ -5,8 +5,9 @@ visual system. It does not change authentication, roles, or content workflows.
 The header serves the same primary mark, wordmark, and Kubai Line images as
 the Flutter client. It uses the shared Duvi CSS tokens directly; only named
 same-origin assets are public. No duplicate images or runtime Node build
-are required. Run the console from a full repository checkout so both the
-design and client assets are available.
+are required. Build the API from a full checkout with `uv build` in `services/api`.
+The source distribution and wheel include the nine public files, including
+the icon license. An installed console needs no checkout or external CDN.
 
 ## Run and verify
 
