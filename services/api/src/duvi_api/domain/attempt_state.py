@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from duvi_api.domain.models import AttemptId, GradingOutcome, LearnerId, QuestionId
 
 
+class AttemptConflictError(ValueError):
+    """An attempt ID already identifies another answer for this learner."""
+
+
 class InvalidAttemptTransitionError(ValueError):
     """Raised when an attempt receives an event disallowed in its current state."""
 

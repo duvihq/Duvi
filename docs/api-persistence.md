@@ -22,6 +22,42 @@ console routes keep their current backends; new learning blocks should
 compose the PostgreSQL adapters explicitly. Catalog writes stage records on a
 draft edition; publishing remains a separate reviewed action.
 
+## Local assessment restart checks
+
+The seeded multiple-choice demo uses process memory by default. For local
+restart tests, explicitly supply a dedicated temporary SQLite file to each
+app instance. Use only synthetic answers. The demo accepts caller-provided
+learner IDs and has no account lifecycle, retention job or migration support.
+
+```python
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from duvi_api.infrastructure.demo_progress import SQLiteDemoProgress
+from duvi_api.interfaces.http.app import create_app
+
+with TemporaryDirectory() as folder:
+    path = Path(folder) / "demo.sqlite"
+    first = create_app(demo_progress=SQLiteDemoProgress(path))
+    restarted = create_app(demo_progress=SQLiteDemoProgress(path))
+    # Run both TestClient sessions within this temporary directory's lifetime.
+```
+
+The app rejects this option outside development and test or when a student
+identity verifier is configured. It never selects a file from environment
+settings. The adapter takes a SQLite write transaction before checking the
+learner and attempt ID. One row holds the submitted choice, original grading
+outcome and resulting mastery snapshot. A retry returns the old snapshot
+without changing the latest one. Changing a valid question or choice under
+the same key returns 409. A retest requires a fresh ID. Lesson ranking and
+media URL generation still run against the seeded catalog on each request.
+
+Run `uv run --frozen pytest tests/integration/test_assessment_retry.py`
+from `services/api` for restart, concurrency, conflict and rollback checks.
+Use a fresh file if the fixture catalog or result format changes. PostgreSQL
+score records, the Flutter quiz history and production configuration are
+unchanged.
+
 ## Local setup
 
 From the repository root:

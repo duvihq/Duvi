@@ -1,10 +1,10 @@
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Protocol
 
-from duvi_api.domain.attempt_state import AttemptState
+from duvi_api.domain.attempt_state import AttemptGraded, AttemptSubmitted
 from duvi_api.domain.models import (
     AssetKey,
-    AttemptId,
     CourseLesson,
     GradingOutcome,
     KnowledgeNode,
@@ -32,20 +32,15 @@ class MasteryReader(Protocol):
     def get_snapshot(self, learner_id: LearnerId) -> MasterySnapshot: ...
 
 
-class MasteryWriter(Protocol):
-    def record_outcome(
-        self,
-        learner_id: LearnerId,
-        node_id: KnowledgeNodeId,
-        question_id: QuestionId,
-        new_score: float,
-    ) -> MasterySnapshot: ...
-
-
 class AttemptStore(Protocol):
-    def save(self, state: AttemptState) -> None: ...
-
-    def get(self, attempt_id: AttemptId) -> AttemptState | None: ...
+    def record_once(
+        self,
+        submission: AttemptSubmitted,
+        node_id: KnowledgeNodeId,
+        evaluate: Callable[[float], tuple[AttemptGraded, float]],
+    ) -> tuple[AttemptGraded, MasterySnapshot]:
+        """Atomically apply a pure evaluator or replay this learner's original result."""
+        ...
 
 
 class AdaptiveSelector(Protocol):

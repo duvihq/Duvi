@@ -15,6 +15,7 @@ from duvi_api.application.paper_lifecycle import PaperLifecycleService
 from duvi_api.application.paper_recognition import GatewayPaperRecognizer
 from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
+from duvi_api.domain.attempt_state import AttemptConflictError
 from duvi_api.domain.model_adapter import ModelCallBounds
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
 from duvi_api.domain.paper_capture import (
@@ -26,7 +27,7 @@ from duvi_api.domain.paper_capture import (
     PrivateObjectWriter,
 )
 from duvi_api.domain.paper_recognition_schema import PaperRecognizer
-from duvi_api.domain.ports import AssetUrlSigner, KnowledgeGraphReader
+from duvi_api.domain.ports import AssetUrlSigner, AttemptStore, KnowledgeGraphReader, MasteryReader
 from duvi_api.domain.student_identity import IdentityPolicy
 from duvi_api.infrastructure.asset_repository import configured_minio_assets
 from duvi_api.infrastructure.config import Settings
@@ -54,6 +55,10 @@ from duvi_api.interfaces.http.schemas import (
     SubmitAttemptRequest,
     SubmitAttemptResponse,
 )
+
+
+class DemoProgress(AttemptStore, MasteryReader, Protocol):
+    pass
 
 
 class DurablePaperStore(PaperCaptureStore, PaperLifecycleStore, ObjectPurgeQueue, Protocol):
@@ -84,7 +89,13 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
             question=QuestionDto.from_domain(question) if question is not None else None
         )
 
-    @router.post("/attempts", response_model=SubmitAttemptResponse)
+    @router.post(
+        "/attempts",
+        response_model=SubmitAttemptResponse,
+        responses={
+            409: {"description": "Attempt ID already used for another answer by this learner"}
+        },
+    )
     def submit_attempt(payload: SubmitAttemptRequest) -> SubmitAttemptResponse:
         try:
             result = service.submit_attempt(
@@ -95,6 +106,8 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
             )
         except QuestionNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except AttemptConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -127,6 +140,7 @@ def _build_private_paper_storage(
 def create_app(
     settings: Settings | None = None,
     *,
+    demo_progress: DemoProgress | None = None,
     identity_store: IdentityStore | None = None,
     identity_verifier: IdentityTokenVerifier | None = None,
     model_gateway: ModelGateway | None = None,
@@ -149,6 +163,10 @@ def create_app(
         identity_verifier = KeycloakTokenVerifier(
             resolved_settings.duvi_keycloak_issuer, resolved_settings.duvi_keycloak_audience
         )
+    if demo_progress is not None and (
+        identity_verifier is not None or resolved_settings.app_env not in {"development", "test"}
+    ):
+        raise ValueError("Demo progress requires an isolated development or test app.")
     if identity_store is None:
         if identity_verifier is not None and database_dsn is None:
             raise ValueError("DATABASE_URL is required when student identity is enabled")
@@ -209,12 +227,12 @@ def create_app(
                 stop.set()
 
     learning_store, lesson_store = build_seed_stores()
+    progress = learning_store if demo_progress is None else demo_progress
     service = AssessmentService(
         questions=learning_store,
         graph=learning_store,
-        mastery_reader=learning_store,
-        mastery_writer=learning_store,
-        attempts=learning_store,
+        mastery_reader=progress,
+        attempts=progress,
         selector=EloLikeAdaptiveSelector(),
         grader=MultipleChoiceGrader(),
         lessons=lesson_store,
@@ -262,7 +280,7 @@ def create_app(
         build_diagnosis_router(
             DiagnosisService(
                 gateway=gateway,
-                mastery=learning_store,
+                mastery=progress,
                 papers=paper_service,
                 knowledge_graph=knowledge_graph,
             ),

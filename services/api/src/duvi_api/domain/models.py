@@ -37,6 +37,15 @@ class MasterySnapshot:
     def score_for(self, node_id: KnowledgeNodeId, default: float = 0.5) -> float:
         return self.node_scores.get(node_id, default)
 
+    def after_attempt(
+        self, node_id: KnowledgeNodeId, score: float, question_id: QuestionId
+    ) -> "MasterySnapshot":
+        return MasterySnapshot(
+            self.learner_id,
+            {**self.node_scores, node_id: score},
+            (*self.recent_question_ids[-9:], question_id),
+        )
+
 
 @dataclass(frozen=True, slots=True)
 class GradingOutcome:
