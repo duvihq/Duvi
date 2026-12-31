@@ -3406,6 +3406,9 @@
             },
             "description": "Successful Response"
           },
+          "409": {
+            "description": "Attempt ID already used for another answer by this learner"
+          },
           "422": {
             "content": {
               "application/json": {

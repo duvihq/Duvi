@@ -15,6 +15,7 @@ from duvi_api.application.paper_lifecycle import PaperLifecycleService
 from duvi_api.application.paper_recognition import GatewayPaperRecognizer
 from duvi_api.application.student_identity import StudentIdentityService
 from duvi_api.domain.adaptive import EloLikeAdaptiveSelector, MultipleChoiceGrader
+from duvi_api.domain.attempt_state import AttemptConflictError
 from duvi_api.domain.model_adapter import ModelCallBounds
 from duvi_api.domain.models import AttemptId, KnowledgeNodeId, LearnerId, QuestionId
 from duvi_api.domain.paper_capture import (
@@ -84,7 +85,13 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
             question=QuestionDto.from_domain(question) if question is not None else None
         )
 
-    @router.post("/attempts", response_model=SubmitAttemptResponse)
+    @router.post(
+        "/attempts",
+        response_model=SubmitAttemptResponse,
+        responses={
+            409: {"description": "Attempt ID already used for another answer by this learner"}
+        },
+    )
     def submit_attempt(payload: SubmitAttemptRequest) -> SubmitAttemptResponse:
         try:
             result = service.submit_attempt(
@@ -95,6 +102,8 @@ def build_assessment_router(service: AssessmentService) -> APIRouter:
             )
         except QuestionNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except AttemptConflictError as exc:
+            raise HTTPException(status_code=409, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -213,7 +222,6 @@ def create_app(
         questions=learning_store,
         graph=learning_store,
         mastery_reader=learning_store,
-        mastery_writer=learning_store,
         attempts=learning_store,
         selector=EloLikeAdaptiveSelector(),
         grader=MultipleChoiceGrader(),

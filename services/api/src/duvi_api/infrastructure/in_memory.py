@@ -1,4 +1,8 @@
-from duvi_api.domain.attempt_state import AttemptState
+from collections.abc import Callable
+from dataclasses import replace
+from threading import Lock
+
+from duvi_api.domain.attempt_state import AttemptConflictError, AttemptGraded, AttemptSubmitted
 from duvi_api.domain.models import (
     AssetKey,
     AttemptId,
@@ -27,9 +31,11 @@ class InMemoryLearningStore:
         self._nodes = {node.id: node for node in nodes}
         self._questions = {q.id: q for q in questions}
         self._lessons = list(lessons)
-        self._mastery: dict[LearnerId, dict[KnowledgeNodeId, float]] = {}
-        self._recent: dict[LearnerId, list[QuestionId]] = {}
-        self._attempts: dict[AttemptId, AttemptState] = {}
+        self._lock = Lock()
+        self._mastery: dict[LearnerId, MasterySnapshot] = {}
+        self._attempts: dict[
+            tuple[LearnerId, AttemptId], tuple[AttemptSubmitted, AttemptGraded, MasterySnapshot]
+        ] = {}
 
     def get_node(self, node_id: KnowledgeNodeId) -> KnowledgeNode | None:
         return self._nodes.get(node_id)
@@ -47,31 +53,35 @@ class InMemoryLearningStore:
         return [q for q in self._questions.values() if q.knowledge_node_id in allowed]
 
     def get_snapshot(self, learner_id: LearnerId) -> MasterySnapshot:
-        return MasterySnapshot(
-            learner_id=learner_id,
-            node_scores=dict(self._mastery.get(learner_id, {})),
-            recent_question_ids=tuple(self._recent.get(learner_id, ())),
-        )
+        with self._lock:
+            snapshot = self._mastery.get(learner_id, MasterySnapshot(learner_id, {}))
+            return replace(snapshot, node_scores=snapshot.node_scores.copy())
 
-    def record_outcome(
+    def record_once(
         self,
-        learner_id: LearnerId,
+        submission: AttemptSubmitted,
         node_id: KnowledgeNodeId,
-        question_id: QuestionId,
-        new_score: float,
-    ) -> MasterySnapshot:
-        scores = self._mastery.setdefault(learner_id, {})
-        scores[node_id] = new_score
-        recent = self._recent.setdefault(learner_id, [])
-        recent.append(question_id)
-        del recent[:-10]
-        return self.get_snapshot(learner_id)
-
-    def save(self, state: AttemptState) -> None:
-        self._attempts[state.attempt_id] = state
-
-    def get(self, attempt_id: AttemptId) -> AttemptState | None:
-        return self._attempts.get(attempt_id)
+        evaluate: Callable[[float], tuple[AttemptGraded, float]],
+    ) -> tuple[AttemptGraded, MasterySnapshot]:
+        learner = submission.learner_id
+        key = (learner, submission.attempt_id)
+        with self._lock:
+            previous = self._attempts.get(key)
+            if previous is not None:
+                original, graded, snapshot = previous
+                if original != submission:
+                    raise AttemptConflictError("Attempt ID already used for another answer.")
+            else:
+                current = self._mastery.get(learner, MasterySnapshot(learner, {}))
+                graded, score = evaluate(current.score_for(node_id))
+                snapshot = MasterySnapshot(
+                    learner,
+                    {**current.node_scores, node_id: score},
+                    (*current.recent_question_ids[-9:], submission.question_id),
+                )
+                self._mastery[learner] = snapshot
+                self._attempts[key] = submission, graded, snapshot
+            return graded, replace(snapshot, node_scores=snapshot.node_scores.copy())
 
 
 class InMemoryCourseLessonStore:

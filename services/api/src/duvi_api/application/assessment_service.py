@@ -25,7 +25,6 @@ from duvi_api.domain.ports import (
     CourseLessonReader,
     KnowledgeGraphReader,
     MasteryReader,
-    MasteryWriter,
     ObjectiveGrader,
     QuestionReader,
 )
@@ -49,7 +48,6 @@ class AssessmentService:
         questions: QuestionReader,
         graph: KnowledgeGraphReader,
         mastery_reader: MasteryReader,
-        mastery_writer: MasteryWriter,
         attempts: AttemptStore,
         selector: AdaptiveSelector,
         grader: ObjectiveGrader,
@@ -60,7 +58,6 @@ class AssessmentService:
         self._questions = questions
         self._graph = graph
         self._mastery_reader = mastery_reader
-        self._mastery_writer = mastery_writer
         self._attempts = attempts
         self._selector = selector
         self._grader = grader
@@ -95,24 +92,16 @@ class AssessmentService:
             question_id=question_id,
             selected_choice_index=selected_choice_index,
         )
-        grading = transition_attempt(submitted, StartGrading())
-        self._attempts.save(grading)
 
-        outcome = self._grader.grade(question, selected_choice_index)
-        graded = transition_attempt(grading, CompleteGrading(outcome=outcome))
-        assert isinstance(graded, AttemptGraded)
-        self._attempts.save(graded)
+        def evaluate(current: float) -> tuple[AttemptGraded, float]:
+            grading = transition_attempt(submitted, StartGrading())
+            outcome = self._grader.grade(question, selected_choice_index)
+            graded = transition_attempt(grading, CompleteGrading(outcome=outcome))
+            assert isinstance(graded, AttemptGraded)
+            return graded, update_mastery_score(current, outcome)
 
-        current_mastery = self._mastery_reader.get_snapshot(learner_id)
-        updated_score = update_mastery_score(
-            current_mastery.score_for(question.knowledge_node_id),
-            outcome,
-        )
-        updated_mastery = self._mastery_writer.record_outcome(
-            learner_id=learner_id,
-            node_id=question.knowledge_node_id,
-            question_id=question.id,
-            new_score=updated_score,
+        graded, updated_mastery = self._attempts.record_once(
+            submitted, question.knowledge_node_id, evaluate
         )
 
         target_nodes = self._collect_remediation_nodes(updated_mastery)
