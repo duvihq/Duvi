@@ -17,7 +17,11 @@ from duvi_api.domain.content_review import (
     transition,
 )
 
-_SCHEMA = """
+# Use exactly the same expression in the index and query. A damaged legacy row
+# must not prevent opening the whole store before a reviewer requests the queue.
+_REVIEW_TITLE = "CASE WHEN json_valid(payload) THEN json_extract(payload, '$.title') END"
+
+_SCHEMA = f"""
 PRAGMA foreign_keys = ON;
 CREATE TABLE IF NOT EXISTS editions (
     package TEXT NOT NULL, version INTEGER NOT NULL, digest TEXT NOT NULL,
@@ -26,6 +30,9 @@ CREATE TABLE IF NOT EXISTS editions (
     PRIMARY KEY (package, version),
     CHECK (status NOT IN ('approved', 'published', 'deprecated') OR reviewer IS NOT NULL),
     CHECK (status NOT IN ('published', 'deprecated') OR published IS NOT NULL)
+);
+CREATE INDEX IF NOT EXISTS editions_review_queue ON editions(
+    package, version DESC, digest, status, reviewer, published, {_REVIEW_TITLE}
 );
 CREATE TRIGGER IF NOT EXISTS editions_start_draft BEFORE INSERT ON editions
 WHEN NEW.status != 'draft' OR NEW.reviewer IS NOT NULL OR NEW.published IS NOT NULL
@@ -130,14 +137,17 @@ class ContentStore:
 
     def list_reviews(self) -> list[tuple[Review, str]]:
         with self.connection() as db:
-            return [
-                (_review(row), row["title"])
-                for row in db.execute(
-                    "SELECT package, version, digest, status, reviewer, published, "
-                    "json_extract(payload, '$.title') AS title "
-                    "FROM editions ORDER BY package, version DESC"
-                )
-            ]
+            rows = db.execute(
+                "SELECT package, version, digest, status, reviewer, published, "
+                f"{_REVIEW_TITLE} AS title "
+                "FROM editions ORDER BY package, version DESC"
+            )
+            summaries: list[tuple[Review, str]] = []
+            for row in rows:
+                if not isinstance(row["title"], str):
+                    raise sqlite3.DatabaseError("Invalid content package title.")
+                summaries.append((_review(row), row["title"]))
+            return summaries
 
     def detail(self, edition: Edition) -> tuple[Review, str, list[dict[str, str]]]:
         with self.connection() as db:

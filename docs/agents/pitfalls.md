@@ -91,6 +91,12 @@ them.
 
 ## Backend, Database & Storage
 
+- The review queue still parsed each package when SQLite 3.46.1 reported
+  an index scan. The plain `json_extract` expression left a function call
+  inside the read loop. Keep the guarded title expression identical in the
+  query and index. `services/api/tests/integration/test_review_queue.py`
+  checks the actual read instructions with and without the index.
+
 - **Symptom:** A phone or browser cannot load a paper `read_url`, or MinIO
   returns `SignatureDoesNotMatch` after the URL host was changed to the public
   name.
