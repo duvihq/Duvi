@@ -7,6 +7,7 @@ class Diagram extends StatelessWidget {
   const Diagram({super.key});
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     image: true,
     label: LessonZh.diagram,
     child: Container(

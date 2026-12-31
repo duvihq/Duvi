@@ -32,6 +32,7 @@ from duvi_api.domain.model_adapter import (
 )
 
 _JSON_FENCE_RE = re.compile(r"^```(?:json)?\s*\n(.*?)\n```$", re.DOTALL | re.IGNORECASE)
+_ESTIMATED_TOKENS_PER_IMAGE = 1024
 
 
 def _utc_now() -> datetime:
@@ -164,6 +165,7 @@ class ModelGateway:
         user_message = render_isolated_user_message(
             prompt.task_instruction,
             prompt.untrusted_inputs,
+            has_untrusted_images=bool(prompt.untrusted_images),
         )
         request = ProviderRequest(
             model=resolved_model,
@@ -175,6 +177,7 @@ class ModelGateway:
             temperature=effective_bounds.temperature,
             timeout_seconds=effective_bounds.timeout_seconds,
             trace_id=trace_id,
+            images=prompt.untrusted_images,
         )
 
         total_tokens = TokenUsage()
@@ -189,8 +192,9 @@ class ModelGateway:
         for attempt in range(1, max_attempts + 1):
             if effective_bounds.max_cost_usd is not None:
                 preflight_pricing = self._provider.pricing_for(resolved_model)
-                estimated_input = max(
-                    1, (len(request.system_message) + len(request.user_message) + 3) // 4
+                estimated_input = (
+                    max(1, (len(request.system_message) + len(request.user_message) + 3) // 4)
+                    + len(request.images) * _ESTIMATED_TOKENS_PER_IMAGE
                 )
                 estimated_next_cost = preflight_pricing.estimate_cost_usd(
                     TokenUsage(

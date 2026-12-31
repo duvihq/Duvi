@@ -57,6 +57,13 @@ references canonical `KnowledgeNodeId`s and prerequisite edges. This prevents
 fragmented taxonomies between the question bank, RAG corpus, and course
 catalog.
 
+The planner's offline checkpoint questions link each gate to a node and a
+local review lesson. A learner must answer both steps correctly to earn
+the active gate's XP. Completed gates remain available for unscored replay.
+Only the next variant index is new in each track's local progress snapshot.
+Missing or invalid indices start at zero. Answers stay in the dialog and
+never enter quiz history, the daily time budget or model requests.
+
 ### 2.2 Hybrid Retrieval & Adaptive Engine
 
 | Concern | Mechanism | Why |
@@ -83,10 +90,40 @@ formulas) that are read-heavy and latency-sensitive across devices:
 - **Narrow storage ports:** Services interact only with `AssetUploader` and
   `AssetUrlSigner` backed by S3-compatible object storage (local MinIO in
   development; Cloudflare R2 or cloud OSS/S3 + Edge CDN in production).
+- **Paper read host:** Uploads use the internal `STORAGE_ENDPOINT`. An
+  optional `STORAGE_PUBLIC_ENDPOINT` is the HTTPS host signed into paper
+  `read_url` values. See [api-persistence.md](api-persistence.md).
 - **Client-side cache boundary:** The Flutter client accesses course media
   through a local cache state machine (`RemoteOnly -> Downloading -> Ready ->
   Stale`) so offline/weak-network playback and prefetching remain isolated
   from UI widgets.
+
+### 2.4 Local daily study progress
+
+The two math tracks share one daily budget. The Flutter client uses
+`LearningProgress` to save `duvi.progress.v1.study` on this device. Its
+allowlist contains the local calendar date, budget in minutes, confirmed
+chapter, estimated minutes spent, and task names completed today, skipped
+today or covered on previous days of the current round.
+
+A paper can temporarily reopen tasks. Saving removes that overlay and keeps
+the reusable work. Paper content and IDs, answers, reports, learner identity
+and scores are excluded. Only `QuizHistoryStore` supplies quiz evidence.
+The calendar rolls over at local midnight, on app resume and before actions.
+The forecast covers the current round. A new round starts on the day after
+all applicable tasks have been completed. Unavailable device storage keeps
+progress for the current session only. If the initial read fails, the app
+shows a session-only warning and does not write defaults over unread data.
+After a failed write the app keeps the newest unsaved snapshot per section
+in memory. An explicit retry writes only affected sections through the
+same serialized queue. The notice clears once those writes succeed.
+Quiz history has its own storage and recovery controls.
+
+A preferences reload replaces the plugin's entire in-memory cache. The client
+serializes history reads, updates and clears with progress writes through
+one queue per shared preferences cache. A failure releases the queue.
+This protects against overlapping operations in the running app. Separate
+tabs and devices do not share a transaction or synchronize progress.
 
 ---
 
@@ -103,7 +140,7 @@ Duvi/
 │           ├── core/
 │           │   ├── domain/    # Sealed state machines (assessment, media cache)
 │           │   └── ports/     # Narrow consumer-defined interfaces
-│           └── features/      # Feature-first: assessment (courses, tutor next)
+│           └── features/      # Feature-first: planner, video, paper, byok, assessment, quiz, settings
 ├── services/
 │   └── api/                   # Python 3.13 + FastAPI modular monolith (uv)
 │       └── src/duvi_api/

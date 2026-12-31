@@ -93,8 +93,10 @@ class FakeModelProvider:
             if isinstance(entry, str)
             else json.dumps(dict(entry), ensure_ascii=False, sort_keys=True)
         )
-        input_tokens = _estimate_tokens(request.system_message) + _estimate_tokens(
-            request.user_message
+        input_tokens = (
+            _estimate_tokens(request.system_message)
+            + _estimate_tokens(request.user_message)
+            + len(request.images) * 256
         )
         output_tokens = _estimate_tokens(raw_text)
         return ProviderResponse(

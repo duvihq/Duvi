@@ -57,3 +57,17 @@ The model weights are about 2.2 GB. Keep only the six downloaded files in
 the model directory; the adapter verifies their SHA-256 hashes before
 loading. Ingestion and queries use local files and do not make
 model-provider requests. See [recall evaluation](../evals/README.md).
+
+## Offline concept cards
+
+The Flutter concept library uses the ten versioned identities, aliases and
+prerequisite edges from the Chinese seed. The client lesson text, examples
+and practice choices are separately authored for a short offline review.
+A hermetic fixture check compares the identity graph with the seed and
+exercises the local search against the repository recall cases. Update both
+catalogs deliberately when a seed identity, version or prerequisite changes.
+
+The local search ranks identifiers, titles, aliases, explanations and
+shared character pairs. A related result shows the overlapping text.
+It performs no embedding, server lookup, query persistence or publication.
+A self-check has no effect on formal scores, planner time or rewards.

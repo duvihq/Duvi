@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" role="img" aria-label="Line l perpendicular to two intersecting lines m and n in plane alpha">
+  <title>Line l perpendicular to two intersecting lines m and n in plane alpha</title>
+
+  <style>
+    .bg { fill: #fffdf7; }
+    .grid { stroke: #efe7d2; stroke-width: 1; }
+    .axis { stroke: #334155; stroke-width: 1.8; }
+    .ink { stroke: #0f172a; stroke-width: 2.2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+    .teal { stroke: #0f766e; stroke-width: 2.6; fill: none; stroke-linecap: round; }
+    .violet { stroke: #6d28d9; stroke-width: 2; fill: none; stroke-dasharray: 6 5; stroke-linecap: round; }
+    .amber { stroke: #b45309; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+    .fill-soft { fill: #e6f7f2; fill-opacity: 0.65; }
+    .fill-warm { fill: #fef3c7; fill-opacity: 0.7; }
+    .pt { fill: #0f172a; }
+    .pt-teal { fill: #0f766e; }
+    .pt-violet { fill: #6d28d9; }
+    .lbl { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 600; fill: #0f172a; }
+    .lbl-teal { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0f766e; }
+    .lbl-violet { font-family: system-ui, -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #6d28d9; }
+    .lbl-muted { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; fill: #475569; }
+  </style>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+    </marker>
+    <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#b45309"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="360" height="220" rx="12"/>
+  <polygon class="fill-warm" points="46,162 110,116 314,116 250,162"/>
+  <polygon class="ink" points="46,162 110,116 314,116 250,162"/>
+  <line class="amber" x1="108" y1="150" x2="252" y2="128"/>
+  <line class="violet" x1="142" y1="122" x2="218" y2="156"/>
+  <line class="teal" x1="180" y1="36" x2="180" y2="139"/>
+  <rect x="180" y="127" width="11" height="12" fill="none" stroke="#0f766e" stroke-width="1.6"/>
+  <circle class="pt-teal" cx="180" cy="139" r="3.5"/>
+  <text class="lbl-teal" x="188" y="54">l</text>
+  <text class="lbl" x="256" y="132" fill="#b45309">m</text>
+  <text class="lbl-violet" x="222" y="156">n</text>
+  <text class="lbl-muted" x="62" y="154">alpha</text>
+</svg>

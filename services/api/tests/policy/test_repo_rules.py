@@ -22,6 +22,7 @@ FORBIDDEN_DOMAIN_IMPORTS = {
     "openai",
     "anthropic",
     "uvicorn",
+    "PIL",
 }
 
 
@@ -216,3 +217,16 @@ def test_github_workflows_enforce_security_and_timeout_invariants() -> None:
                 f"{timeout_count} specify 'timeout-minutes'"
             )
     assert not violations, f"Workflow policy violations: {violations}"
+
+
+def test_web_runner_contains_only_assets_and_resolves_its_manifest() -> None:
+    client = REPO_ROOT / "apps" / "client"
+    web = client / "web"
+    assert not list(web.rglob("*.dart")), "Keep analyzed Flutter source under lib/"
+    manifest = json.loads((web / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["name"] == "Duvi"
+    assert manifest["icons"]
+    for icon in manifest["icons"]:
+        source = icon["src"]
+        assert source.startswith("assets/")
+        assert (client / source.removeprefix("assets/")).is_file()

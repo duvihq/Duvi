@@ -1,5 +1,4 @@
 * { box-sizing: border-box; }
-* { box-sizing: border-box; }
 [hidden] { display: none !important; }
 :root {
   --edge: #e2e8f4;
@@ -48,7 +47,7 @@ p { margin: 0 0 16px; }
 .status { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--tint); font: var(--duvi-label); }
 .status[data-status="published"], .status[data-status="approved"] { background: var(--discovery); }
 .status[data-status="in_review"] { background: var(--hint); }
-.metric { display: block; font: var(--duvi-title); }
+.metric { display: block; font: var(--duvi-title); font-variant-numeric: tabular-nums; }
 label.field { display: block; margin: 16px 0; font: var(--duvi-label); }
 .file-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0; }
 #file-name { color: var(--duvi-muted); overflow-wrap: anywhere; }
@@ -60,7 +59,7 @@ textarea, input { display: block; width: 100%; margin-top: 4px; }
 textarea { min-height: 112px; resize: vertical; }
 #manifest { min-height: 304px; font: 14px/1.5 ui-monospace, monospace; }
 button, .button { cursor: pointer; font: var(--duvi-label); display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; }
-nav a, button, .button { transition: background-color var(--duvi-motion); }
+nav a { transition: background-color var(--duvi-motion); }
 button, .button { transition: background-color var(--duvi-motion), box-shadow 120ms ease-out; }
 button:not(:disabled):hover, .button:hover { background: var(--tint); }
 button:not(:disabled):active, .button:active { box-shadow: inset 0 0 0 48px rgb(80 96 130 / 14%); transition-duration: 0s; }
@@ -101,6 +100,7 @@ footer span { align-self: center; }
   .grid:not(.tiles) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (width < 540px) {
-  nav a { padding-inline: 12px; }
+  nav a { gap: 4px; padding-inline: 6px; justify-content: center; }
+  nav { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); }
   .tiles { grid-template-columns: minmax(0, 1fr); }
 }

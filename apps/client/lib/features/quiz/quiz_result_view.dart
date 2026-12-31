@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/accordion.dart';
 import 'l10n/quiz_zh.dart';
+import 'quiz_drill_view.dart';
 import 'quiz_models.dart';
 import 'quiz_question_view.dart';
 import 'quiz_session.dart';
@@ -12,11 +14,13 @@ class QuizResultView extends StatelessWidget {
     super.key,
     required this.state,
     required this.onReflect,
+    required this.onOpen,
     required this.onRetrySave,
     required this.reflectionKept,
   });
   final QuizFinished state;
   final VoidCallback onReflect;
+  final Future<void> Function(String path) onOpen;
   final VoidCallback onRetrySave;
   final bool reflectionKept;
 
@@ -62,6 +66,9 @@ class QuizResultView extends StatelessWidget {
                 SaveStatus.saving => QuizZh.saving,
                 SaveStatus.saved => QuizZh.saved,
                 SaveStatus.failed => QuizZh.saveFailed,
+                SaveStatus.checking => QuizZh.checking,
+                SaveStatus.removed => QuizZh.removed,
+                SaveStatus.unverified => QuizZh.unverified,
               }, style: const TextStyle(height: 1.6, color: quizMuted)),
             ),
             if (state.saveStatus == SaveStatus.failed)
@@ -73,6 +80,11 @@ class QuizResultView extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 24),
+      if (state.saveStatus == SaveStatus.saved)
+        QuizDrillCard(
+          record: state.record,
+          onRetest: () => onOpen('/quiz?start=1'),
+        ),
       QuizSurface(
         color: quizMint,
         child: Column(
@@ -97,8 +109,7 @@ class QuizResultView extends StatelessWidget {
       const QuizHeading(QuizZh.rubric),
       const SizedBox(height: 12),
       for (var i = 0; i < state.run.scores.length; i++)
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
+        Accordion(
           title: Text(
             '${QuizZh.questionNumber(i + 1)} · ${state.run.scores[i].question.topic}',
           ),
@@ -124,7 +135,9 @@ class QuizResultView extends StatelessWidget {
         ),
       const SizedBox(height: 24),
       OutlinedButton(
-        onPressed: () => context.push('/plan'),
+        onPressed: state.saveStatus == SaveStatus.saving
+            ? null
+            : () => onOpen('/plan'),
         child: const Padding(
           padding: EdgeInsets.all(16),
           child: Text(QuizZh.plan),
@@ -132,7 +145,9 @@ class QuizResultView extends StatelessWidget {
       ),
       const SizedBox(height: 12),
       TextButton(
-        onPressed: () => context.push('/history'),
+        onPressed: state.saveStatus == SaveStatus.saving
+            ? null
+            : () => onOpen('/history?from=quiz'),
         child: const Text(QuizZh.history),
       ),
       TextButton(

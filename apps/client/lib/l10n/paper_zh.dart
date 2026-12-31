@@ -4,7 +4,7 @@ abstract final class PaperZh {
   static const title = '拍卷诊断',
       choose = '添加试卷',
       hint = '请先遮住姓名、学校等个人信息。未成年同学请在监护人同意后使用个人照片。',
-      privacy = '在本机核对，不会上传照片。当前未连接识别服务，请对照照片手动录入题目和作答。',
+      privacy = '手动录入只在本机核对，不上传照片。使用 BYOK 或学校服务时，照片会发送到对应服务。',
       camera = '拍一张',
       album = '从相册添加',
       manual = '手动录入',
@@ -16,7 +16,9 @@ abstract final class PaperZh {
       check = '核对题目',
       next = '核对并录入',
       add = '再加一道题',
-      prompt = '题目 / LaTeX',
+      prompt = '题目',
+      preview = '预览题目',
+      edit = '编辑题目',
       answer = '我的作答与步骤',
       mark = '老师批注',
       marks = ['批错', '批对', '未标注'],
@@ -58,7 +60,7 @@ abstract final class PaperZh {
       sampleVector = '已知向量 a = (2, 1)，b = (1, 3)，求 a + b。',
       sampleVectorStep = '(3, 4)',
       reference = '真题对照估分',
-      doc = '导入山东新高考 I 卷讲义 · DOCX';
+      doc = '山东新高考 I 卷讲义';
   static String question(int n) => '第 $n 题';
   static String page(int n) => '第 $n 页';
   static String summary(int count, int wrong) => '共 $count 题  ·  老师批错 $wrong 题';

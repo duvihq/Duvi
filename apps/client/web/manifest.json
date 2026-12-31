@@ -1,0 +1,15 @@
+{
+  "name": "Duvi",
+  "short_name": "Duvi",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8ff",
+  "theme_color": "#f6f8ff",
+  "icons": [
+    {
+      "src": "assets/assets/brand/app.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

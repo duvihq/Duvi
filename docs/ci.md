@@ -53,3 +53,41 @@ Every workflow under `.github/workflows/` must satisfy:
   justification, or loosening lint/type rules; fix the root cause.
 - Dependency bumps go through [Dependabot](../.github/dependabot.yml) with a
   7-day release cooldown.
+
+## 4. Unsigned release candidates
+
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) builds
+unsigned candidates through [`scripts/build-release.sh`](../scripts/build-release.sh).
+Top-level permissions stay empty, and the build job has `contents: read` only.
+
+Versions are `MAJOR.MINOR.PATCH` for a stable candidate and
+`MAJOR.MINOR.PATCH-beta` for a beta candidate. Candidate file names and
+`SHA256SUMS.txt` include the beta label. Flutter receives the numeric
+`MAJOR.MINOR.PATCH` as the build name and a positive integer build number,
+so the Apple, Windows, and Android version fields stay valid.
+
+Manual builds default to `0.3.0`. Pull requests exercise `0.3.0-beta`.
+Both default to build `5`.
+Tag builds use the tag without its leading `v`. Follow the
+[signed mobile release checklist](mobile-release.md) for distribution.
+
+The staged iOS bundle identifier and Android application ID are both
+`ai.duvi.app`. The Android Kotlin namespace stays aligned with the generated
+activity. Keep signing keys and provisioning profiles outside the repository.
+CI builds unsigned candidates and never uploads to either store.
+
+The staged Android release manifest includes `android.permission.INTERNET`
+exactly once. Both macOS sandbox entitlements allow outgoing
+`com.apple.security.network.client` connections. Flutter's generated
+release project does neither, so a packaged client could not reach the API.
+
+Optional public client settings are the repository variables
+`DUVI_API_ORIGIN`, `DUVI_KEYCLOAK_ISSUER`, and `DUVI_KEYCLOAK_CLIENT_ID`.
+The workflow forwards them as `--dart-define` values only when all three
+are set. Use an API origin without a path because the client resolves
+routes from the root. The Keycloak issuer can include its realm path.
+Use HTTPS without credentials, a query, or a fragment.
+HTTP is accepted only for `localhost`, `127.0.0.1`, and `::1`. The client
+id is a public identifier, not a secret. Omit all three to keep the
+offline client, which leaves sign-in unconfigured. Do not store secrets
+in these variables.

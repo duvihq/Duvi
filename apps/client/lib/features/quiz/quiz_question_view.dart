@@ -16,14 +16,18 @@ class QuizQuestionView extends StatelessWidget {
     required this.onSubmit,
     required this.onNext,
     this.score,
+    this.practice,
   });
   final QuizQuestion question;
   final int index;
   final Map<String, String> answers;
   final void Function(String id, String value)? onAnswer;
   final VoidCallback? onSubmit;
-  final VoidCallback onNext;
+  final VoidCallback? onNext;
+  final ({int size, String title})? practice;
   final QuestionScore? score;
+
+  int get _count => practice?.size ?? 5;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -32,17 +36,17 @@ class QuizQuestionView extends StatelessWidget {
       Semantics(
         liveRegion: true,
         child: Text(
-          QuizZh.progress(index + 1),
+          QuizZh.progress(index + 1, total: _count),
           style: const TextStyle(color: quizMuted, fontWeight: FontWeight.w600),
         ),
       ),
       const SizedBox(height: 12),
       LinearProgressIndicator(
-        value: (index + (score == null ? 0 : 1)) / 5,
+        value: (index + (score == null ? 0 : 1)) / _count,
         color: quizInk,
         backgroundColor: Colors.white,
         minHeight: 4,
-        semanticsLabel: QuizZh.quiz,
+        semanticsLabel: practice?.title ?? QuizZh.quiz,
       ),
       const SizedBox(height: 24),
       QuizSurface(
@@ -100,24 +104,29 @@ class QuizQuestionView extends StatelessWidget {
                               width: answers[criterion.id] == '$i' ? 2 : 1,
                             ),
                           ),
-                          child: Material(
-                            type: MaterialType.transparency,
-                            child: RadioListTile<int>(
-                              value: i,
-                              enabled: onAnswer != null,
-                              title: StudyText(
-                                criterion.choices[i],
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  color: quizInk,
+                          child: ExcludeFocus(
+                            key: ValueKey(onAnswer != null),
+                            excluding: onAnswer == null,
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: RadioListTile<int>(
+                                value: i,
+                                enabled: onAnswer != null,
+                                title: StudyText(
+                                  criterion.choices[i],
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    color: quizInk,
+                                  ),
                                 ),
-                              ),
-                              contentPadding: const EdgeInsetsDirectional.only(
-                                start: 8,
-                                end: 16,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                contentPadding:
+                                    const EdgeInsetsDirectional.only(
+                                      start: 8,
+                                      end: 16,
+                                    ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                           ),
@@ -155,16 +164,17 @@ class QuizQuestionView extends StatelessWidget {
               QuizStepFeedback(score: result),
               const SizedBox(height: 24),
             ],
-            FilledButton(
-              onPressed: score == null ? onSubmit : onNext,
-              child: Text(
-                score == null
-                    ? QuizZh.submit
-                    : index == 4
-                    ? QuizZh.results
-                    : QuizZh.next,
+            if (score == null || onNext != null)
+              FilledButton(
+                onPressed: score == null ? onSubmit : onNext,
+                child: Text(
+                  score == null
+                      ? QuizZh.submit
+                      : index + 1 == _count
+                      ? QuizZh.results
+                      : QuizZh.next,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -185,11 +195,9 @@ class QuizStepFeedback extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
+        QuizHeading(
+          '${QuizZh.feedback} · ${QuizZh.points(score.earned, score.question.maximum)}',
           liveRegion: true,
-          child: QuizHeading(
-            '${QuizZh.feedback} · ${QuizZh.points(score.earned, score.question.maximum)}',
-          ),
         ),
         for (var i = 0; i < score.steps.length; i++) ...[
           const SizedBox(height: 16),

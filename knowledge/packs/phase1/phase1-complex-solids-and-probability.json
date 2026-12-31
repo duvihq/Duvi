@@ -1,0 +1,827 @@
+{
+  "schema_version": 1,
+  "package": "phase1-complex-solids-and-probability",
+  "version": 1,
+  "title": "高中数学第一阶段：复数、立体几何初步与统计概率",
+  "provenance": "Duvi 原创高中数学内容包（第一阶段）。题目与分步评分标准仅供教学示例，并非官方评分标准。",
+  "artifacts": [
+    {
+      "kind": "node_lesson",
+      "node": "complex-numbers-operations",
+      "title": "复数的概念、四则运算与几何意义",
+      "text": "复数 $z = a + bi$（$a, b \\in \\mathbb{R}$）中，$a$ 为实部，$b$ 为虚部（注意虚部是实数 $b$，不含 $i$），$i^2 = -1$。共轭复数 $\\overline{z} = a - bi$，模长 $|z| = \\sqrt{a^2 + b^2}$，且满足 $z \\cdot \\overline{z} = |z|^2$。复数除法通过分子分母同乘分母的共轭复数实现分母实数化；复数 $z = a + bi$ 对应复平面上的点 $Z(a, b)$。",
+      "prerequisites": [
+        "plane-vector-coordinate-operations"
+      ],
+      "error_causes": [
+        {
+          "tag": "imaginary-part-includes-i",
+          "label": "虚部误带虚数单位 i",
+          "cause": "把 $z = 2 - 3i$ 的虚部错写成 $-3i$，正确虚部应为实数 $-3$。"
+        },
+        {
+          "tag": "i-squared-sign-error",
+          "label": "复数乘法或除法中 i^2=-1 符号出错",
+          "cause": "展开 $(a+bi)(c+di)$ 时把 $bdi^2$ 错算成 $+bd$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/complex-plane-argand.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "complex-conjugate-rationalization",
+      "node": "complex-numbers-operations",
+      "title": "共轭复数分母实数化求标准形式模型",
+      "common_features": "给出分式复数 $\\frac{a+bi}{c+di}$ 或含 $z, \\overline{z}$ 的方程，要求化为 $x + yi$ 并求实部、虚部或模。",
+      "general_procedure": [
+        "分式复数分子分母同乘分母的共轭复数 $c - di$，使分母变为 $c^2 + d^2$。",
+        "展开分子，将 $i^2$ 替换为 $-1$，分离实部 $x$ 与虚部 $y$。",
+        "按题意读取实部、虚部、共轭复数或计算 $|z| = \\sqrt{x^2 + y^2}$。"
+      ],
+      "applicability_conditions": "分母为非零复数，或方程中未知复数可设为 $z = x + yi$。",
+      "boundary_cases": "纯虚数要求实部 $x = 0$ 且虚部 $y \\ne 0$；仅写 $x = 0$ 会把实数 $0$ 误判为纯虚数。",
+      "linked_question_ids": [
+        "cplx-q1-division-and-mod",
+        "cplx-q3-pure-imaginary"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "complex-argand-plane-geometry",
+      "node": "complex-numbers-operations",
+      "title": "复平面坐标与模长几何意义模型",
+      "common_features": "判断复数对应点所在象限，或利用 $|z - z_0| = r$ 刻画圆与距离。",
+      "general_procedure": [
+        "先化为标准形式 $z = a + bi$，写出复平面对应点 $Z(a, b)$。",
+        "由 $a, b$ 的正负号判定象限，或由 $|z_1 - z_2|$ 转化为两点间距离。",
+        "结合模的乘除性质 $|z_1 z_2| = |z_1||z_2|$ 简化模长计算。"
+      ],
+      "applicability_conditions": "复数已化为或可化为标准代数形式。",
+      "boundary_cases": "两个虚数不能比较大小，只有实数或复数的模长之间才可以比较大小。",
+      "linked_question_ids": [
+        "cplx-q1-division-and-mod",
+        "cplx-q2-conjugate-equation"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "cplx-q1-division-and-mod",
+      "nodes": [
+        "complex-numbers-operations"
+      ],
+      "prompt_latex": "已知复数 $z = \\frac{3 + i}{1 - i}$，求 $z$ 的标准形式、虚部以及模 $|z|$。",
+      "worked_solution_latex": "分子分母同乘 $1 + i$：$z = \\frac{(3 + i)(1 + i)}{(1 - i)(1 + i)} = \\frac{3 + 4i + i^2}{2} = \\frac{2 + 4i}{2} = 1 + 2i$。\n因此 $z$ 的虚部为 $2$，模 $|z| = \\sqrt{1^2 + 2^2} = \\sqrt{5}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "imaginary-part-includes-i",
+        "i-squared-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "rationalize-z",
+          "description": "分母实数化求得 $z = 1 + 2i$。",
+          "evidence": "得出 $z = 1 + 2i$。",
+          "points": 2
+        },
+        {
+          "id": "im-and-mod",
+          "description": "写出虚部 $2$（不带 $i$）与模 $\\sqrt{5}$。",
+          "evidence": "得出虚部为 $2$，$|z| = \\sqrt{5}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/complex-plane-argand.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "cplx-q2-conjugate-equation",
+      "nodes": [
+        "complex-numbers-operations"
+      ],
+      "prompt_latex": "已知复数 $z$ 满足 $z + 2\\overline{z} = 6 - i$，求复数 $z$ 及其在复平面内对应点所在的象限。",
+      "worked_solution_latex": "设 $z = a + bi$（$a, b \\in \\mathbb{R}$），则 $\\overline{z} = a - bi$。\n代入方程得 $(a + bi) + 2(a - bi) = 3a - bi = 6 - i$。\n对比实部与虚部得 $3a = 6$ 且 $-b = -1$，解得 $a = 2, b = 1$，故 $z = 2 + i$，对应点 $(2, 1)$ 在第一象限。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "i-squared-sign-error"
+      ],
+      "rubric": [
+        {
+          "id": "set-ab",
+          "description": "设 $z = a + bi$ 并化简得 $3a - bi = 6 - i$。",
+          "evidence": "列出 $3a = 6$ 与 $-b = -1$。",
+          "points": 2
+        },
+        {
+          "id": "quadrant",
+          "description": "解出 $z = 2 + i$ 并指出在第一象限。",
+          "evidence": "得出 $z = 2 + i$，第一象限。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/complex-plane-argand.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "cplx-q3-pure-imaginary",
+      "nodes": [
+        "complex-numbers-operations"
+      ],
+      "prompt_latex": "已知实数 $m$ 使复数 $z = (m^2 - 4) + (m - 2)i$ 为纯虚数，求 $m$ 的值。",
+      "worked_solution_latex": "复数为纯虚数须满足实部为 $0$ 且虚部不为 $0$，即 $m^2 - 4 = 0$ 且 $m - 2 \\ne 0$。\n由 $m^2 - 4 = 0$ 得 $m = 2$ 或 $m = -2$；结合 $m \\ne 2$，故 $m = -2$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "imaginary-part-includes-i"
+      ],
+      "rubric": [
+        {
+          "id": "conditions",
+          "description": "同时列出实部为零和虚部非零条件。",
+          "evidence": "写出 $m^2 - 4 = 0$ 且 $m - 2 \\ne 0$。",
+          "points": 2
+        },
+        {
+          "id": "exclude-2",
+          "description": "舍去 $m = 2$，得出唯一解 $m = -2$。",
+          "evidence": "得出 $m = -2$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/complex-plane-argand.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "solid-geometry-prisms-and-pyramids",
+      "title": "基本立体图形的结构特征、表面积与体积",
+      "text": "棱柱上下底面平行且全等，侧棱相互平行，体积 $V = S h$；棱锥侧棱交于一点，体积 $V = \\frac{1}{3} S h$。半径为 $R$ 的球表面积 $S = 4\\pi R^2$，体积 $V = \\frac{4}{3}\\pi R^3$。求三棱锥中点到平面的距离常用等体积法 $V_{A-BCD} = V_{D-ABC}$；求长方体或三条两两垂直棱的三棱锥外接球半径，可用体对角线 $2R = \\sqrt{a^2 + b^2 + c^2}$。",
+      "prerequisites": [
+        "triangle-similarity-and-area-ratio"
+      ],
+      "error_causes": [
+        {
+          "tag": "pyramid-one-third-omitted",
+          "label": "棱锥体积漏乘三分之一",
+          "cause": "计算三棱锥或圆锥体积时直接用底面积乘高，忘记系数 $\\frac{1}{3}$。"
+        },
+        {
+          "tag": "sphere-radius-diameter-confused",
+          "label": "外接球直径与半径混淆",
+          "cause": "把长方体体对角线 $\\sqrt{a^2+b^2+c^2}$ 直接当成外接球半径 $R$ 而忘记除以 $2$。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/prism-pyramid-volume.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "prism-pyramid-volume-transfer",
+      "node": "solid-geometry-prisms-and-pyramids",
+      "title": "等体积转换法求三棱锥点面距离模型",
+      "common_features": "在三棱锥中已知易求底面与高，要求求另一顶点到对面的距离 $h$。",
+      "general_procedure": [
+        "先选定一条垂直于已知底面的棱作为高，算出三棱锥体积 $V = \\frac{1}{3} S_1 h_1$。",
+        "再计算目标斜面三角形的面积 $S_2$。",
+        "由 $\\frac{1}{3} S_2 h = V$ 直接解出点到平面的距离 $h = \\frac{3V}{S_2}$。"
+      ],
+      "applicability_conditions": "几何体为三棱锥（或可割补为三棱锥），且换顶点后底面积与高易于计算。",
+      "boundary_cases": "等体积法只依赖高与底面面积，不需要显式作出垂足位置；但若底面不是三棱锥而是四棱锥，换顶点后可能不再保持同一底面形状，须先拆成三棱锥。",
+      "linked_question_ids": [
+        "solid-vol-q1-equal-volume",
+        "solid-vol-q3-prism-surface"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "circumscribed-sphere-radius-model",
+      "node": "solid-geometry-prisms-and-pyramids",
+      "title": "长方体补形法求外接球半径模型",
+      "common_features": "三棱锥三条共顶点棱 $PA, PB, PC$ 两两垂直，或长方体/正方体求外接球表面积与体积。",
+      "general_procedure": [
+        "将三条两两垂直的棱补形为以它们为长宽高的长方体。",
+        "利用长方体体对角线等于外接球直径，列出 $2R = \\sqrt{a^2 + b^2 + c^2}$。",
+        "除以 $2$ 得半径 $R$，再代入 $4\\pi R^2$ 或 $\\frac{4}{3}\\pi R^3$。"
+      ],
+      "applicability_conditions": "存在三条共顶点且两两垂直的棱（或可嵌于长方体顶点的多面体）。",
+      "boundary_cases": "若三条侧棱并不两两垂直（例如正四面体或一般斜棱锥），不能直接用 $\\sqrt{a^2+b^2+c^2}$，须通过底面外心作垂线利用勾股定理定球心。",
+      "linked_question_ids": [
+        "solid-vol-q2-circumscribed-sphere",
+        "solid-vol-q3-prism-surface"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-vol-q1-equal-volume",
+      "nodes": [
+        "solid-geometry-prisms-and-pyramids"
+      ],
+      "prompt_latex": "在三棱锥 $P-ABC$ 中，$PA, PB, PC$ 两两垂直，且 $PA = 2$，$PB = 2$，$PC = 1$。求三棱锥 $P-ABC$ 的体积，并求点 $P$ 到平面 $ABC$ 的距离。",
+      "worked_solution_latex": "以 $\\triangle PAB$ 为底、$PC$ 为高，得 $V = \\frac{1}{3} \\cdot \\left(\\frac{1}{2} \\times 2 \\times 2\\right) \\times 1 = \\frac{2}{3}$。\n在 $\\triangle ABC$ 中，$AB = 2\\sqrt{2}$，$AC = BC = \\sqrt{5}$，底边 $AB$ 上的高为 $\\sqrt{5 - 2} = \\sqrt{3}$，故 $S_{\\triangle ABC} = \\frac{1}{2} \\times 2\\sqrt{2} \\times \\sqrt{3} = \\sqrt{6}$。\n设点 $P$ 到平面 $ABC$ 的距离为 $h$，由 $\\frac{1}{3} \\sqrt{6} h = \\frac{2}{3}$ 得 $h = \\frac{2}{\\sqrt{6}} = \\frac{\\sqrt{6}}{3}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "pyramid-one-third-omitted"
+      ],
+      "rubric": [
+        {
+          "id": "vol-val",
+          "description": "算出体积 $V = \\frac{2}{3}$。",
+          "evidence": "得出 $V = \\frac{2}{3}$。",
+          "points": 2
+        },
+        {
+          "id": "dist-h",
+          "description": "求出 $S_{\\triangle ABC} = \\sqrt{6}$ 并用等体积法得 $h = \\frac{\\sqrt{6}}{3}$。",
+          "evidence": "得出 $h = \\frac{\\sqrt{6}}{3}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/prism-pyramid-volume.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-vol-q2-circumscribed-sphere",
+      "nodes": [
+        "solid-geometry-prisms-and-pyramids"
+      ],
+      "prompt_latex": "已知长方体的长、宽、高分别为 $2, 3, 6$，求该长方体外接球的半径 $R$ 和表面积 $S$。",
+      "worked_solution_latex": "长方体的体对角线等于其外接球的直径：$2R = \\sqrt{2^2 + 3^2 + 6^2} = \\sqrt{49} = 7$，故 $R = \\frac{7}{2}$。\n外接球表面积 $S = 4\\pi R^2 = 4\\pi \\times \\frac{49}{4} = 49\\pi$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "sphere-radius-diameter-confused"
+      ],
+      "rubric": [
+        {
+          "id": "find-r",
+          "description": "由体对角线求出 $2R = 7$，得 $R = \\frac{7}{2}$。",
+          "evidence": "得出 $R = \\frac{7}{2}$。",
+          "points": 2
+        },
+        {
+          "id": "sphere-area",
+          "description": "代入球表面积公式得 $S = 49\\pi$。",
+          "evidence": "得出 $S = 49\\pi$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/prism-pyramid-volume.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-vol-q3-prism-surface",
+      "nodes": [
+        "solid-geometry-prisms-and-pyramids"
+      ],
+      "prompt_latex": "已知正三棱柱的底面边长为 $2$，侧棱长（高）为 $5$，求该正三棱柱的表面积与体积。",
+      "worked_solution_latex": "底面为边长 $2$ 的正三角形，底面积 $S_{0} = \\frac{\\sqrt{3}}{4} \\times 2^2 = \\sqrt{3}$。\n侧面积为 $3 \\times 2 \\times 5 = 30$，故表面积为 $30 + 2\\sqrt{3}$。\n体积 $V = S_{0} \\cdot h = 5\\sqrt{3}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "pyramid-one-third-omitted"
+      ],
+      "rubric": [
+        {
+          "id": "surface",
+          "description": "求出两个底面积与侧面积之和 $30 + 2\\sqrt{3}$。",
+          "evidence": "得出表面积 $30 + 2\\sqrt{3}$。",
+          "points": 2
+        },
+        {
+          "id": "volume",
+          "description": "正确计算棱柱体积 $5\\sqrt{3}$。",
+          "evidence": "得出体积 $5\\sqrt{3}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/prism-pyramid-volume.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "solid-geometry-parallel-and-perpendicular",
+      "title": "空间直线与平面的平行和垂直判定",
+      "text": "线面平行判定定理：平面外一条直线与平面内一条直线平行，则该直线与此平面平行（三条件缺一不可：$l \\not\\subset \\alpha$，$m \\subset \\alpha$，$l \\parallel m$）。线面垂直判定定理：如果一条直线与一个平面内的两条相交直线都垂直，那么该直线与此平面垂直（核心是“相交”二字）。由线面垂直可直接推出线线垂直（$l \\perp \\alpha$ 且 $m \\subset \\alpha \\Rightarrow l \\perp m$）与面面垂直。",
+      "prerequisites": [
+        "solid-geometry-prisms-and-pyramids"
+      ],
+      "error_causes": [
+        {
+          "tag": "line-outside-plane-omitted",
+          "label": "证线面平行漏写线在面外",
+          "cause": "只写出 $l \\parallel m$ 与 $m \\subset \\alpha$，漏写 $l \\not\\subset \\alpha$ 导致证明不严密。"
+        },
+        {
+          "tag": "intersecting-lines-omitted",
+          "label": "证线面垂直漏写两直线相交",
+          "cause": "只证直线垂直于平面内两条直线，未声明两直线在平面内相交。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/line-plane-perpendicular.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "line-plane-parallel-midsegment",
+      "node": "solid-geometry-parallel-and-perpendicular",
+      "title": "中位线与平行四边形证线面平行模型",
+      "common_features": "题干出现棱的中点或对角线交点，要求证明某条直线平行于目标平面。",
+      "general_procedure": [
+        "在目标平面内寻找过已知中点（或底面对角线交点）的辅助直线 $m$。",
+        "利用三角形中位线定理或平行四边形对边平行证明 $l \\parallel m$。",
+        "完整写出三要素：$l \\parallel m$、$m \\subset \\alpha$、$l \\not\\subset \\alpha$，下线面平行结论。"
+      ],
+      "applicability_conditions": "图形含中点、比例分点或平行四边形面结构。",
+      "boundary_cases": "若所找直线 $l$ 本身已在平面 $\\alpha$ 内，则不能说 $l \\parallel \\alpha$；若平面内直线与 $l$ 异面，则不满足平行条件。",
+      "linked_question_ids": [
+        "solid-pp-q1-parallel-mid",
+        "solid-pp-q3-plane-perp"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "line-plane-perpendicular-chain",
+      "node": "solid-geometry-parallel-and-perpendicular",
+      "title": "线线垂直到线面垂直的转化链模型",
+      "common_features": "已知侧棱垂直底面或勾股逆定理得直角，要求证明线面垂直或面面垂直。",
+      "general_procedure": [
+        "先在目标平面内找出两条相交直线 $m, n$。",
+        "分别利用已知线面垂直性质、勾股逆定理或等腰三角形三线合一证明 $l \\perp m$ 与 $l \\perp n$。",
+        "明示 $m \\subset \\alpha, n \\subset \\alpha, m \\cap n = O$，由判定定理得 $l \\perp \\alpha$。"
+      ],
+      "applicability_conditions": "空间几何体中具备垂直棱、矩形/菱形底面或等腰侧面。",
+      "boundary_cases": "若 $m \\parallel n$（两直线平行不相交），即使 $l \\perp m$ 且 $l \\perp n$ 也不能推出 $l \\perp \\alpha$。",
+      "linked_question_ids": [
+        "solid-pp-q2-line-perp",
+        "solid-pp-q3-plane-perp"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-pp-q1-parallel-mid",
+      "nodes": [
+        "solid-geometry-parallel-and-perpendicular"
+      ],
+      "prompt_latex": "在四棱锥 $P-ABCD$ 中，底面 $ABCD$ 为平行四边形，对角线 $AC$ 与 $BD$ 交于点 $O$，$E$ 为棱 $PD$ 的中点。证明：$PB \\parallel$ 平面 $EAC$。",
+      "worked_solution_latex": "连接 $OE$。因为底面 $ABCD$ 是平行四边形，所以 $O$ 为 $BD$ 的中点。\n又 $E$ 为 $PD$ 的中点，所以在 $\\triangle PBD$ 中，$OE$ 为中位线，故 $PB \\parallel OE$。\n因为 $OE \\subset$ 平面 $EAC$，且 $PB \\not\\subset$ 平面 $EAC$，由线面平行判定定理得 $PB \\parallel$ 平面 $EAC$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "line-outside-plane-omitted"
+      ],
+      "rubric": [
+        {
+          "id": "midsegment",
+          "description": "连 $OE$ 并由中位线证得 $PB \\parallel OE$。",
+          "evidence": "说明 $O$ 为 $BD$ 中点，$OE$ 为中位线，得 $PB \\parallel OE$。",
+          "points": 2
+        },
+        {
+          "id": "three-conditions",
+          "description": "补全线在面内与线在面外条件得出结论。",
+          "evidence": "写出 $OE \\subset$ 平面 $EAC$ 且 $PB \\not\\subset$ 平面 $EAC$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/line-plane-perpendicular.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-pp-q2-line-perp",
+      "nodes": [
+        "solid-geometry-parallel-and-perpendicular"
+      ],
+      "prompt_latex": "在三棱锥 $P-ABC$ 中，已知 $PA \\perp$ 平面 $ABC$，且在 $\\triangle ABC$ 中 $AB \\perp BC$。证明：$BC \\perp$ 平面 $PAB$。",
+      "worked_solution_latex": "因为 $PA \\perp$ 平面 $ABC$，且 $BC \\subset$ 平面 $ABC$，所以 $PA \\perp BC$。\n又已知 $AB \\perp BC$，且 $PA \\subset$ 平面 $PAB$，$AB \\subset$ 平面 $PAB$，$PA \\cap AB = A$。\n由线面垂直判定定理，得 $BC \\perp$ 平面 $PAB$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "intersecting-lines-omitted"
+      ],
+      "rubric": [
+        {
+          "id": "two-perps",
+          "description": "证得 $PA \\perp BC$ 并结合 $AB \\perp BC$。",
+          "evidence": "写出 $PA \\perp BC$ 与 $AB \\perp BC$。",
+          "points": 2
+        },
+        {
+          "id": "intersect-cond",
+          "description": "注明 $PA \\cap AB = A$ 且均在平面 $PAB$ 内，下结论。",
+          "evidence": "注明 $PA \\cap AB = A$，得出 $BC \\perp$ 平面 $PAB$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/line-plane-perpendicular.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "solid-pp-q3-plane-perp",
+      "nodes": [
+        "solid-geometry-parallel-and-perpendicular"
+      ],
+      "prompt_latex": "在三棱锥 $P-ABC$ 中，$PA \\perp$ 平面 $ABC$，$AB \\perp BC$。由 $BC \\perp$ 平面 $PAB$ 进一步证明：平面 $PBC \\perp$ 平面 $PAB$。",
+      "worked_solution_latex": "由 $PA \\perp$ 平面 $ABC$ 且 $BC \\subset$ 平面 $ABC$ 得 $PA \\perp BC$；又 $AB \\perp BC$ 且 $PA \\cap AB = A$，故 $BC \\perp$ 平面 $PAB$。\n因为 $BC \\subset$ 平面 $PBC$，由面面垂直判定定理得平面 $PBC \\perp$ 平面 $PAB$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "intersecting-lines-omitted"
+      ],
+      "rubric": [
+        {
+          "id": "line-perp",
+          "description": "完整证得 $BC \\perp$ 平面 $PAB$。",
+          "evidence": "列出两条相交垂线得 $BC \\perp$ 平面 $PAB$。",
+          "points": 2
+        },
+        {
+          "id": "plane-perp",
+          "description": "指出 $BC \\subset$ 平面 $PBC$ 并由面面垂直判定定理得证。",
+          "evidence": "写出 $BC \\subset$ 平面 $PBC$，得平面 $PBC \\perp$ 平面 $PAB$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/line-plane-perpendicular.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "random-sampling-and-classical-probability",
+      "title": "分层随机抽样、随机事件与古典概型",
+      "text": "分层随机抽样将总体按显著差异分为若干层，按各层在总体中的比例分配样本量，保证每个个体被抽到的概率相等。古典概型要求样本空间有限且每个样本点等可能发生，此时 $P(A) = \\frac{n(A)}{n(\\Omega)}$。当事件 $A$ 含“至少有一个”等复杂描述时，常利用对立事件公式 $P(A) = 1 - P(\\overline{A})$ 简化计算。",
+      "prerequisites": [
+        "sets-and-interval-notation"
+      ],
+      "error_causes": [
+        {
+          "tag": "non-equiprobable-outcomes",
+          "label": "样本点不等可能误用古典概型",
+          "cause": "掷两枚骰子求点数和概率时，把和为 $2, 3, \\dots, 12$ 共 $11$ 个结果误当成等可能样本点。"
+        },
+        {
+          "tag": "at-least-one-overcount",
+          "label": "“至少一个”直接枚举重复计数",
+          "cause": "求至少抽中一件合格品时未用对立事件，重复计算了两件都抽中的样本点。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/probability-sample-space.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "stratified-sampling-proportion",
+      "node": "random-sampling-and-classical-probability",
+      "title": "分层随机抽样按比例分配样本模型",
+      "common_features": "总体由多个已知人数（或比例）的层构成，按分层抽样抽取总样本 $n$，求各层抽取人数或个体抽中概率。",
+      "general_procedure": [
+        "先求总体容量 $N = N_1 + N_2 + \\cdots + N_k$，确定抽样比 $p = \\frac{n}{N}$。",
+        "将第 $i$ 层容量 $N_i$ 乘以抽样比 $p$，得到该层应抽取的样本数 $n_i$。",
+        "核对各层样本数之和是否恰好等于总样本容量 $n$。"
+      ],
+      "applicability_conditions": "总体可清晰划分为互不重叠的若干层，且采用按比例分配的分层随机抽样。",
+      "boundary_cases": "不同层的个体被抽到的概率仍然完全相同，都等于 $\\frac{n}{N}$，不可误以为人数少的层抽中概率更高。",
+      "linked_question_ids": [
+        "prob-q1-stratified",
+        "prob-q3-at-least-one"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "classical-probability-complement",
+      "node": "random-sampling-and-classical-probability",
+      "title": "有序/无序枚举样本空间与对立事件求概率模型",
+      "common_features": "从有限集合中抽球、掷骰子或选人，求满足条件（尤其是含“至少”“至多”）的事件概率。",
+      "general_procedure": [
+        "先确定等可能的样本点构造方式（如编号为 $A_1, A_2, B_1, B_2$），计算总样本点数 $n(\\Omega)$。",
+        "若目标事件包含多种情形，转而求其对立事件 $\\overline{A}$ 的样本点数 $n(\\overline{A})$。",
+        "计算 $P(A) = 1 - \\frac{n(\\overline{A})}{n(\\Omega)}$ 并化为最简分数。"
+      ],
+      "applicability_conditions": "样本空间有限且每个样本点发生概率完全相等。",
+      "boundary_cases": "“不放回抽两个”与“有放回抽两次”样本点总数不同；即便球同色，在枚举古典概型样本点时也必须编号区分以保证等可能性。",
+      "linked_question_ids": [
+        "prob-q2-two-dice",
+        "prob-q3-at-least-one"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "prob-q1-stratified",
+      "nodes": [
+        "random-sampling-and-classical-probability"
+      ],
+      "prompt_latex": "某校高一、高二、高三分别有学生 $400$ 人、$360$ 人、$240$ 人。现采用按比例分配的分层随机抽样方法抽取一个容量为 $50$ 的样本，求各年级应抽取的人数以及每名学生被抽到的概率。",
+      "worked_solution_latex": "总人数 $N = 400 + 360 + 240 = 1000$，抽样比 $p = \\frac{50}{1000} = \\frac{1}{20}$。\n各年级抽取人数分别为：高一 $400 \\times \\frac{1}{20} = 20$ 人，高二 $360 \\times \\frac{1}{20} = 18$ 人，高三 $240 \\times \\frac{1}{20} = 12$ 人。\n每名学生被抽到的概率均为 $\\frac{1}{20}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "non-equiprobable-outcomes"
+      ],
+      "rubric": [
+        {
+          "id": "ratio",
+          "description": "求出总人数 $1000$ 及抽样比 $\\frac{1}{20}$。",
+          "evidence": "得出抽样比 $\\frac{1}{20}$。",
+          "points": 2
+        },
+        {
+          "id": "counts-and-prob",
+          "description": "算出各层人数 $20, 18, 12$ 并说明个体概率均为 $\\frac{1}{20}$。",
+          "evidence": "得出 $20, 18, 12$ 人及概率 $\\frac{1}{20}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/probability-sample-space.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "prob-q2-two-dice",
+      "nodes": [
+        "random-sampling-and-classical-probability",
+        "sets-and-interval-notation"
+      ],
+      "prompt_latex": "先后抛掷两枚质地均匀的正方体骰子，记朝上的点数分别为 $x, y$。求事件 $A$：“$x + y = 7$”的概率。",
+      "worked_solution_latex": "用有序数对 $(x, y)$ 表示样本点，共有 $6 \\times 6 = 36$ 个等可能样本点。\n满足 $x + y = 7$ 的样本点为 $(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)$，共 $6$ 个。\n故 $P(A) = \\frac{6}{36} = \\frac{1}{6}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "non-equiprobable-outcomes"
+      ],
+      "rubric": [
+        {
+          "id": "sample-space",
+          "description": "确定等可能有序样本点总数为 $36$。",
+          "evidence": "写出 $n(\\Omega) = 36$。",
+          "points": 2
+        },
+        {
+          "id": "event-prob",
+          "description": "列出 $6$ 个满足条件的样本点并算得 $P(A) = \\frac{1}{6}$。",
+          "evidence": "得出 $P(A) = \\frac{1}{6}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/probability-sample-space.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "prob-q3-at-least-one",
+      "nodes": [
+        "random-sampling-and-classical-probability"
+      ],
+      "prompt_latex": "一个袋中装有 $3$ 个红球和 $2$ 个白球（除颜色外完全相同）。从中不放回地一次性随机摸出 $2$ 个球，求“至少摸出 $1$ 个红球”的概率。",
+      "worked_solution_latex": "将 $3$ 个红球编号为 $R_1, R_2, R_3$，$2$ 个白球编号为 $W_1, W_2$。任取 $2$ 个球共有 $10$ 个等可能无序样本点。\n设事件 $A$ 为“至少摸出 $1$ 个红球”，其对立事件 $\\overline{A}$ 为“摸出的 $2$ 个球全是白球”，仅包含 $\\{W_1, W_2\\}$ 这 $1$ 个样本点。\n故 $P(\\overline{A}) = \\frac{1}{10}$，因此 $P(A) = 1 - \\frac{1}{10} = \\frac{9}{10}$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "at-least-one-overcount"
+      ],
+      "rubric": [
+        {
+          "id": "total-and-comp",
+          "description": "求出总样本点数 $10$ 及对立事件样本点数 $1$。",
+          "evidence": "得出 $n(\\Omega)=10$，$n(\\overline{A})=1$。",
+          "points": 2
+        },
+        {
+          "id": "complement-prob",
+          "description": "由 $1 - \\frac{1}{10}$ 求得 $P(A) = \\frac{9}{10}$。",
+          "evidence": "得出 $P(A) = \\frac{9}{10}$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/probability-sample-space.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "node_lesson",
+      "node": "descriptive-statistics-and-histograms",
+      "title": "统计图表、样本数字特征与百分位数",
+      "text": "本节为原创教学笔记。频率分布直方图中，每个小矩形的面积等于对应区间的频率，即 频率 = 组距 $\\times$ (频率/组距)，所有小矩形面积之和为 $1$。\n样本平均数 $\\bar{x} = \\frac{1}{n}\\sum_{i=1}^{n} x_i$，样本方差 $s^2 = \\frac{1}{n}\\sum_{i=1}^{n}(x_i - \\bar{x})^2$；求第 $p$ 百分位数时，先将数据从小到大排序并计算 $i = n \\times p\\%$，若 $i$ 为整数则取第 $i$ 项与第 $i+1$ 项的平均值，否则取第 $\\lceil i \\rceil$ 项。",
+      "prerequisites": [
+        "sets-and-interval-notation",
+        "inequality-properties-and-am-gm"
+      ],
+      "error_causes": [
+        {
+          "tag": "histogram-height-as-frequency",
+          "label": "把直方图纵坐标直接当作频率",
+          "cause": "忽略纵坐标为频率/组距，未乘以组距就直接求和或估算区间频数。"
+        },
+        {
+          "tag": "percentile-index-off-by-one",
+          "label": "百分位数位置判别错误",
+          "cause": "当 $n \\times p\\%$ 为整数时直接取第 $i$ 项，忘记取第 $i$ 项与第 $i+1$ 项的平均。"
+        },
+        {
+          "tag": "variance-scaling-forgotten",
+          "label": "线性变换下方差缩放系数错误",
+          "cause": "对 $y_i = a x_i + b$ 误用 $a s^2$ 代替 $a^2 s^2$，或把平移量 $b$ 加入方差。"
+        }
+      ],
+      "assets": [
+        {
+          "key": "phase1/figures/statistics-histogram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "histogram-area-and-mean-estimate",
+      "node": "descriptive-statistics-and-histograms",
+      "title": "直方图面积归一化与组中值估计模型",
+      "common_features": "题干给出频率分布直方图及部分纵坐标或未知高度，要求反推未知参数、区段频数或估计平均数。",
+      "general_procedure": [
+        "利用所有小矩形面积之和为 $1$（即 组距 $\\times$ 纵坐标之和 $= 1$）求出未知纵坐标。",
+        "用对应区间频率乘以样本容量求频数。",
+        "以各组组中值乘以对应频率求和，得到样本平均数的估计值。"
+      ],
+      "applicability_conditions": "适用于连续分组数据的频率分布直方图读图与估计问题。",
+      "boundary_cases": "若各组组距不等，不能统一提取公因式，必须逐组计算 组距 $\\times$ 高。",
+      "linked_question_ids": [
+        "stats-q1-histogram-mean",
+        "stats-q2-percentile-sorted"
+      ]
+    },
+    {
+      "kind": "solution_model",
+      "id": "sample-mean-variance-and-percentile",
+      "node": "descriptive-statistics-and-histograms",
+      "title": "样本均值方差与百分位数计算模型",
+      "common_features": "题干给出离散样本数据或线性变换后的新样本，要求计算均值、方差或第 $p$ 百分位数。",
+      "general_procedure": [
+        "先按升序排列样本数据，再根据 $i = n \\times p\\%$ 的整数性判定百分位数。",
+        "计算样本平均数 $\\bar{x}$，再求各离差平方和除以 $n$ 得到方差 $s^2$。",
+        "对线性变换 $y_i = a x_i + b$，直接套用 $\\bar{y} = a\\bar{x} + b$ 与 $s_y^2 = a^2 s_x^2$。"
+      ],
+      "applicability_conditions": "适用于高中教材约定的样本方差（分母为 $n$）与排序百分位数问题。",
+      "boundary_cases": "不要在计算百分位数前漏掉排序；线性平移 $b$ 改变均值但不改变方差。",
+      "linked_question_ids": [
+        "stats-q2-percentile-sorted",
+        "stats-q3-variance-linear-transform"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "stats-q1-histogram-mean",
+      "nodes": [
+        "descriptive-statistics-and-histograms"
+      ],
+      "prompt_latex": "某次数学测验成绩分为 $[60,70), [70,80), [80,90), [90,100]$ 四组，组距均为 $10$，频率分布直方图中四组对应的纵坐标依次为 $0.010, 0.025, a, 0.025$。求 $a$ 的值，并用组中值估计该样本的平均成绩。",
+      "worked_solution_latex": "由频率之和为 $1$ 得 $10(0.010 + 0.025 + a + 0.025) = 1$，即 $0.060 + a = 0.100$，解得 $a = 0.040$。\n四组频率分别为 $0.10, 0.25, 0.40, 0.25$，组中值依次为 $65, 75, 85, 95$。\n平均成绩估计值为 $65 \\times 0.10 + 75 \\times 0.25 + 85 \\times 0.40 + 95 \\times 0.25 = 83$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "histogram-height-as-frequency"
+      ],
+      "rubric": [
+        {
+          "id": "solve-a",
+          "description": "利用面积和为 $1$ 列出方程并求得 $a = 0.040$。",
+          "evidence": "写出 $10(0.010+0.025+a+0.025)=1$ 并得出 $a=0.040$。",
+          "points": 2
+        },
+        {
+          "id": "estimate-mean",
+          "description": "用组中值与对应频率加权求和得到 $83$。",
+          "evidence": "计算得出平均成绩估计值 $83$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/statistics-histogram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "stats-q2-percentile-sorted",
+      "nodes": [
+        "descriptive-statistics-and-histograms"
+      ],
+      "prompt_latex": "已知一组 $8$ 个样本数据为 $12, 18, 15, 22, 19, 25, 16, 21$，求该组数据的第 $75$ 百分位数。",
+      "worked_solution_latex": "将数据从小到大排序得 $12, 15, 16, 18, 19, 21, 22, 25$。\n计算位置 $i = 8 \\times 75\\% = 6$，因为 $i$ 为整数，所以第 $75$ 百分位数为第 $6$ 项与第 $7$ 项的平均值，即 $\\frac{21 + 22}{2} = 21.5$。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "percentile-index-off-by-one"
+      ],
+      "rubric": [
+        {
+          "id": "sort-data",
+          "description": "先将 $8$ 个数据按升序正确排序。",
+          "evidence": "写出升序序列 $12, 15, 16, 18, 19, 21, 22, 25$。",
+          "points": 1
+        },
+        {
+          "id": "compute-p75",
+          "description": "由 $i = 6$ 为整数取第 $6$、$7$ 项平均得 $21.5$。",
+          "evidence": "写出 $\\frac{21+22}{2}=21.5$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/statistics-histogram.svg",
+          "version": 1
+        }
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "stats-q3-variance-linear-transform",
+      "nodes": [
+        "descriptive-statistics-and-histograms"
+      ],
+      "prompt_latex": "已知样本数据 $x_1, x_2, x_3, x_4$ 的平均数为 $5$，方差为 $3$。若令 $y_i = 2 x_i + 1$（$i = 1, 2, 3, 4$），求新样本 $y_1, y_2, y_3, y_4$ 的平均数与方差。",
+      "worked_solution_latex": "由线性变换性质，新样本平均数为 $\\bar{y} = 2\\bar{x} + 1 = 2 \\times 5 + 1 = 11$。\n新样本方差为 $s_y^2 = 2^2 s_x^2 = 4 \\times 3 = 12$（平移常数 $1$ 不影响方差）。",
+      "validation_record": "duvi-phase1-original-v1",
+      "error_tags": [
+        "variance-scaling-forgotten"
+      ],
+      "rubric": [
+        {
+          "id": "new-mean",
+          "description": "求得新样本平均数 $\\bar{y} = 11$。",
+          "evidence": "写出 $\\bar{y} = 2 \\times 5 + 1 = 11$。",
+          "points": 1
+        },
+        {
+          "id": "new-variance",
+          "description": "正确应用平方缩放得到方差 $s_y^2 = 12$。",
+          "evidence": "写出 $s_y^2 = 2^2 \\times 3 = 12$。",
+          "points": 2
+        }
+      ],
+      "figures": [
+        {
+          "key": "phase1/figures/statistics-histogram.svg",
+          "version": 1
+        }
+      ]
+    }
+  ]
+}

@@ -11,10 +11,14 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from typing import NamedTuple
+
+from release_network import public_client_defines
 
 ROOT = Path(__file__).resolve().parents[1]
 CLIENT = ROOT / "apps" / "client"
 APP_NAME = "Duvi"
+MOBILE_ID = "ai.duvi.app"
 TARGETS = ("web", "android", "ios", "macos", "linux", "windows")
 HOSTS = {
     "darwin": ("web", "android", "ios", "macos"),
@@ -31,6 +35,71 @@ DESKTOP_BUNDLES = {
     "linux": ("release/bundle", "gztar"),
     "windows": ("runner/Release", "zip"),
 }
+_RELEASE_VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}(?:-beta)?")
+_INTERNET_PERMISSION = re.compile(
+    r"^[ \t]*<uses-permission\b[^>]*"
+    r"""android:name\s*=\s*["']android\.permission\.INTERNET["']"""
+    r"[^>]*(?:/>|>\s*</uses-permission>)[ \t]*\r?\n?",
+    re.MULTILINE,
+)
+
+
+class ReleaseVersion(NamedTuple):
+    candidate: str
+    native: str
+
+
+def parse_release_version(version):
+    """Split a release label into the candidate name and Flutter's build name.
+
+    Candidate file names and checksums keep a `-beta` suffix. Flutter keeps
+    only digits and dots in the Apple build name, so a dotted prerelease such
+    as `beta.1` becomes a fourth segment and App Store validation rejects it.
+    The embedded build name stays MAJOR.MINOR.PATCH, and the build number
+    stays a positive integer for Android versionCode, CFBundleVersion, and
+    the Windows file version.
+    """
+    if not _RELEASE_VERSION.fullmatch(version):
+        raise ValueError("--version must be MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta")
+    native = version.removesuffix("-beta")
+    return ReleaseVersion(version, native)
+
+
+def flutter_version_args(release, build_number):
+    return ["--build-name", release.native, "--build-number", build_number]
+
+
+def pubspec_version(release, build_number):
+    return f"{release.native}+{build_number}"
+
+
+def flutter_build_command(flutter, target, release, build_number, client_defines=()):
+    command = [
+        flutter,
+        "build",
+        "apk" if target == "android" else target,
+        "--release",
+        "--no-pub",
+        *flutter_version_args(release, build_number),
+        f"--dart-define=DUVI_RELEASE_VERSION={release.candidate}",
+        *client_defines,
+    ]
+    if target == "web":
+        command.append("--no-web-resources-cdn")
+    if target == "ios":
+        command.append("--no-codesign")
+    return command
+
+
+def candidate_filename(version, target, arch=None):
+    if target in DESKTOP_BUNDLES:
+        if arch not in ("x64", "arm64"):
+            raise ValueError(f"Expected x64 or arm64 for {target}, got {arch}")
+        extension = ".tar.gz" if DESKTOP_BUNDLES[target][1] == "gztar" else ".zip"
+        return f"duvi-{version}-{target}-{arch}{extension}"
+    if arch is not None:
+        raise ValueError(f"{target} candidates do not include an architecture")
+    return f"duvi-{version}-{OUTPUT_SUFFIXES[target]}"
 
 
 def replace(path, pattern, replacement):
@@ -46,14 +115,53 @@ def set_plist(path, values):
     path.write_bytes(plistlib.dumps(data, sort_keys=False))
 
 
+def ensure_android_internet(manifest):
+    """Keep a single INTERNET permission on the release manifest.
+
+    Flutter grants that permission only in the debug and profile overlays, so
+    the main manifest is what a release build is allowed to use.
+    """
+    text = manifest.read_text(encoding="utf-8")
+    permissions = list(_INTERNET_PERMISSION.finditer(text))
+    remainder = _INTERNET_PERMISSION.sub("", text)
+    if "android.permission.INTERNET" in remainder:
+        raise ValueError(
+            "Android release manifest must include android.permission.INTERNET exactly once"
+        )
+    if len(permissions) == 1 and text.count("android.permission.INTERNET") == 1:
+        return
+    opening = remainder.find("<manifest")
+    end = remainder.find(">", opening)
+    if opening < 0 or end < 0:
+        raise ValueError("Android manifest is missing a manifest element")
+    permission = '\n    <uses-permission android:name="android.permission.INTERNET"/>'
+    manifest.write_text(
+        remainder[: end + 1] + permission + remainder[end + 1 :],
+        encoding="utf-8",
+    )
+
+
 def configure_runner(stage, target):
     runner = stage / target
     if target == "android":
         manifest = runner / "app/src/main/AndroidManifest.xml"
         replace(manifest, r'(<application\s+[^>]*?android:label=")[^"]*', r"\g<1>Duvi")
-        for gradle in (runner / "app").glob("build.gradle*"):
-            replace(gradle, r"^[ \t]*signingConfig\s*[^\n]+\n", "")
+        ensure_android_internet(manifest)
+        gradle = runner / "app/build.gradle.kts"
+        replace(gradle, r'(applicationId\s*=\s*")ai\.duvi\.duvi"', rf'\g<1>{MOBILE_ID}"')
+        if f'applicationId = "{MOBILE_ID}"' not in gradle.read_text(encoding="utf-8"):
+            raise ValueError("Unexpected Android application ID")
+        replace(gradle, r"^[ \t]*signingConfig\s*[^\n]+\n", "")
     elif target == "ios":
+        project = runner / "Runner.xcodeproj/project.pbxproj"
+        replace(
+            project,
+            r"PRODUCT_BUNDLE_IDENTIFIER = ai\.duvi\.duvi\b",
+            f"PRODUCT_BUNDLE_IDENTIFIER = {MOBILE_ID}",
+        )
+        ids = re.findall(r"PRODUCT_BUNDLE_IDENTIFIER = ([^;]+);", project.read_text(encoding="utf-8"))
+        if MOBILE_ID not in ids or set(ids) - {MOBILE_ID, f"{MOBILE_ID}.RunnerTests"}:
+            raise ValueError("Unexpected iOS bundle identifier")
         set_plist(
             runner / "Runner/Info.plist",
             {
@@ -74,6 +182,8 @@ def configure_runner(stage, target):
                 runner / f"Runner/{configuration}.entitlements",
                 {
                     "com.apple.security.files.user-selected.read-only": True,
+                    # The sandbox denies outgoing connections unless this is set.
+                    "com.apple.security.network.client": True,
                 },
             )
     elif target == "web":
@@ -226,10 +336,14 @@ def pack(stage, target, output, version):
         if len(bundles) != 1:
             raise ValueError(f"Expected one x64 or arm64 {target} release bundle, got {bundles}")
         arch, contents = next(iter(bundles.items()))
-        base = output / f"duvi-{version}-{target}-{arch}"
-        return Path(shutil.make_archive(str(base), archive_format, contents))
+        filename = candidate_filename(version, target, arch)
+        archive_base = output / filename.removesuffix(".tar.gz").removesuffix(".zip")
+        archived = Path(shutil.make_archive(str(archive_base), archive_format, contents))
+        if archived.name != filename:
+            raise ValueError(f"Archive name {archived.name} did not match {filename}")
+        return archived
 
-    destination = output / f"duvi-{version}-{OUTPUT_SUFFIXES[target]}"
+    destination = output / candidate_filename(version, target)
     if target == "android":
         apk = build / "app/outputs/flutter-apk/app-release.apk"
         require_unsigned_apk(apk)
@@ -248,7 +362,7 @@ def pack(stage, target, output, version):
     return destination
 
 
-def build_release(stage, target, flutter, output, version):
+def build_release(stage, target, flutter, output, release, build_number, client_defines=()):
     if not (stage / target).is_dir():
         run(
             [
@@ -264,22 +378,20 @@ def build_release(stage, target, flutter, output, version):
             ],
             stage,
         )
+    shutil.copyfile(CLIENT / "pubspec.lock", stage / "pubspec.lock")
+    run([flutter, "pub", "get", "--enforce-lockfile"], stage)
     configure_runner(stage, target)
     apply_icons(stage, target)
 
-    command = [flutter, "build", "apk" if target == "android" else target, "--release"]
+    command = flutter_build_command(flutter, target, release, build_number, client_defines)
     env = os.environ.copy()
-    if target == "web":
-        command.append("--no-web-resources-cdn")
-    if target == "ios":
-        command.append("--no-codesign")
     if target == "macos":
         # Flutter forwards FLUTTER_XCODE_* as xcodebuild settings.
         env.update(
             FLUTTER_XCODE_CODE_SIGNING_ALLOWED="NO", FLUTTER_XCODE_CODE_SIGNING_REQUIRED="NO"
         )
     run(command, stage, env)
-    return pack(stage, target, output, version)
+    return pack(stage, target, output, release.candidate)
 
 
 def write_candidates(packages, output):
@@ -315,14 +427,24 @@ def main():
         "install Pillow to resize branding assets.",
     )
     parser.add_argument("--target", choices=(*TARGETS, "all"), required=True)
-    parser.add_argument("--version", default="0.1.0")
-    parser.add_argument("--build-number", default="1")
+    parser.add_argument(
+        "--version",
+        default="0.3.0",
+        help="MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-beta (default: 0.3.0)",
+    )
+    parser.add_argument("--build-number", default="5")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "dist/releases")
     args = parser.parse_args()
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", args.version):
-        parser.error("--version must use MAJOR.MINOR.PATCH")
+    try:
+        release = parse_release_version(args.version)
+    except ValueError as error:
+        parser.error(str(error))
     if not re.fullmatch(r"[1-9][0-9]*", args.build_number):
         parser.error("--build-number must be a positive integer")
+    try:
+        client_defines = public_client_defines()
+    except ValueError as error:
+        parser.error(str(error))
 
     supported = HOSTS.get(sys.platform, ())
     targets = supported if args.target == "all" else (args.target,)
@@ -357,8 +479,17 @@ def main():
             ),
         )
         pubspec = stage / "pubspec.yaml"
-        replace(pubspec, r"^version:[^\n]*", f"version: {args.version}+{args.build_number}")
-        packages = [build_release(stage, target, flutter, temp, args.version) for target in targets]
+        replace(
+            pubspec,
+            r"^version:[^\n]*",
+            f"version: {pubspec_version(release, args.build_number)}",
+        )
+        packages = [
+            build_release(
+                stage, target, flutter, temp, release, args.build_number, client_defines
+            )
+            for target in targets
+        ]
         write_candidates(packages, output)
 
 

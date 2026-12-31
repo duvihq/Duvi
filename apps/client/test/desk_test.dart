@@ -2,8 +2,14 @@ import 'package:duvi_client/app.dart';
 import 'package:duvi_client/core/domain/study_plan.dart';
 import 'package:duvi_client/features/desk/desk.dart';
 import 'package:duvi_client/features/desk/study_controller.dart';
+import 'package:duvi_client/features/lesson/geometry.dart';
+import 'package:duvi_client/features/lesson/lesson.dart';
+import 'package:duvi_client/features/paper/capture.dart';
 import 'package:duvi_client/features/paper/diagnosis.dart';
+import 'package:duvi_client/features/paper/l10n/instant_paper_zh.dart';
 import 'package:duvi_client/features/paper/results.dart';
+import 'package:duvi_client/features/planner/l10n/planner_zh.dart';
+import 'package:duvi_client/features/quiz/l10n/quiz_zh.dart';
 import 'package:duvi_client/l10n/desk_zh.dart';
 import 'package:duvi_client/l10n/lesson_zh.dart';
 import 'package:duvi_client/l10n/paper_zh.dart';
@@ -11,9 +17,12 @@ import 'package:duvi_client/ui/studio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/plan_score.dart';
 
 void main() {
-  testWidgets('safe area keeps the plan action above the second question', (
+  testWidgets('narrow safe area places plan support before the questions', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -33,9 +42,117 @@ void main() {
     );
     expect(
       tester.getTopLeft(find.text(PaperZh.plan)).dy,
-      lessThan(tester.getTopLeft(find.text(PaperZh.question(2))).dy),
+      lessThan(tester.getTopLeft(find.text(PaperZh.question(1))).dy),
+    );
+    expect(
+      tester.widget<Label>(find.widgetWithText(Label, PaperZh.tag)).color,
+      sun,
     );
   });
+
+  testWidgets('phone review aligns the mark label and highlights wrong marks', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: Capture(sample: true))),
+    );
+    final prompt = find.byType(TextFormField).first;
+    expect(
+      tester.getTopLeft(find.text(PaperZh.mark)).dx,
+      tester.getTopLeft(prompt).dx,
+    );
+    final wrong = find.widgetWithText(ChoiceChip, PaperZh.marks.first);
+    expect(tester.widget<ChoiceChip>(wrong).selectedColor, sun);
+  });
+
+  testWidgets('new phone plan offers diagnosis before any planned work', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    addTearDown(SharedPreferences.resetStatic);
+    await tester.pumpWidget(const ProviderScope(child: DuviApp()));
+    await tester.pumpAndSettle();
+
+    final dailyTab = find.text(PlannerZh.horizonDaily);
+    await tester.ensureVisible(dailyTab);
+    await tester.pumpAndSettle();
+    await tester.tap(dailyTab);
+    await tester.pumpAndSettle();
+    final restart = find.text(Zh.restart);
+    await tester.ensureVisible(restart);
+    await tester.pumpAndSettle();
+    expect(restart.hitTestable(), findsOneWidget);
+    expect(find.text(Zh.noHistory), findsWidgets);
+    for (final task in Zh.tasks) {
+      expect(find.text(task), findsNothing);
+    }
+  });
+
+  testWidgets('growth history opens from planner and starts at question one', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const ProviderScope(child: DuviApp()));
+    await tester.pumpAndSettle();
+
+    final historyTile = find.text(PlannerZh.openHistory);
+    await tester.scrollUntilVisible(
+      historyTile,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(historyTile);
+    await tester.pumpAndSettle();
+    expect(find.text(Zh.history), findsOneWidget);
+    expect(find.text(QuizZh.clear), findsNothing);
+    await tester.tap(find.text(QuizZh.start));
+    await tester.pumpAndSettle();
+    expect(find.text(QuizZh.progress(1)), findsOneWidget);
+    expect(find.text(QuizZh.start), findsNothing);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text(PlannerZh.openHistory), findsOneWidget);
+  });
+
+  for (final model in [false, true]) {
+    testWidgets('phone lesson puts practice before actions (model: $model)', (
+      tester,
+    ) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(home: Lesson(StudyTask.repair, model: model)),
+        ),
+      );
+      final finish = find.text(LessonZh.finish);
+      await tester.scrollUntilVisible(
+        finish,
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final finishY = tester.getTopLeft(finish).dy;
+      expect(tester.getTopLeft(find.byType(Diagram)).dy, lessThan(finishY));
+      expect(
+        tester.getTopLeft(find.text(LessonZh.linked)).dy,
+        lessThan(finishY),
+      );
+    });
+  }
+
   test('ignore only untouched continuation pages, not partial answers', () {
     final first = examples().first;
     const next = Entry('', '', Mark.unknown, page: 2);
@@ -49,7 +166,7 @@ void main() {
   test('a perfect first retest does not introduce new remediation', () {
     final container = ProviderContainer();
     addTearDown(container.dispose);
-    container.read(studyProvider.notifier).grade(20, 20);
+    container.read(studyProvider.notifier).grade(planScore(20, 20));
     expect(container.read(studyProvider).repair, isFalse);
   });
   test('clearing a paper keeps unrelated progress', () {
@@ -59,7 +176,7 @@ void main() {
     actions.record(Paper(PaperSource.homework, examples()));
     actions.adjust(30);
     actions.confirm(Chapter.sets);
-    actions.grade(16, 20);
+    actions.grade(planScore(16, 20));
     actions.report('recheck this step');
     actions.reset();
     final day = container.read(studyProvider);
@@ -120,7 +237,7 @@ void main() {
     final day = container.read(studyProvider);
     expect(day.previous, before);
     expect(day.plan.first.task, StudyTask.repair);
-    actions.grade(8, 10);
+    actions.grade(planScore(8, 10));
     final adjusted = container.read(studyProvider);
     expect(adjusted.previous, day.plan);
     expect(total(adjusted.plan), lessThan(total(day.plan)));
@@ -149,11 +266,40 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        expect(find.text(Zh.capture), findsOneWidget);
+        expect(find.widgetWithText(FilledButton, Zh.capture), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
     });
   }
+  testWidgets('scrolled phone review opens a readable diagnosis', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      const ProviderScope(child: MaterialApp(home: Capture(sample: true))),
+    );
+    await tester.pumpAndSettle();
+    final review = find.ancestor(
+      of: find.text(PaperZh.sampleStep),
+      matching: find.byType(ListView),
+    );
+    await tester.drag(review, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    final scrollable = find.descendant(
+      of: review,
+      matching: find.byType(Scrollable),
+    );
+    expect(
+      tester.state<ScrollableState>(scrollable.first).position.pixels,
+      greaterThan(0),
+    );
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ErrorWidget), findsNothing);
+  });
+
   testWidgets(
     'sample transcription leads to the quoted error, lesson and plan',
     (tester) async {
@@ -163,7 +309,17 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(const ProviderScope(child: DuviApp()));
       await tester.pumpAndSettle();
-      await tester.tap(find.textContaining(Zh.demo));
+      await tester.tap(find.text(Zh.navCapture).first);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(InstantPaperZh.advancedToolsTitle),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text(InstantPaperZh.advancedToolsTitle));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(PaperZh.sample));
+      await tester.tap(find.text(PaperZh.sample));
       await tester.pumpAndSettle();
       expect(find.text(PaperZh.sampleStep), findsOneWidget);
       for (final field in tester.widgetList<TextField>(
@@ -193,6 +349,12 @@ void main() {
       await tester.tap(find.text(PaperZh.plan));
       await tester.pumpAndSettle();
       expect(find.text(Zh.tasks[1]), findsOneWidget);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(Zh.navPlan));
+      await tester.pumpAndSettle();
     },
   );
 }

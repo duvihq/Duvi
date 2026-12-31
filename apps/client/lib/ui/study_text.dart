@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/math_zh.dart';
 import '../l10n/paper_zh.dart';
 import '../l10n/reference_zh.dart';
 
@@ -118,15 +119,22 @@ class Equation extends StatelessWidget {
     final base = DefaultTextStyle.of(context).style.merge(style);
     const fallback = Text(PaperZh.formulaError);
     if (source.length > 1024) return fallback;
+    final math = Math.tex(
+      source,
+      textStyle: TextStyle(fontSize: base.fontSize, color: base.color),
+      onErrorFallback: (_) => fallback,
+    );
+    if (math.parseError != null) return fallback;
     return Directionality(
       textDirection: TextDirection.ltr,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         primary: false,
-        child: Math.tex(
-          source,
-          textStyle: TextStyle(fontSize: base.fontSize, color: base.color),
-          onErrorFallback: (_) => fallback,
+        child: Semantics(
+          container: true,
+          excludeSemantics: true,
+          label: speakMathZh(source).trim(),
+          child: math,
         ),
       ),
     );

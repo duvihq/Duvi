@@ -31,6 +31,8 @@ targeted course recommendations, and edge-cached media delivery.
 ├── infra/
 │   └── docker-compose.yml      # Local PostgreSQL 16 + pgvector and MinIO (S3-compatible)
 ├── scripts/
+│   ├── build-release.sh        # Unsigned multi-platform release candidates
+│   ├── build_release.py        # Version checks, native versions, and checksums
 │   ├── check_commits.py        # Conventional Commits validator for CI and local checks
 │   ├── cleanup-merged.sh       # Removes merged/gone local & remote branches and clean worktrees
 │   ├── export_openapi.py       # Regenerates packages/contracts/openapi.json
@@ -88,7 +90,9 @@ local integration tests, and the contracts downstream learning blocks use.
 ### Flutter client (`apps/client`)
 
 Use Flutter 3.50.3. Generate platform runners in a disposable copy of the
-client (the generated projects are not source files):
+client. The generated projects are not source files; the branded web entry
+point in `apps/client/web/index.html` is kept in source and should not be
+overwritten:
 
 ```bash
 stage="$(mktemp -d)"
@@ -122,12 +126,29 @@ update("ios/Runner/Info.plist", {
 for config in ("DebugProfile", "Release"):
     update(f"macos/Runner/{config}.entitlements", {
         "com.apple.security.files.user-selected.read-only": True,
+        "com.apple.security.network.client": True,
     })
 PY
 ```
 
+### Unsigned release candidates
+
+`scripts/build-release.sh` packages unsigned candidates for the platforms
+this host can build. `--version` is `MAJOR.MINOR.PATCH` or
+`MAJOR.MINOR.PATCH-beta`. The beta label is included in candidate file
+names and `SHA256SUMS.txt`. The version embedded in the app is the numeric
+`MAJOR.MINOR.PATCH` and a positive `--build-number`, which keeps Apple,
+Windows, and Android version fields valid. The Android release manifest
+includes internet access once, and both macOS sandbox entitlements allow
+outgoing network connections. Optional public settings `DUVI_API_ORIGIN`,
+`DUVI_KEYCLOAK_ISSUER`, and `DUVI_KEYCLOAK_CLIENT_ID` are forwarded as
+dart-defines only when all three are set; omit them to keep the offline
+client. [CI](docs/ci.md) describes how pull requests, tags, and manual
+runs choose the version and those repository variables.
+
 ## Documentation
 
+- [Changelog](CHANGELOG.md) — Beta changes and known limitations
 - [Design guide](design/README.md) — Brand usage, asset generation and GitHub imagery
 - [AGENTS.md](AGENTS.md) — Core repository rules and commit conventions
 - [GLOSSARY.md](GLOSSARY.md) — Canonical domain terms and anti-synonyms

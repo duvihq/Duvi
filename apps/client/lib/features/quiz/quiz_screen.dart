@@ -12,16 +12,22 @@ import 'quiz_result_view.dart';
 import 'quiz_session.dart';
 import 'quiz_widgets.dart';
 
+enum QuizEntry { intro, firstQuestion }
+
 class QuizScreen extends StatefulWidget {
   const QuizScreen({
     super.key,
     required this.onComplete,
+    this.onHistoryCleared,
     this.historyStore = const LocalQuizHistoryStore(),
     this.questionSource = const DemoQuizQuestionSource(),
+    this.entry = QuizEntry.intro,
   });
-  final void Function(int earned, int maximum) onComplete;
+  final ValueChanged<ScoreRecord> onComplete;
+  final void Function()? onHistoryCleared;
   final QuizHistoryStore historyStore;
   final QuizQuestionSource questionSource;
+  final QuizEntry entry;
   @override
   State<QuizScreen> createState() => _QuizScreenState();
 }
@@ -56,7 +62,13 @@ class _QuizScreenState extends State<QuizScreen> {
           1;
       final questions = widget.questionSource.questions(sequence);
       if (mounted) {
-        setState(() => _state = QuizIntro(questions, history, sequence));
+        final intro = QuizIntro(questions, history, sequence);
+        setState(
+          () => _state = switch (widget.entry) {
+            QuizEntry.intro => intro,
+            QuizEntry.firstQuestion => startQuiz(intro),
+          },
+        );
       }
     } on Exception {
       if (mounted) setState(() => _state = const QuizLoadFailed());
@@ -93,7 +105,7 @@ class _QuizScreenState extends State<QuizScreen> {
       );
       setState(() => _state = QuizFinished(run, record, SaveStatus.saving));
       if (_scroll.hasClients) _scroll.jumpTo(0);
-      widget.onComplete(record.earned, record.maximum);
+      widget.onComplete(record);
       await _save(run, record);
     }
   }
@@ -113,6 +125,46 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
+  Future<void> _openResultsChild(String path) async {
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    await context.push<void>(path);
+    if (!mounted) return;
+    final result = _state;
+    if (result is! QuizFinished ||
+        result.saveStatus == SaveStatus.saving ||
+        result.saveStatus == SaveStatus.failed) {
+      return;
+    }
+
+    // History may have been cleared or extended while a child page was open.
+    // Only older, retained scores can be a baseline for this result.
+    final run = result.run;
+    QuizFinished refreshed(
+      SaveStatus status, [
+      List<ScoreRecord> older = const [],
+    ]) => QuizFinished(
+      QuizRun(run.questions, older, run.sequence, run.scores),
+      result.record,
+      status,
+    );
+    final request = refreshed(SaveStatus.checking);
+    setState(() => _state = request);
+    QuizFinished next;
+    try {
+      final records = await widget.historyStore.read();
+      final index = records.indexWhere((r) => r.id == result.record.id);
+      next = index < 0
+          ? refreshed(SaveStatus.removed)
+          : refreshed(
+              SaveStatus.saved,
+              List.unmodifiable(records.skip(index + 1)),
+            );
+    } on Exception {
+      next = refreshed(SaveStatus.unverified);
+    }
+    if (mounted && identical(_state, request)) setState(() => _state = next);
+  }
+
   Future<void> _reflect() async {
     final reflection = await showQuizReflection(context, _reflection);
     if (mounted && reflection != null) setState(() => _reflection = reflection);
@@ -122,6 +174,7 @@ class _QuizScreenState extends State<QuizScreen> {
     if (!await confirmClearQuizHistory(context) || !mounted) return;
     try {
       await widget.historyStore.clear();
+      widget.onHistoryCleared?.call();
       if (mounted) await _load();
     } on Exception {
       if (mounted) {
@@ -194,6 +247,7 @@ class _QuizScreenState extends State<QuizScreen> {
         main: QuizResultView(
           state: state,
           onReflect: _reflect,
+          onOpen: _openResultsChild,
           onRetrySave: () => _save(state.run, state.record),
           reflectionKept: _reflection.any((value) => value.trim().isNotEmpty),
         ),
@@ -237,7 +291,7 @@ class _QuizScreenState extends State<QuizScreen> {
       const SizedBox(height: 12),
       TextButton(
         onPressed: () async {
-          await context.push('/history');
+          await context.push('/history?from=quiz');
           if (mounted && _state is QuizIntro) await _load();
         },
         child: const Text(QuizZh.history),

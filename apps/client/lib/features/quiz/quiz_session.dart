@@ -38,7 +38,7 @@ class QuizReviewing extends QuizState {
   final QuestionScore score;
 }
 
-enum SaveStatus { saving, saved, failed }
+enum SaveStatus { saving, saved, failed, checking, removed, unverified }
 
 class QuizFinished extends QuizState {
   const QuizFinished(this.run, this.record, this.saveStatus);

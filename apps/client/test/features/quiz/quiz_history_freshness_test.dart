@@ -14,15 +14,18 @@ void main() {
   late Map<String, Object> disk;
   late bool writesAccepted;
   late bool clearsAccepted;
+  String? invalidReply;
 
   setUp(() {
     disk = {};
+    invalidReply = null;
     writesAccepted = true;
     clearsAccepted = true;
     SharedPreferences.resetStatic();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           final args = call.arguments as Map<Object?, Object?>?;
+          if (call.method == invalidReply) return 'unsupported';
           switch (call.method) {
             case 'getAll':
               return Map<String, Object>.of(disk);
@@ -45,6 +48,30 @@ void main() {
         .setMockMethodCallHandler(channel, null);
     SharedPreferences.resetStatic();
   });
+
+  test(
+    'unexpected platform errors are recoverable at every boundary',
+    () async {
+      final storageFailure = throwsA(isA<QuizHistoryStorageException>());
+      invalidReply = 'getAll';
+      await expectLater(store.read(), storageFailure);
+      invalidReply = null;
+      await store.append(record(1));
+      invalidReply = 'getAll';
+      await expectLater(store.read(), storageFailure);
+      invalidReply = 'setString';
+      await expectLater(store.append(record(2)), storageFailure);
+      expect((await store.read()).single.sequence, 1);
+      invalidReply = null;
+      await store.append(record(2));
+      invalidReply = 'remove';
+      await expectLater(store.clear(), storageFailure);
+      expect((await store.read()).map((r) => r.sequence), [2, 1]);
+      invalidReply = null;
+      await store.clear();
+      expect(await store.read(), isEmpty);
+    },
+  );
 
   test('reads another tab updates and preserves them during append', () async {
     await store.append(record(1));

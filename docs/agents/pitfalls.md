@@ -25,6 +25,45 @@ them.
 
 ## Flutter / Dart Client
 
+- **Symptom:** With a 15-minute budget, a review used 10 minutes and the
+  forecast put the retest tomorrow. A fresh day could repeat the review
+  forever, even with the same budget and chapter.
+  - **Root cause:** Discarding all completions at midnight lost which
+    prerequisites and tasks had already been covered in the current round.
+  - **Guard / Check:** Track prior coverage separately from today's work,
+    reset daily minutes and skips, and compare actual calendar advances
+    against the forecast in `apps/client/test/study_resume_test.dart`.
+
+- **Symptom:** A 16/20 quiz with 4/8 on angle bisectors could skip repair
+  until restart. A 12/20 quiz with 8/8 on that node could add it instead.
+  - **Root cause:** The completion callback sent only totals. Recall read
+    the repair node, while both task durations used the overall score.
+    Testing for default field values also allowed a late startup read
+    after the student opened and cleared a paper.
+  - **Guard / Check:** Derive both decisions from the same score record,
+    shorten work only with evidence for that node, and restore only into
+    the untouched startup snapshot. See `apps/client/test/plan_mastery_test.dart`
+    and `apps/client/test/saved_quiz_plan_test.dart`.
+
+- **Symptom:** Reopening Duvi showed new-student onboarding and an empty
+  forecast even though Growth History still listed a completed quiz.
+  - **Root cause:** `StudyDay` is session memory. Scores persist behind
+    `QuizHistoryStore`, and the plan never read them. Replaying `grade`
+    would also charge today's budget and could replace work started while
+    the read was still in flight.
+  - **Guard / Check:** Startup recall restores the newest quiz as plan
+    evidence and repair-node mastery without spent time, ignores a late
+    read after the session changes or history is cleared, and drops that
+    evidence on clear. See `apps/client/test/saved_quiz_plan_test.dart`.
+
+- **Symptom:** Removing the web exclusion dirties the checkout after dependency
+  installation.
+  - **Root cause:** Flutter 3.50.3 automatically adds platform directories
+    to the analyzer exclusions during `flutter pub get`.
+  - **Guard / Check:** Keep Dart under `lib/`. The web runner policy test in
+    `services/api/tests/policy/test_repo_rules.py` rejects Dart in `web/`
+    and checks that the release manifest resolves its icon assets.
+
 - **Symptom:** Reflection text was still in hidden browser inputs after
   leaving the quiz, despite not being in the score store.
   - **Root cause:** Flutter Web's default empty autofill hints still let the
@@ -52,13 +91,41 @@ them.
 
 ## Backend, Database & Storage
 
-*(No entries yet.)*
+- **Symptom:** A phone or browser cannot load a paper `read_url`, or MinIO
+  returns `SignatureDoesNotMatch` after the URL host was changed to the public
+  name.
+  - **Root cause:** SigV4 covers the host. Signing `STORAGE_ENDPOINT` and
+    rewriting the URL invalidates the signature. `localhost` is not reachable
+    from a phone. Local Compose MinIO is HTTP (`STORAGE_SECURE=false`) while
+    the public endpoint stays HTTPS. A reverse proxy that replaces `Host`
+    invalidates the signature. Missing CORS rules can block browser reads.
+  - **Guard / Check:** `MinioAssets` signs an optional validated public HTTPS
+    endpoint with a dedicated client and configured region. Writes stay on the
+    internal client. See `services/api/tests/unit/test_paper_storage.py` and
+    [docs/api-persistence.md](../api-persistence.md).
 
 ## AI, Retrieval & Evaluation
 
 *(No entries yet.)*
 
 ## Tooling, Git & CI
+
+- **Symptom:** The generated mobile stage resolved `vector_math` 2.4.3
+  while the checked-in Flutter lockfile specified 2.4.4.
+  - **Root cause:** Runner generation left the staged build free to
+    resolve a different dependency graph.
+  - **Guard / Check:** Restore the source lockfile after runner generation,
+    run `flutter pub get --enforce-lockfile` and build with `--no-pub`.
+
+- **Symptom:** Unsigned Android and macOS release candidates cannot reach
+  the API or Keycloak even when the public client settings are present.
+  - **Root cause:** Flutter 3.50.3 grants `android.permission.INTERNET` only
+    in the debug and profile manifests. Its macOS sandbox entitlements do
+    not include `com.apple.security.network.client`.
+  - **Guard / Check:** `scripts/build_release.py` adds that permission to
+    the staged release manifest exactly once and sets outgoing network on
+    both sandbox entitlements. See
+    `services/api/tests/unit/test_build_release.py`.
 
 - **Symptom:** With Flutter 3.50.3 and JDK 17, Android release builds fail
   in `:image_picker_android:lintVitalAnalyzeRelease` when lint calls

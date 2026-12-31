@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_navigation.dart';
 import '../../ui/study_text.dart';
 import 'study_controller.dart';
 
@@ -15,63 +16,81 @@ class PlanScreen extends ConsumerWidget {
     final day = ref.watch(studyProvider);
     return Detail(
       Zh.plan,
-      child: Pair(
-        main: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(Zh.date(DateTime.now()), style: caption),
-            gap8,
-            const Text(Zh.today, style: title),
-            gap16,
-            PlanCard(day),
-            gap16,
-            if (day.previous != null) Changes(day),
-          ],
-        ),
-        side: Column(
-          children: [
-            Budget(day),
-            gap16,
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      bottom: usesBottomBar(context) ? const StudyNavigation(0) : null,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final split = Pair.canSplit(context, box.maxWidth);
+          return Pair(
+            main: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(Zh.date(day.date), style: caption),
+                gap8,
+                const SectionHeading(Zh.today, style: title),
+                gap16,
+                if (!split) ...[Budget(day), gap16],
+                if (day.hasPlanEvidence) ...[
+                  PlanCard(day),
+                  if (day.previous != null) ...[gap16, Changes(day)],
+                ] else if (!day.awaitingQuizRecall)
+                  const Text(Zh.noHistory, style: body),
+              ],
+            ),
+            side: Column(
+              children: [
+                if (split) ...[Budget(day), gap16],
+                _Week(day),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Week extends StatelessWidget {
+  const _Week(this.day);
+  final StudyDay day;
+  @override
+  Widget build(BuildContext context) {
+    final today = day.date;
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(Zh.future, style: strong),
+          gap8,
+          const Text(Zh.forecast, style: caption),
+          if (day.hasPlanEvidence)
+            for (final (i, items) in day.week.indexed) ...[
+              gap16,
+              Wrap(
+                spacing: 16,
                 children: [
-                  const Text(Zh.future, style: strong),
-                  gap16,
-                  for (final date in List.generate(
-                    7,
-                    (i) => DateTime.now().add(Duration(days: i)),
-                  ))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        spacing: 16,
-                        children: [
-                          Text(Zh.date(date), style: body),
-                          Text(
-                            Zh.duration(
-                              total(
-                                date.day == DateTime.now().day
-                                    ? day.plan
-                                    : schedule(
-                                        budget: day.budget,
-                                        needsRepair: day.repair,
-                                        completed: {},
-                                        scorePercent: day.percent,
-                                      ),
-                              ),
-                            ),
-                            style: strong,
-                          ),
-                        ],
-                      ),
-                    ),
+                  Text(
+                    Zh.date(DateTime(today.year, today.month, today.day + i)),
+                    style: body,
+                  ),
+                  Text(
+                    items.isEmpty
+                        ? i == 0
+                              ? Zh.free
+                              : Zh.roundDone
+                        : Zh.duration(total(items)),
+                    style: strong,
+                  ),
                 ],
               ),
-            ),
-          ],
-        ),
+              if (items.isNotEmpty)
+                Text(
+                  items
+                      .map((a) => '${Zh.name(a)} · ${Zh.duration(a.minutes)}')
+                      .join('\n'),
+                  style: caption,
+                ),
+            ],
+        ],
       ),
     );
   }
@@ -82,21 +101,38 @@ class Changes extends StatelessWidget {
   final StudyDay day;
   @override
   Widget build(BuildContext context) {
-    final before = {for (final a in day.previous!) a.task: a.minutes};
+    final before = {for (final a in day.previous!) a.task: a};
     final now = day.plan;
     final lines = [
       for (final a in now)
-        if (before[a.task] != a.minutes) Zh.changeLine(a, before[a.task]),
-      for (final k in before.keys)
-        if (!now.any((a) => a.task == k))
-          '${day.completed.contains(k) ? Zh.done : Zh.removed}  ·  ${Zh.tasks[k.index]}',
+        if (before[a.task]?.minutes != a.minutes ||
+            before[a.task]?.school != a.school)
+          Zh.changeLine(
+            a,
+            before[a.task]?.school == a.school ? before[a.task]?.minutes : null,
+          ),
+      for (final a in before.values)
+        if (day.completed.contains(a.task)) '${Zh.done}  ·  ${Zh.name(a)}',
     ];
+    final week = day.week;
+    for (final (i, items) in week.indexed.skip(1)) {
+      for (final a in items) {
+        final reason = day.skipped.contains(a.task)
+            ? Zh.skip
+            : a.task == StudyTask.practice &&
+                  day.repair &&
+                  day.skipped.contains(StudyTask.repair)
+            ? Zh.afterRepair
+            : Zh.budgetLimit;
+        lines.add(Zh.deferred(Zh.name(a), i, reason));
+      }
+    }
     return Panel(
       color: const Color(0xffe1fbf3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(Zh.before, style: strong),
+          const SectionHeading(Zh.before, style: strong),
           gap8,
           StudyText(
             lines.isEmpty ? Zh.noChange : lines.join('\n'),
@@ -116,55 +152,132 @@ class Budget extends ConsumerWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(Zh.adjust, style: strong),
+        const SectionHeading(Zh.adjust, style: strong),
         gap16,
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final value in [15, 30, 45, 60, 90])
-              ChoiceChip(
-                label: Text(Zh.duration(value)),
-                selected: day.budget == value,
-                selectedColor: mint,
-                onSelected: (_) =>
-                    ref.read(studyProvider.notifier).adjust(value),
-              ),
-          ],
+        RadioGroup<int>(
+          groupValue: day.budget,
+          onChanged: (value) {
+            if (value != null) ref.read(studyProvider.notifier).adjust(value);
+          },
+          child: const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _BudgetChip(15),
+              _BudgetChip(30),
+              _BudgetChip(45),
+              _BudgetChip(60),
+              _BudgetChip(90),
+            ],
+          ),
         ),
-        gap16,
-        Text(Zh.remaining(day), style: caption),
+        gap8,
+        const Text(Zh.dayScope, style: caption),
+        if (day.spent > 0) ...[gap16, Text(Zh.used(day.spent), style: caption)],
       ],
     ),
   );
 }
 
-class PlanCard extends StatelessWidget {
+class _BudgetChip extends StatefulWidget {
+  const _BudgetChip(this.minutes);
+
+  final int minutes;
+
+  @override
+  State<_BudgetChip> createState() => _BudgetChipState();
+}
+
+class _BudgetChipState extends State<_BudgetChip> {
+  final _focusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RawRadio<int>(
+    value: widget.minutes,
+    mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
+    toggleable: false,
+    focusNode: _focusNode,
+    autofocus: false,
+    groupRegistry: RadioGroup.maybeOf<int>(context),
+    enabled: true,
+    builder: (context, state) {
+      final selected = state.value == true;
+      final side = state.states.contains(WidgetState.focused)
+          ? focusSide
+          : BorderSide(color: muted, width: selected ? 2 : 1);
+      final reduce = MediaQuery.disableAnimationsOf(context);
+      return AnimatedContainer(
+        key: ValueKey(reduce),
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 160),
+        curve: Curves.easeOut,
+        constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14 - side.width,
+          vertical: 8 - side.width,
+        ),
+        decoration: ShapeDecoration(
+          color: selected ? mint : Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: side,
+          ),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            Zh.duration(widget.minutes),
+            style: caption.copyWith(color: selected ? ink : muted),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+String studyTaskRoute(StudyTask task) => switch (task) {
+  StudyTask.practice => '/quiz',
+  StudyTask.review || StudyTask.repair || StudyTask.preview =>
+    '/lesson/${task.name}',
+};
+
+class PlanCard extends ConsumerWidget {
   const PlanCard(this.day, {super.key, this.compact = false});
   final StudyDay day;
   final bool compact;
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tasks = day.plan;
-    final inlineTime =
-        MediaQuery.textScalerOf(context).scale(16) > 20 ||
-        MediaQuery.sizeOf(context).width < 430;
+    final actions = ref.read(studyProvider.notifier);
     return Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 12,
-            children: [
-              Text(compact ? Zh.today : Zh.remaining(day), style: heading),
-              if (compact)
-                TextButton(
-                  onPressed: () => context.push('/plan'),
-                  child: const Text('${Zh.viewPlan}  ›'),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              children: [
+                SectionHeading(
+                  compact ? Zh.today : Zh.remaining(day),
+                  level: compact ? 2 : 3,
                 ),
-            ],
+                if (compact)
+                  TextButton(
+                    onPressed: () => context.push('/plan'),
+                    child: const Text('${Zh.viewPlan}  ›'),
+                  )
+                else
+                  Text(Zh.dailyBudget(day.budget), style: caption),
+              ],
+            ),
           ),
           if (compact)
             Text(Zh.summary(total(tasks), tasks.length), style: caption),
@@ -188,7 +301,17 @@ class PlanCard extends StatelessWidget {
             ],
           ),
           gap8,
-          if (tasks.isEmpty) const Text(Zh.empty, style: body),
+          if (tasks.isEmpty)
+            Text(
+              day.week.skip(1).any((items) => items.isNotEmpty)
+                  ? Zh.clear
+                  : Zh.empty,
+              style: body,
+            ),
+          if (!compact &&
+              day.repair &&
+              !day.finished.contains(StudyTask.practice))
+            const Text(Zh.priority, style: caption),
           for (final (index, a) in tasks.indexed) ...[
             if (index > 0) const Divider(height: 1),
             Tile(
@@ -198,34 +321,42 @@ class PlanCard extends StatelessWidget {
                 'clipboard-check',
                 'lightbulb',
               ][a.task.index],
-              Zh.tasks[a.task.index],
-              inlineTime
-                  ? '${Zh.duration(a.minutes)} · ${Zh.reasons[a.task.index]}'
-                  : Zh.reasons[a.task.index],
-              () => context.push(
-                [
-                  '/lesson/review',
-                  '/lesson/repair',
-                  '/quiz',
-                  '/lesson/preview',
-                ][a.task.index],
-              ),
+              Zh.name(a),
+              '${Zh.duration(a.minutes)} · ${Zh.reason(a, day)}',
+              () => context.push(studyTaskRoute(a.task)),
               tint: const [
                 Color(0xffe3faf4),
                 Color(0xffece7ff),
                 Color(0xffefedff),
                 Color(0xfffff4d1),
               ][a.task.index],
-              trailing: inlineTime
-                  ? null
-                  : Text(Zh.duration(a.minutes), style: caption),
             ),
+            if (!compact)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: () => actions.skip(a.task),
+                  child: Text(Zh.skip, semanticsLabel: Zh.skipTask(Zh.name(a))),
+                ),
+              ),
           ],
+          if (!compact)
+            for (final task in day.skipped)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(Zh.task(task, day.school), style: caption),
+                  TextButton(
+                    onPressed: () => actions.restore(task),
+                    child: const Text(Zh.restore),
+                  ),
+                ],
+              ),
           if (day.completed.isNotEmpty) ...[
             gap8,
             for (final task in day.completed)
               StudyText(
-                '✓  ${Zh.tasks[task.index]} · ${Zh.done}',
+                '✓  ${Zh.task(task, day.school)} · ${Zh.done}',
                 style: caption,
               ),
           ],

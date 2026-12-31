@@ -43,7 +43,9 @@ from duvi_api.interfaces.http.content_package import (
     Line,
     Package,
     Prose,
+    PublishedSolutionModel,
     Question,
+    QuestionKey,
     Slug,
     Version,
 )
@@ -73,7 +75,7 @@ class PreviewBody(StrictBody):
 class ReuseProbe(StrictBody):
     node: ContentNodeKey
     version: Version
-    question_key: Annotated[str, Field(pattern=r"^[a-f0-9]{64}:[a-z0-9-]{1,64}$")]
+    question_key: QuestionKey
     wrong_answer: Line
 
 
@@ -277,6 +279,15 @@ def create_content_router(
             get_store().published_payload(1, f"{node}:{version}")
         )
         return lesson_content
+
+    @router.get("/models/{node}/{model_id}/{version}")
+    def solution_model(
+        node: ContentNodeKey, model_id: Slug, version: Version, actor: Actor = identity
+    ) -> PublishedSolutionModel:
+        require_role(actor, {Role.STUDENT, *STAFF})
+        return PublishedSolutionModel.model_validate_json(
+            get_store().published_payload(1, f"model:{node}:{model_id}:{version}")
+        )
 
     @router.get("/questions/{key}")
     def question_prompt(key: str, actor: Actor = identity) -> dict[str, object]:

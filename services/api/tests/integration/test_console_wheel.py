@@ -43,7 +43,17 @@ def test_installed_console_serves_only_public_assets(tmp_path: Path) -> None:
     with ZipFile(wheel) as archive:
         archive.extractall(site)
     assets = site / "duvi_api/interfaces/http/content_console/assets"
-    assert len(CONSOLE_ASSETS) == 9
+    assert set(CONSOLE_ASSETS) == {
+        "duvi.css",
+        "app.png",
+        "word.png",
+        "scan-text.png",
+        "clipboard-check.png",
+        "notebook-pen.png",
+        "book-open.png",
+        "chart-line.png",
+        "Kubai-LICENSE.txt",
+    }
     assert {path.name for path in assets.iterdir()} == set(CONSOLE_ASSETS)
     for name, source in CONSOLE_ASSETS.items():
         assert (assets / name).read_bytes() == source.read_bytes()

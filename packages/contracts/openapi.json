@@ -18,6 +18,57 @@
         "title": "Actor",
         "type": "object"
       },
+      "AddCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "formula_latex": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Formula Latex",
+            "type": "string"
+          },
+          "page_number": {
+            "maximum": 6.0,
+            "minimum": 1.0,
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "printed_text": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Printed Text",
+            "type": "string"
+          },
+          "question_number": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Question Number",
+            "type": "string"
+          },
+          "student_handwriting_latex": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Student Handwriting Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "default": "unmarked",
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question_number",
+          "page_number"
+        ],
+        "title": "AddCandidateRequest",
+        "type": "object"
+      },
       "Asset": {
         "additionalProperties": false,
         "properties": {
@@ -41,6 +92,34 @@
         "title": "Asset",
         "type": "object"
       },
+      "BoundingBoxDto": {
+        "properties": {
+          "height": {
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "BoundingBoxDto",
+        "type": "object"
+      },
       "Budget": {
         "additionalProperties": false,
         "properties": {
@@ -61,6 +140,195 @@
           "key"
         ],
         "title": "Budget",
+        "type": "object"
+      },
+      "CapturedPageDto": {
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/LogicalAssetDto"
+          },
+          "byte_size": {
+            "title": "Byte Size",
+            "type": "integer"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "content_type": {
+            "title": "Content Type",
+            "type": "string"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page_number",
+          "asset",
+          "content_type",
+          "byte_size",
+          "sha256",
+          "width",
+          "height",
+          "origin",
+          "captured_at",
+          "device"
+        ],
+        "title": "CapturedPageDto",
+        "type": "object"
+      },
+      "CauseDto": {
+        "properties": {
+          "cause": {
+            "title": "Cause",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cause",
+          "confidence",
+          "evidence",
+          "node_ids"
+        ],
+        "title": "CauseDto",
+        "type": "object"
+      },
+      "ConfirmPaperRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reviewed_candidate_ids": {
+            "items": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Reviewed Candidate Ids",
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exam",
+                  "homework",
+                  "practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "ConfirmPaperRequest",
+        "type": "object"
+      },
+      "ConsentDecision": {
+        "enum": [
+          "granted",
+          "withdrawn"
+        ],
+        "title": "ConsentDecision",
+        "type": "string"
+      },
+      "ConsentInput": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/ConsentDecision"
+          },
+          "version": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "decision"
+        ],
+        "title": "ConsentInput",
+        "type": "object"
+      },
+      "ConsentRecordDto": {
+        "properties": {
+          "binding_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Binding Id"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ConsentDecision"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/IdentityRole"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "decision",
+          "role",
+          "binding_id",
+          "recorded_at"
+        ],
+        "title": "ConsentRecordDto",
         "type": "object"
       },
       "CourseRecommendationDto": {
@@ -106,6 +374,48 @@
         "title": "CourseRecommendationDto",
         "type": "object"
       },
+      "CreatePaperRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "device": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Device",
+            "type": "string"
+          },
+          "marking_status": {
+            "default": "marked",
+            "enum": [
+              "marked",
+              "unmarked",
+              "partial"
+            ],
+            "title": "Marking Status",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "exam",
+              "homework",
+              "practice"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "device",
+          "captured_at"
+        ],
+        "title": "CreatePaperRequest",
+        "type": "object"
+      },
       "Criterion": {
         "additionalProperties": false,
         "properties": {
@@ -142,6 +452,175 @@
         "title": "Criterion",
         "type": "object"
       },
+      "DiagnoseAttemptRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Item Id",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "question_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Question Latex",
+            "type": "string"
+          },
+          "student_step_latex": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Student Step Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "default": "unmarked",
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "question_latex",
+          "student_step_latex",
+          "node_ids"
+        ],
+        "title": "DiagnoseAttemptRequest",
+        "type": "object"
+      },
+      "DiagnosePaperCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "node_ids": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 3,
+              "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Node Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "node_ids"
+        ],
+        "title": "DiagnosePaperCandidateRequest",
+        "type": "object"
+      },
+      "DiagnosisDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/CauseDto"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "string"
+          },
+          "depth_reason": {
+            "title": "Depth Reason",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "causes",
+          "depth",
+          "depth_reason",
+          "trace_id"
+        ],
+        "title": "DiagnosisDto",
+        "type": "object"
+      },
+      "EditCandidateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "formula_latex": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Formula Latex"
+          },
+          "printed_text": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Printed Text"
+          },
+          "student_handwriting_latex": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Handwriting Latex"
+          },
+          "teacher_mark": {
+            "anyOf": [
+              {
+                "enum": [
+                  "correct",
+                  "incorrect",
+                  "unmarked"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teacher Mark"
+          }
+        },
+        "title": "EditCandidateRequest",
+        "type": "object"
+      },
       "Edition": {
         "properties": {
           "package": {
@@ -158,6 +637,35 @@
           "version"
         ],
         "title": "Edition",
+        "type": "object"
+      },
+      "ErrorCause": {
+        "additionalProperties": false,
+        "properties": {
+          "cause": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Cause",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "tag": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Tag",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tag",
+          "label",
+          "cause"
+        ],
+        "title": "ErrorCause",
         "type": "object"
       },
       "GradingBands": {
@@ -210,6 +718,61 @@
         "title": "GradingBands",
         "type": "object"
       },
+      "GuardianInviteDto": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "expires_at"
+        ],
+        "title": "GuardianInviteDto",
+        "type": "object"
+      },
+      "GuardianInviteInput": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 43,
+            "minLength": 43,
+            "pattern": "^[A-Za-z0-9_-]+$",
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "GuardianInviteInput",
+        "type": "object"
+      },
+      "GuardianLinkDto": {
+        "properties": {
+          "binding_id": {
+            "title": "Binding Id",
+            "type": "string"
+          },
+          "bound_at": {
+            "format": "date-time",
+            "title": "Bound At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "binding_id",
+          "bound_at"
+        ],
+        "title": "GuardianLinkDto",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -241,6 +804,113 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IdentityDeletionDto": {
+        "properties": {
+          "deleted_at": {
+            "format": "date-time",
+            "title": "Deleted At",
+            "type": "string"
+          },
+          "status": {
+            "const": "deleted",
+            "default": "deleted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deleted_at"
+        ],
+        "title": "IdentityDeletionDto",
+        "type": "object"
+      },
+      "IdentityExportDto": {
+        "properties": {
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDto"
+            },
+            "title": "Papers",
+            "type": "array"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentProfileDto"
+          }
+        },
+        "required": [
+          "exported_at",
+          "student",
+          "papers"
+        ],
+        "title": "IdentityExportDto",
+        "type": "object"
+      },
+      "IdentityPolicyDto": {
+        "properties": {
+          "consent_purpose": {
+            "const": "paper_processing",
+            "default": "paper_processing",
+            "title": "Consent Purpose",
+            "type": "string"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "data_scope": {
+            "const": "duvi_student_identity",
+            "default": "duvi_student_identity",
+            "title": "Data Scope",
+            "type": "string"
+          },
+          "guardian_consent_age": {
+            "title": "Guardian Consent Age",
+            "type": "integer"
+          },
+          "guardian_invite_minutes": {
+            "title": "Guardian Invite Minutes",
+            "type": "integer"
+          },
+          "identity_retention_days": {
+            "title": "Identity Retention Days",
+            "type": "integer"
+          },
+          "paper_retention_days": {
+            "default": 365,
+            "title": "Paper Retention Days",
+            "type": "integer"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/IdentityRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "guardian_consent_age",
+          "consent_version",
+          "guardian_invite_minutes",
+          "identity_retention_days"
+        ],
+        "title": "IdentityPolicyDto",
+        "type": "object"
+      },
+      "IdentityRole": {
+        "enum": [
+          "student",
+          "guardian"
+        ],
+        "title": "IdentityRole",
+        "type": "string"
+      },
       "IncompleteTask": {
         "additionalProperties": false,
         "properties": {
@@ -264,6 +934,75 @@
           "key"
         ],
         "title": "IncompleteTask",
+        "type": "object"
+      },
+      "LinkedQuestion": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "question_key": {
+            "pattern": "^[a-f0-9]{64}:[a-z0-9-]{1,64}$",
+            "title": "Question Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "question_key"
+        ],
+        "title": "LinkedQuestion",
+        "type": "object"
+      },
+      "LinkedStudentDto": {
+        "properties": {
+          "consent": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordDto"
+            },
+            "title": "Consent",
+            "type": "array"
+          },
+          "consent_required": {
+            "title": "Consent Required",
+            "type": "boolean"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "link": {
+            "$ref": "#/components/schemas/GuardianLinkDto"
+          }
+        },
+        "required": [
+          "link",
+          "display_name",
+          "consent_required",
+          "consent"
+        ],
+        "title": "LinkedStudentDto",
+        "type": "object"
+      },
+      "LogicalAssetDto": {
+        "properties": {
+          "asset_key": {
+            "title": "Asset Key",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_key",
+          "version"
+        ],
+        "title": "LogicalAssetDto",
         "type": "object"
       },
       "NextQuestionResponse": {
@@ -296,6 +1035,14 @@
             "title": "Assets",
             "type": "array"
           },
+          "error_causes": {
+            "items": {
+              "$ref": "#/components/schemas/ErrorCause"
+            },
+            "maxItems": 16,
+            "title": "Error Causes",
+            "type": "array"
+          },
           "kind": {
             "const": "node_lesson",
             "title": "Kind",
@@ -306,6 +1053,16 @@
             "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
             "title": "Node",
             "type": "string"
+          },
+          "prerequisites": {
+            "items": {
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Prerequisites",
+            "type": "array"
           },
           "text": {
             "maxLength": 4000,
@@ -369,13 +1126,17 @@
               "discriminator": {
                 "mapping": {
                   "node_lesson": "#/components/schemas/NodeLesson",
-                  "question": "#/components/schemas/Question"
+                  "question": "#/components/schemas/Question",
+                  "solution_model": "#/components/schemas/SolutionModel"
                 },
                 "propertyName": "kind"
               },
               "oneOf": [
                 {
                   "$ref": "#/components/schemas/NodeLesson"
+                },
+                {
+                  "$ref": "#/components/schemas/SolutionModel"
                 },
                 {
                   "$ref": "#/components/schemas/Question"
@@ -427,6 +1188,196 @@
         "title": "Package",
         "type": "object"
       },
+      "PaperCandidateDiagnosisDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/CauseDto"
+            },
+            "title": "Causes",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "string"
+          },
+          "depth_reason": {
+            "title": "Depth Reason",
+            "type": "string"
+          },
+          "item_id": {
+            "title": "Item Id",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "question_latex": {
+            "title": "Question Latex",
+            "type": "string"
+          },
+          "student_step_latex": {
+            "title": "Student Step Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "enum": [
+              "correct",
+              "incorrect",
+              "unmarked"
+            ],
+            "title": "Teacher Mark",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "causes",
+          "depth",
+          "depth_reason",
+          "trace_id",
+          "paper_id",
+          "candidate_id",
+          "item_id",
+          "teacher_mark",
+          "node_ids",
+          "question_latex",
+          "student_step_latex"
+        ],
+        "title": "PaperCandidateDiagnosisDto",
+        "type": "object"
+      },
+      "PaperDto": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionCandidateDto"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "captured_at": {
+            "format": "date-time",
+            "title": "Captured At",
+            "type": "string"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "is_ready_for_diagnosis": {
+            "title": "Is Ready For Diagnosis",
+            "type": "boolean"
+          },
+          "marking_status": {
+            "title": "Marking Status",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/components/schemas/CapturedPageDto"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "paper_id": {
+            "title": "Paper Id",
+            "type": "string"
+          },
+          "recognition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecognitionRunDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "paper_id",
+          "version",
+          "source",
+          "marking_status",
+          "device",
+          "captured_at",
+          "status",
+          "is_ready_for_diagnosis",
+          "pages",
+          "candidates",
+          "recognition",
+          "confirmed_at",
+          "updated_at"
+        ],
+        "title": "PaperDto",
+        "type": "object"
+      },
+      "PaperListDto": {
+        "properties": {
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/PaperDto"
+            },
+            "title": "Papers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "papers"
+        ],
+        "title": "PaperListDto",
+        "type": "object"
+      },
       "PraiseCopy": {
         "additionalProperties": false,
         "properties": {
@@ -475,6 +1426,95 @@
           "source"
         ],
         "title": "PreviewBody",
+        "type": "object"
+      },
+      "PublishedSolutionModel": {
+        "additionalProperties": false,
+        "properties": {
+          "applicability_conditions": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Applicability Conditions",
+            "type": "string"
+          },
+          "boundary_cases": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Boundary Cases",
+            "type": "string"
+          },
+          "common_features": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Common Features",
+            "type": "string"
+          },
+          "general_procedure": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "General Procedure",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "solution_model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_question_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Question Ids",
+            "type": "array"
+          },
+          "linked_questions": {
+            "items": {
+              "$ref": "#/components/schemas/LinkedQuestion"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Questions",
+            "type": "array"
+          },
+          "node": {
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+            "title": "Node",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "node",
+          "title",
+          "common_features",
+          "general_procedure",
+          "applicability_conditions",
+          "boundary_cases",
+          "linked_question_ids",
+          "linked_questions"
+        ],
+        "title": "PublishedSolutionModel",
         "type": "object"
       },
       "Question": {
@@ -559,6 +1599,108 @@
         "title": "Question",
         "type": "object"
       },
+      "QuestionCandidateDto": {
+        "properties": {
+          "candidate_id": {
+            "title": "Candidate Id",
+            "type": "string"
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "figure_asset_keys": {
+            "items": {
+              "$ref": "#/components/schemas/LogicalAssetDto"
+            },
+            "title": "Figure Asset Keys",
+            "type": "array"
+          },
+          "figures": {
+            "items": {
+              "$ref": "#/components/schemas/RecognizedFigureDto"
+            },
+            "title": "Figures",
+            "type": "array"
+          },
+          "formula_confidence": {
+            "title": "Formula Confidence",
+            "type": "number"
+          },
+          "formula_latex": {
+            "title": "Formula Latex",
+            "type": "string"
+          },
+          "handwriting_confidence": {
+            "title": "Handwriting Confidence",
+            "type": "number"
+          },
+          "is_edited": {
+            "title": "Is Edited",
+            "type": "boolean"
+          },
+          "original_formula_latex": {
+            "title": "Original Formula Latex",
+            "type": "string"
+          },
+          "original_student_handwriting_latex": {
+            "title": "Original Student Handwriting Latex",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "printed_text": {
+            "title": "Printed Text",
+            "type": "string"
+          },
+          "question_number": {
+            "title": "Question Number",
+            "type": "string"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Review Reasons",
+            "type": "array"
+          },
+          "review_state": {
+            "title": "Review State",
+            "type": "string"
+          },
+          "student_handwriting_latex": {
+            "title": "Student Handwriting Latex",
+            "type": "string"
+          },
+          "teacher_mark": {
+            "title": "Teacher Mark",
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "question_number",
+          "page_number",
+          "printed_text",
+          "formula_latex",
+          "student_handwriting_latex",
+          "teacher_mark",
+          "figures",
+          "figure_asset_keys",
+          "confidence",
+          "formula_confidence",
+          "handwriting_confidence",
+          "review_state",
+          "review_reasons",
+          "original_formula_latex",
+          "original_student_handwriting_latex",
+          "is_edited"
+        ],
+        "title": "QuestionCandidateDto",
+        "type": "object"
+      },
       "QuestionDto": {
         "properties": {
           "choices": {
@@ -598,6 +1740,130 @@
           "wiki_card_slug"
         ],
         "title": "QuestionDto",
+        "type": "object"
+      },
+      "RecognitionRunDto": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "confidence_threshold": {
+            "title": "Confidence Threshold",
+            "type": "number"
+          },
+          "degraded": {
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "failure_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Kind"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "recognized_at": {
+            "format": "date-time",
+            "title": "Recognized At",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "degraded",
+          "trace_id",
+          "provider",
+          "model",
+          "prompt_version",
+          "confidence_threshold",
+          "recognized_at",
+          "failure_kind",
+          "warnings"
+        ],
+        "title": "RecognitionRunDto",
+        "type": "object"
+      },
+      "RecognizedFigureDto": {
+        "properties": {
+          "asset": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogicalAssetDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BoundingBoxDto"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "title": "Confidence",
+            "type": "number"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "figure_id": {
+            "title": "Figure Id",
+            "type": "string"
+          },
+          "page_number": {
+            "title": "Page Number",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "figure_id",
+          "page_number",
+          "asset",
+          "bbox",
+          "description",
+          "status",
+          "confidence"
+        ],
+        "title": "RecognizedFigureDto",
         "type": "object"
       },
       "ReuseProbe": {
@@ -761,6 +2027,113 @@
         "title": "Role",
         "type": "string"
       },
+      "SignedAssetDto": {
+        "properties": {
+          "asset_key": {
+            "title": "Asset Key",
+            "type": "string"
+          },
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "read_url": {
+            "title": "Read Url",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "asset_key",
+          "version",
+          "read_url",
+          "expires_in_seconds"
+        ],
+        "title": "SignedAssetDto",
+        "type": "object"
+      },
+      "SolutionModel": {
+        "additionalProperties": false,
+        "properties": {
+          "applicability_conditions": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Applicability Conditions",
+            "type": "string"
+          },
+          "boundary_cases": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Boundary Cases",
+            "type": "string"
+          },
+          "common_features": {
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Common Features",
+            "type": "string"
+          },
+          "general_procedure": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "General Procedure",
+            "type": "array"
+          },
+          "id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "solution_model",
+            "title": "Kind",
+            "type": "string"
+          },
+          "linked_question_ids": {
+            "items": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 2,
+            "title": "Linked Question Ids",
+            "type": "array"
+          },
+          "node": {
+            "maxLength": 128,
+            "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+            "title": "Node",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "node",
+          "title",
+          "common_features",
+          "general_procedure",
+          "applicability_conditions",
+          "boundary_cases",
+          "linked_question_ids"
+        ],
+        "title": "SolutionModel",
+        "type": "object"
+      },
       "Status": {
         "enum": [
           "draft",
@@ -771,6 +2144,86 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "StudentProfileDto": {
+        "properties": {
+          "birthdate": {
+            "format": "date",
+            "title": "Birthdate",
+            "type": "string"
+          },
+          "consent": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentRecordDto"
+            },
+            "title": "Consent",
+            "type": "array"
+          },
+          "consent_current": {
+            "title": "Consent Current",
+            "type": "boolean"
+          },
+          "consent_required_from": {
+            "$ref": "#/components/schemas/IdentityRole"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "guardians": {
+            "items": {
+              "$ref": "#/components/schemas/GuardianLinkDto"
+            },
+            "title": "Guardians",
+            "type": "array"
+          },
+          "invitation_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitation Expires At"
+          }
+        },
+        "required": [
+          "display_name",
+          "birthdate",
+          "guardians",
+          "invitation_expires_at",
+          "consent_required_from",
+          "consent_current",
+          "consent",
+          "expires_at"
+        ],
+        "title": "StudentProfileDto",
+        "type": "object"
+      },
+      "StudentProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Display Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name"
+        ],
+        "title": "StudentProfileInput",
+        "type": "object"
       },
       "SubjectWeights": {
         "additionalProperties": false,
@@ -936,6 +2389,45 @@
         "title": "TaskPriority",
         "type": "object"
       },
+      "UpdatePaperMetadataRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "marking_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "marked",
+                  "unmarked",
+                  "partial"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marking Status"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "exam",
+                  "homework",
+                  "practice"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "title": "UpdatePaperMetadataRequest",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -979,6 +2471,11 @@
     },
     "securitySchemes": {
       "ContentBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      },
+      "HTTPBearer": {
+        "bearerFormat": "JWT",
         "scheme": "bearer",
         "type": "http"
       }
@@ -1143,6 +2640,76 @@
           }
         ],
         "summary": "Lesson",
+        "tags": [
+          "content"
+        ]
+      }
+    },
+    "/content/models/{node}/{model_id}/{version}": {
+      "get": {
+        "operationId": "solution_model_content_models__node___model_id___version__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "maxLength": 128,
+              "pattern": "^([a-z0-9][a-z0-9-]{0,63}|[a-z0-9_]+(\\.[a-z0-9_]+)+)$",
+              "title": "Node",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Model Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedSolutionModel"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "ContentBearer": []
+          }
+        ],
+        "summary": "Solution Model",
         "tags": [
           "content"
         ]
@@ -1916,6 +3483,1556 @@
         "summary": "Get Next Question",
         "tags": [
           "assessment"
+        ]
+      }
+    },
+    "/v1/diagnosis/attempts": {
+      "post": {
+        "operationId": "diagnose_attempt_v1_diagnosis_attempts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiagnoseAttemptRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiagnosisDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diagnose Attempt",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/v1/diagnosis/papers/{paper_id}/candidates/{candidate_id}": {
+      "post": {
+        "operationId": "diagnose_paper_candidate_v1_diagnosis_papers__paper_id__candidates__candidate_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiagnosePaperCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperCandidateDiagnosisDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, or student profile unavailable"
+          },
+          "409": {
+            "description": "Paper is not confirmed or candidate has no student step"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Diagnose Paper Candidate",
+        "tags": [
+          "diagnosis"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students": {
+      "get": {
+        "operationId": "get_linked_students_v1_identity_guardian_students_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkedStudentDto"
+                  },
+                  "title": "Response Get Linked Students V1 Identity Guardian Students Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Linked Students",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "operationId": "accept_invitation_v1_identity_guardian_students_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianInviteInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedStudentDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Invitation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students/{binding_id}": {
+      "delete": {
+        "operationId": "revoke_student_v1_identity_guardian_students__binding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Student",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/guardian/students/{binding_id}/consent": {
+      "put": {
+        "operationId": "set_guardian_consent_v1_identity_guardian_students__binding_id__consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkedStudentDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Guardian Consent",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me": {
+      "delete": {
+        "operationId": "delete_identity_v1_identity_me_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityDeletionDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Identity",
+        "tags": [
+          "identity"
+        ]
+      },
+      "get": {
+        "operationId": "get_profile_v1_identity_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Profile",
+        "tags": [
+          "identity"
+        ]
+      },
+      "put": {
+        "operationId": "put_profile_v1_identity_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudentProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Put Profile",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/consent": {
+      "put": {
+        "operationId": "set_student_consent_v1_identity_me_consent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentProfileDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Student Consent",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/export": {
+      "get": {
+        "operationId": "export_identity_v1_identity_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityExportDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Identity",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/guardian-invite": {
+      "delete": {
+        "operationId": "cancel_invitation_v1_identity_me_guardian_invite_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Invitation",
+        "tags": [
+          "identity"
+        ]
+      },
+      "post": {
+        "operationId": "create_invitation_v1_identity_me_guardian_invite_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuardianInviteDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Invitation",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/me/guardians/{binding_id}": {
+      "delete": {
+        "operationId": "revoke_guardian_v1_identity_me_guardians__binding_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "binding_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Binding Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Guardian",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/identity/policy": {
+      "get": {
+        "operationId": "get_policy_v1_identity_policy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityPolicyDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Valid Keycloak access token required"
+          },
+          "403": {
+            "description": "The account is not authorized for this action"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Policy",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/v1/papers": {
+      "get": {
+        "operationId": "list_paper_captures_v1_papers_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperListDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Paper Captures",
+        "tags": [
+          "papers"
+        ]
+      },
+      "post": {
+        "operationId": "create_paper_capture_v1_papers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePaperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}": {
+      "delete": {
+        "operationId": "delete_paper_capture_v1_papers__paper_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      },
+      "get": {
+        "operationId": "get_paper_capture_v1_papers__paper_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      },
+      "patch": {
+        "operationId": "update_paper_capture_metadata_v1_papers__paper_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePaperMetadataRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Paper Capture Metadata",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/assets/sign": {
+      "get": {
+        "operationId": "sign_paper_asset_url_v1_papers__paper_id__assets_sign_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "asset_key",
+            "required": true,
+            "schema": {
+              "maxLength": 256,
+              "minLength": 1,
+              "title": "Asset Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "version",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Version",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignedAssetDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Sign Paper Asset Url",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/candidates": {
+      "post": {
+        "operationId": "add_paper_candidate_v1_papers__paper_id__candidates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/candidates/{candidate_id}": {
+      "delete": {
+        "operationId": "delete_paper_candidate_v1_papers__paper_id__candidates__candidate_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_paper_candidate_v1_papers__paper_id__candidates__candidate_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditCandidateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Paper Candidate",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/confirm": {
+      "post": {
+        "operationId": "confirm_paper_capture_v1_papers__paper_id__confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmPaperRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Confirm Paper Capture",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/pages/{page_number}": {
+      "put": {
+        "operationId": "upload_paper_page_v1_papers__paper_id__pages__page_number__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "page_number",
+            "required": true,
+            "schema": {
+              "maximum": 6,
+              "minimum": 1,
+              "title": "Page Number",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "default": "camera",
+              "enum": [
+                "camera",
+                "gallery"
+              ],
+              "title": "Origin",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "device",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Device"
+            }
+          },
+          {
+            "in": "query",
+            "name": "captured_at",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Captured At"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Paper Page",
+        "tags": [
+          "papers"
+        ]
+      }
+    },
+    "/v1/papers/{paper_id}/recognize": {
+      "post": {
+        "operationId": "recognize_paper_capture_v1_papers__paper_id__recognize_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "paper_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Paper Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperDto"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Student authentication required"
+          },
+          "403": {
+            "description": "Student role and current consent required"
+          },
+          "404": {
+            "description": "Paper, candidate, asset, or student profile unavailable"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "503": {
+            "description": "Durable paper storage is not configured"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recognize Paper Capture",
+        "tags": [
+          "papers"
         ]
       }
     }

@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,29 +8,25 @@ import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/paper_zh.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_navigation.dart';
 import '../../ui/study_text.dart';
 import '../lesson/geometry.dart';
+import '../settings/l10n/settings_zh.dart';
 import 'plan.dart';
 import 'study_controller.dart';
-
-const destinations = [
-  ('home', Zh.desk, '/'),
-  ('calendar-days', Zh.plan, '/plan'),
-  ('chart-line', Zh.history, '/history'),
-];
 
 class Desk extends ConsumerWidget {
   const Desk({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
-    final compact =
-        MediaQuery.sizeOf(context).width < 840 ||
-        MediaQuery.textScalerOf(context).scale(16) > 20;
+    final compact = usesBottomBar(context);
+    final schoolInMain = !compact && !day.hasPlanEvidence;
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 76,
         automaticallyImplyLeading: false,
+        excludeHeaderSemantics: true,
         titleSpacing: 0,
         title: Center(
           child: ConstrainedBox(
@@ -54,23 +52,59 @@ class Desk extends ConsumerWidget {
                   ),
                   const Spacer(),
                   if (!compact) ...[
-                    for (final (icon, label, route) in destinations)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: TextButton.icon(
-                          style: TextButton.styleFrom(
-                            backgroundColor: route == '/' ? paper : null,
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                          ),
-                          onPressed: () =>
-                              route == '/' ? null : context.push(route),
-                          icon: Glyph(icon, size: 21),
-                          label: Text(
-                            label,
-                            style: body.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
+                    Semantics(
+                      container: true,
+                      explicitChildNodes: true,
+                      role: SemanticsRole.tabBar,
+                      child: Row(
+                        children: [
+                          for (final (icon, label, route) in destinations)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
+                              child: TextButton(
+                                isSemanticButton: false,
+                                style:
+                                    TextButton.styleFrom(
+                                      backgroundColor: route == '/'
+                                          ? paper
+                                          : null,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                      ),
+                                    ).copyWith(
+                                      side: WidgetStateProperty.resolveWith(
+                                        (s) => s.contains(WidgetState.focused)
+                                            ? focusSide
+                                            : null,
+                                      ),
+                                    ),
+                                onPressed: () {
+                                  if (route != '/') context.push(route);
+                                },
+                                child: Semantics(
+                                  role: SemanticsRole.tab,
+                                  selected: route == '/',
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    spacing: 8,
+                                    children: [
+                                      Glyph(icon, size: 21),
+                                      Text(
+                                        label,
+                                        style: body.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
+                    ),
                     const Spacer(),
                   ],
                   Flexible(
@@ -100,65 +134,37 @@ class Desk extends ConsumerWidget {
           ),
         ),
       ),
-      bottomNavigationBar: compact
-          ? NavigationBar(
-              height: 72,
-              backgroundColor: Colors.white,
-              indicatorColor: const Color(0xffe8e7ff),
-              onDestinationSelected: (i) {
-                if (i > 0) context.push(destinations[i].$3);
-              },
-              destinations: [
-                for (final (icon, label, _) in destinations)
-                  NavigationDestination(icon: Glyph(icon), label: label),
-              ],
-            )
-          : null,
+      bottomNavigationBar: compact ? const StudyNavigation(0) : null,
       body: SafeArea(
         child: Pair(
           main: Column(
             children: [
               const Welcome(),
               gap24,
-              PlanCard(day, compact: true),
-              if (day.previous != null) ...[gap16, Changes(day)],
+              if (day.hasPlanEvidence)
+                PlanCard(day, compact: true)
+              else if (!day.awaitingQuizRecall)
+                Panel(
+                  padding: 16,
+                  child: Tile(
+                    'clipboard-check',
+                    Zh.restart,
+                    Zh.noHistory,
+                    () => context.push('/quiz'),
+                    tint: const Color(0xffefedff),
+                  ),
+                ),
+              if (schoolInMain) ...[gap24, _SchoolLinks(day)],
             ],
           ),
           side: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _Review(day),
-              gap24,
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(Zh.school, style: heading),
-                    gap8,
-                    Tile(
-                      'book-marked',
-                      Zh.chapter(day.chapter ?? Chapter.vectors),
-                      Zh.sync,
-                      () => context.push('/school'),
-                    ),
-                    const Divider(height: 1),
-                    Tile(
-                      'notebook-pen',
-                      PaperZh.reference,
-                      PaperZh.doc,
-                      () => context.push('/reference'),
-                    ),
-                    const Divider(height: 1),
-                    Tile(
-                      'clipboard-check',
-                      Zh.restart,
-                      Zh.sampleTip,
-                      () => context.push('/quiz'),
-                      tint: const Color(0xffefedff),
-                    ),
-                  ],
-                ),
-              ),
+              if (!compact || day.paper != null || day.repair) ...[
+                _Review(day),
+                gap24,
+              ],
+              if (!schoolInMain) _SchoolLinks(day),
             ],
           ),
         ),
@@ -196,6 +202,14 @@ class Desk extends ConsumerWidget {
                 gap24,
                 const Text(Zh.info, style: caption),
                 gap8,
+                TextButton.icon(
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    context.push('/settings');
+                  },
+                  icon: const Icon(Icons.settings_outlined),
+                  label: const Text(SettingsZh.privacy),
+                ),
                 TextButton(
                   onPressed: () {
                     ref.read(studyProvider.notifier).reset();
@@ -207,15 +221,64 @@ class Desk extends ConsumerWidget {
                   onPressed: () => showLicensePage(
                     context: sheet,
                     applicationName: 'Duvi',
-                    applicationVersion: '0.1.0',
+                    applicationVersion: releaseVersion,
                   ),
-                  child: const Text('Duvi  0.1.0  ·  Notices'),
+                  child: Text(Zh.notices(releaseVersion)),
                 ),
               ],
             ),
           ),
         ),
       );
+}
+
+class _SchoolLinks extends StatelessWidget {
+  const _SchoolLinks(this.day);
+  final StudyDay day;
+  @override
+  Widget build(BuildContext context) {
+    final chapter = Tile(
+      'book-marked',
+      Zh.chapter(day.school),
+      day.school.next == null ? Zh.finalChapter : Zh.sync,
+      () => context.push('/school'),
+    );
+    final reference = Tile(
+      'notebook-pen',
+      PaperZh.reference,
+      PaperZh.doc,
+      () => context.push('/reference'),
+    );
+    return Panel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SectionHeading(Zh.school),
+          gap8,
+          LayoutBuilder(
+            builder: (context, box) {
+              if (box.maxWidth < MediaQuery.textScalerOf(context).scale(560)) {
+                return Column(
+                  children: [chapter, const Divider(height: 1), reference],
+                );
+              }
+              return Row(
+                children: [
+                  Expanded(flex: 6, child: chapter),
+                  const SizedBox(
+                    width: 24,
+                    height: 48,
+                    child: VerticalDivider(),
+                  ),
+                  Expanded(flex: 5, child: reference),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class Welcome extends StatelessWidget {
@@ -227,7 +290,7 @@ class Welcome extends StatelessWidget {
           box.maxWidth > 485 && MediaQuery.textScalerOf(context).scale(16) < 21;
       final art = Image.asset(
         'assets/brand/desk.png',
-        width: wide ? box.maxWidth * .45 : 104,
+        width: wide ? box.maxWidth * .45 : 88,
         excludeFromSemantics: true,
       );
       return Container(
@@ -265,8 +328,9 @@ class Welcome extends StatelessWidget {
                     ],
                   ),
                   if (wide) gap16 else gap8,
-                  Text(
+                  SectionHeading(
                     Zh.headline,
+                    level: 1,
                     style: wide && box.maxWidth > 550 ? title : heading,
                   ),
                   gap8,
@@ -315,20 +379,21 @@ class _Review extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 10,
             children: [
-              Text(
+              SectionHeading(
                 scanned
                     ? Zh.newPaper
                     : reviewed
                     ? Zh.noReview
                     : Zh.review,
-                style: heading,
               ),
               Label(
                 scanned
                     ? Zh.matched
                     : reviewed
                     ? Zh.done
-                    : '1',
+                    : day.hasPlanEvidence
+                    ? '1'
+                    : Zh.example,
                 color: scanned || reviewed ? mint : sun,
               ),
             ],
@@ -337,7 +402,7 @@ class _Review extends StatelessWidget {
           if (!scanned || day.repair) ...[
             const Diagram(),
             gap16,
-            const Text(Zh.angle, style: strong),
+            const SectionHeading(Zh.angle, style: strong, level: 3),
             gap8,
             const Text(Zh.clue, style: caption),
           ] else

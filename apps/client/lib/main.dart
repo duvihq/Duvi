@@ -4,8 +4,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app.dart';
+import 'core/learning_progress.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
       'kubai-icons',
@@ -14,5 +16,11 @@ void main() {
       'Duvi Sans (Noto Sans CJK SC subset)',
     ], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
-  runApp(const ProviderScope(child: DuviApp()));
+  final progress = await LearningProgress.open();
+  runApp(
+    ProviderScope(
+      overrides: [progressProvider.overrideWithValue(progress)],
+      child: const DuviApp(),
+    ),
+  );
 }

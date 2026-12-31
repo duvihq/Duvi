@@ -5,12 +5,22 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/domain/study_plan.dart';
+import '../../l10n/live_paper_zh.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
+import '../../ui/study_navigation.dart';
+import '../../ui/study_text.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
+import 'instant_paper_section.dart';
 import 'intake.dart';
+import 'l10n/instant_paper_zh.dart';
+import 'live_capture_section.dart';
+import 'live_draft_pages.dart';
+import 'live_paper_controller.dart';
+import 'live_paper_workflow.dart';
 
 enum _Stage { choose, picking, review }
 
@@ -27,6 +37,7 @@ class _CaptureState extends ConsumerState<Capture> {
   final pages = <Photo>[];
   PaperSource source = PaperSource.homework;
   String? error;
+  int rejectionCount = 0;
   late bool sample = widget.sample;
   Future<void> pick(ImageSource mode) async {
     if (stage != _Stage.choose) return;
@@ -55,19 +66,22 @@ class _CaptureState extends ConsumerState<Capture> {
     });
   }
 
-  void submit() {
-    final paper = Paper(source, entries);
+  void submit({bool showSnackBar = false}) {
+    final paper = Paper(source, entries, isSample: sample);
     final missing = entries.indexWhere(
       (e) =>
           paper.indexed.isEmpty ||
           (!e.untouched && (e.prompt.trim().isEmpty || e.step.trim().isEmpty)),
     );
     if (missing >= 0) {
-      setState(
-        () => error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}',
-      );
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error!)));
+      setState(() {
+        error = '${PaperZh.question(missing + 1)} · ${PaperZh.invalid}';
+        rejectionCount++;
+      });
+      if (showSnackBar) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error!)));
+      }
       return;
     }
     ref.read(studyProvider.notifier).record(paper);
@@ -77,6 +91,12 @@ class _CaptureState extends ConsumerState<Capture> {
   @override
   Widget build(BuildContext context) {
     final review = stage == _Stage.review;
+    final liveState = widget.sample ? null : ref.watch(livePaperProvider);
+    final liveFocused =
+        !review &&
+        (liveState is LiveReviewing ||
+            liveState is LiveUploading ||
+            liveState is LiveDiagnosing);
     final split =
         MediaQuery.sizeOf(context).width >= 840 &&
         MediaQuery.textScalerOf(context).scale(16) < 24;
@@ -86,41 +106,44 @@ class _CaptureState extends ConsumerState<Capture> {
           TargetPlatform.android,
           TargetPlatform.iOS,
         ].contains(defaultTargetPlatform);
-    return Detail(
-      review ? PaperZh.check : PaperZh.title,
-      bottom: review && !split
-          ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 8,
-                ),
-                child: FilledButton(
-                  onPressed: submit,
-                  child: const Text(PaperZh.confirm),
-                ),
-              ),
-            )
-          : null,
-      child: Pair(
-        main: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (!review) ...[
+    final isTabRoot = !widget.sample && !review;
+    final compact = usesBottomBar(context);
+    final liveConfigured = liveState != null && liveState is! LiveUnconfigured;
+    final bodyContent = Pair(
+      main: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (!review) ...[
+            if (liveConfigured) ...[
+              LiveCaptureSection(split: split),
+              if (!liveFocused) ...[gap16, const InstantPaperSection()],
+            ] else ...[
+              const InstantPaperSection(),
+            ],
+            if (!liveFocused) ...[
+              gap16,
               Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                padding: 16,
+                child: Accordion(
+                  shape: const Border(),
+                  title: const Text(
+                    InstantPaperZh.advancedToolsTitle,
+                    style: strong,
+                  ),
+                  subtitle: const Text(
+                    InstantPaperZh.advancedToolsSub,
+                    style: caption,
+                  ),
                   children: [
-                    const Text(PaperZh.choose, style: heading),
                     gap8,
-                    const Text(PaperZh.hint, style: caption),
-                    gap16,
+                    const Text(LivePaperZh.manualPrivacyNote, style: caption),
+                    gap8,
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
                       children: [
                         if (canTake)
-                          FilledButton.icon(
+                          OutlinedButton.icon(
                             onPressed: stage == _Stage.picking
                                 ? null
                                 : () => pick(ImageSource.camera),
@@ -136,55 +159,60 @@ class _CaptureState extends ConsumerState<Capture> {
                         ),
                       ],
                     ),
-                    gap16,
+                    gap8,
                     Photos(
                       pages,
                       onRemove: (i) => setState(() => pages.removeAt(i)),
                     ),
                     if (error != null) Text(error!, style: caption),
-                    TextButton(
-                      onPressed: stage == _Stage.picking
-                          ? null
-                          : () => start([
-                              for (
-                                int i = 0;
-                                i < (pages.isEmpty ? 1 : pages.length);
-                                i++
-                              )
-                                Entry('', '', Mark.unknown, page: i + 1),
-                            ]),
-                      child: Text(
-                        pages.isEmpty ? PaperZh.manual : PaperZh.next,
-                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        TextButton(
+                          onPressed: stage == _Stage.picking
+                              ? null
+                              : () => start([
+                                  for (
+                                    int i = 0;
+                                    i < (pages.isEmpty ? 1 : pages.length);
+                                    i++
+                                  )
+                                    Entry('', '', Mark.unknown, page: i + 1),
+                                ]),
+                          child: Text(
+                            pages.isEmpty ? PaperZh.manual : PaperZh.next,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: stage == _Stage.picking
+                              ? null
+                              : () => start(examples(), example: true),
+                          child: const Text(PaperZh.sample),
+                        ),
+                        TextButton(
+                          onPressed: () => context.push('/reference'),
+                          child: const Text(PaperZh.reference),
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
-              gap16,
-              Panel(
-                child: Column(
-                  children: [
-                    Tile('scan-text', PaperZh.sample, PaperZh.sampleInfo, () {
-                      if (stage == _Stage.choose) {
-                        start(examples(), example: true);
-                      }
-                    }),
-                    const Divider(),
-                    Tile(
-                      'notebook-pen',
-                      PaperZh.reference,
-                      PaperZh.doc,
-                      () => context.push('/reference'),
-                    ),
-                  ],
-                ),
-              ),
-            ] else ...[
+            ],
+          ] else ...[
               Panel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(PaperZh.source, style: strong),
+                    Label(
+                      sample
+                          ? LivePaperZh.sampleBadge
+                          : LivePaperZh.manualBadge,
+                      color: sample ? sun : paper,
+                    ),
+                    gap8,
+                    const SectionHeading(PaperZh.source, style: strong),
                     gap8,
                     Wrap(
                       spacing: 8,
@@ -200,8 +228,26 @@ class _CaptureState extends ConsumerState<Capture> {
                     ),
                     gap8,
                     Text(PaperZh.transcribed(entries.length), style: caption),
-                    if (entries.length > 1)
+                    if (!sample && entries.length > 1)
                       const Text(PaperZh.blank, style: caption),
+                    if (split) ...[
+                      gap16,
+                      const Text(PaperZh.review, style: strong),
+                      gap8,
+                      FilledButton(
+                        onPressed: submit,
+                        child: const Text(PaperZh.confirm),
+                      ),
+                      if (error case final message?) ...[
+                        gap8,
+                        Semantics(
+                          key: ValueKey(rejectionCount),
+                          container: true,
+                          liveRegion: true,
+                          child: Text(message),
+                        ),
+                      ],
+                    ],
                   ],
                 ),
               ),
@@ -231,7 +277,7 @@ class _CaptureState extends ConsumerState<Capture> {
                   ),
                   child: const Text('+  ${PaperZh.add}'),
                 ),
-              if (error != null) Text(error!),
+              if (!split && error != null) Text(error!),
             ],
           ],
         ),
@@ -244,6 +290,9 @@ class _CaptureState extends ConsumerState<Capture> {
               const Diagram(),
               gap16,
               const Text(PaperZh.sampleNote),
+            ] else if (liveState is LiveReviewing &&
+                liveState.localPages.isNotEmpty) ...[
+              LiveDraftPagesList(pages: liveState.localPages),
             ] else ...[
               const Panel(
                 color: Color(0xfffff7de),
@@ -254,19 +303,33 @@ class _CaptureState extends ConsumerState<Capture> {
                   MediaQuery.sizeOf(context).width >= 840)
                 Photos(pages),
             ],
-            if (review && split) ...[
-              gap24,
-              const Text(PaperZh.review, style: strong),
-              gap8,
-              FilledButton(
-                onPressed: submit,
-                child: const Text(PaperZh.confirm),
-              ),
-              if (error != null) Text(error!),
-            ],
           ],
         ),
-      ),
+      );
+    if (isTabRoot) {
+      return Scaffold(
+        appBar: const DuviShellAppBar(activeIndex: 2),
+        bottomNavigationBar: compact ? const StudyNavigation(2) : null,
+        body: SafeArea(child: bodyContent),
+      );
+    }
+    return Detail(
+      review || liveState is LiveReviewing ? PaperZh.check : PaperZh.title,
+      bottom: review && !split
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                child: FilledButton(
+                  onPressed: () => submit(showSnackBar: true),
+                  child: const Text(PaperZh.confirm),
+                ),
+              ),
+            )
+          : null,
+      child: bodyContent,
     );
   }
 }
@@ -287,6 +350,7 @@ class _Editor extends StatefulWidget {
 
 class _EditorState extends State<_Editor> {
   late Entry entry = widget.entry;
+  late bool editing = entry.prompt.isEmpty;
   void save({String? prompt, String? step, Mark? mark}) {
     setState(
       () => entry = Entry(
@@ -302,10 +366,8 @@ class _EditorState extends State<_Editor> {
   @override
   Widget build(BuildContext context) => Panel(
     padding: 16,
-    child: ExpansionTile(
-      tilePadding: EdgeInsets.zero,
+    child: Accordion(
       shape: const Border(),
-      collapsedShape: const Border(),
       initiallyExpanded: widget.index == 0,
       maintainState: true,
       title: Text(
@@ -315,13 +377,20 @@ class _EditorState extends State<_Editor> {
       subtitle: Text(PaperZh.markLabel(entry.mark), style: caption),
       children: [
         gap8,
-        TextFormField(
-          autofillHints: null,
-          initialValue: entry.prompt,
-          maxLines: null,
-          maxLength: 1500,
-          decoration: const InputDecoration(labelText: PaperZh.prompt),
-          onChanged: (s) => save(prompt: s),
+        if (editing)
+          TextFormField(
+            autofillHints: null,
+            initialValue: entry.prompt,
+            maxLines: null,
+            maxLength: 1500,
+            decoration: const InputDecoration(labelText: PaperZh.prompt),
+            onChanged: (s) => save(prompt: s),
+          )
+        else
+          StudyText(entry.prompt, style: body),
+        TextButton(
+          onPressed: () => setState(() => editing = !editing),
+          child: Text(editing ? PaperZh.preview : PaperZh.edit),
         ),
         gap8,
         TextFormField(
@@ -332,7 +401,10 @@ class _EditorState extends State<_Editor> {
           decoration: const InputDecoration(labelText: PaperZh.answer),
           onChanged: (s) => save(step: s),
         ),
-        const Text(PaperZh.mark, style: caption),
+        const Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(PaperZh.mark, style: caption),
+        ),
         Wrap(
           spacing: 8,
           children: [
@@ -341,7 +413,7 @@ class _EditorState extends State<_Editor> {
                 label: Text(PaperZh.markLabel(m)),
                 selected: entry.mark == m,
                 onSelected: (_) => save(mark: m),
-                selectedColor: mint,
+                selectedColor: m == Mark.wrong ? sun : mint,
               ),
           ],
         ),

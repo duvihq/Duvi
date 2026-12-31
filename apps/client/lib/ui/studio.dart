@@ -11,8 +11,17 @@ const sun = Color(0xffffd345);
 const edge = Color(0xffe2e8f4);
 const teal = Color(0xff076d64);
 const violet = Color(0xff5747c6);
+const focusSide = BorderSide(width: 3, color: teal);
+const _fontFallback = [
+  'Duvi Settings',
+  'Avenir Next',
+  'PingFang SC',
+  'Microsoft YaHei',
+  'Noto Sans CJK SC',
+];
 const body = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 16,
   height: 1.62,
   color: ink,
@@ -20,6 +29,7 @@ const body = TextStyle(
 );
 const caption = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 14,
   height: 1.5,
   color: muted,
@@ -27,6 +37,7 @@ const caption = TextStyle(
 );
 const heading = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 22,
   height: 1.4,
   color: ink,
@@ -34,6 +45,7 @@ const heading = TextStyle(
 );
 const title = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 32,
   height: 1.31,
   color: ink,
@@ -41,6 +53,7 @@ const title = TextStyle(
 );
 const strong = TextStyle(
   fontFamily: 'Duvi Sans',
+  fontFamilyFallback: _fontFallback,
   fontSize: 17,
   height: 1.45,
   color: ink,
@@ -53,12 +66,7 @@ const gap24 = SizedBox(height: 24, width: 24);
 ThemeData studioTheme() {
   final base = ThemeData(
     fontFamily: 'Duvi Sans',
-    fontFamilyFallback: const [
-      'Avenir Next',
-      'PingFang SC',
-      'Microsoft YaHei',
-      'Noto Sans CJK SC',
-    ],
+    fontFamilyFallback: _fontFallback,
     scaffoldBackgroundColor: paper,
     colorScheme: ColorScheme.fromSeed(seedColor: ink).copyWith(
       primary: black,
@@ -83,9 +91,7 @@ ThemeData studioTheme() {
             textStyle: body.copyWith(fontWeight: FontWeight.w700),
           ).copyWith(
             side: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.focused)
-                  ? const BorderSide(width: 3, color: mint)
-                  : null,
+              (s) => s.contains(WidgetState.focused) ? focusSide : null,
             ),
           ),
     ),
@@ -156,7 +162,7 @@ class Panel extends StatelessWidget {
       ],
     ),
     padding: EdgeInsets.all(
-      MediaQuery.sizeOf(context).width < 390 ? padding * .75 : padding,
+      MediaQuery.sizeOf(context).width < 480 ? padding * .75 : padding,
     ),
     child: Material(type: MaterialType.transparency, child: child),
   );
@@ -185,48 +191,83 @@ class Label extends StatelessWidget {
   );
 }
 
-class Pair extends StatelessWidget {
+class SectionHeading extends StatelessWidget {
+  const SectionHeading(
+    this.text, {
+    super.key,
+    this.style = heading,
+    this.level = 2,
+  });
+
+  final String text;
+  final TextStyle? style;
+  final int level;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    header: true,
+    headingLevel: level,
+    child: Text(text, style: style),
+  );
+}
+
+class Pair extends StatefulWidget {
   const Pair({super.key, required this.main, required this.side});
   final Widget main, side;
   static bool canSplit(BuildContext context, double width) =>
       width >= 840 && MediaQuery.textScalerOf(context).scale(16) < 24;
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final split = canSplit(context, box.maxWidth);
-      Widget pane(Widget child, String name) {
-        return ListView(
-          key: PageStorageKey(name),
-          primary: false,
-          padding: const EdgeInsets.all(24),
-          children: [child],
-        );
-      }
 
-      return Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1200),
-          child: split
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 3, child: pane(main, 'main')),
-                    const VerticalDivider(width: 1, color: edge),
-                    Expanded(flex: 2, child: pane(side, 'side')),
-                  ],
-                )
-              : ListView(
-                  key: const PageStorageKey('single'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 20,
-                  ),
-                  children: [main, gap24, side],
-                ),
-        ),
-      );
-    },
+  @override
+  State<Pair> createState() => _PairState();
+}
+
+class _PairState extends State<Pair> {
+  final _scrollStorage = PageStorageBucket();
+  final _contentStorage = PageStorageBucket();
+
+  @override
+  Widget build(BuildContext context) => PageStorage(
+    bucket: _scrollStorage,
+    child: LayoutBuilder(builder: _layout),
   );
+
+  Widget _layout(BuildContext context, BoxConstraints box) {
+    Widget content(Widget child) =>
+        PageStorage(bucket: _contentStorage, child: child);
+
+    Widget pane(Widget child, String name) {
+      return ListView(
+        key: PageStorageKey(name),
+        primary: false,
+        padding: const EdgeInsets.all(24),
+        children: [content(child)],
+      );
+    }
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1200),
+        child: Pair.canSplit(context, box.maxWidth)
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: 3, child: pane(widget.main, 'main')),
+                  const VerticalDivider(width: 1, color: edge),
+                  Expanded(flex: 2, child: pane(widget.side, 'side')),
+                ],
+              )
+            : ListView(
+                key: const PageStorageKey('single'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 20,
+                ),
+                children: [content(widget.main), gap24, content(widget.side)],
+              ),
+      ),
+    );
+  }
 }
 
 class Detail extends StatelessWidget {
@@ -237,13 +278,17 @@ class Detail extends StatelessWidget {
     this.actions,
     this.bottom,
   });
-  final Widget? bottom;
   final String name;
   final Widget child;
   final List<Widget>? actions;
+  final Widget? bottom;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(name), actions: actions),
+    appBar: AppBar(
+      title: SectionHeading(name, style: null, level: 1),
+      excludeHeaderSemantics: true,
+      actions: actions,
+    ),
     bottomNavigationBar: bottom,
     body: SafeArea(child: child),
   );
@@ -274,14 +319,14 @@ class Tile extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(11),
+              padding: const EdgeInsets.all(9),
               decoration: BoxDecoration(
                 color: tint,
                 borderRadius: BorderRadius.circular(15),
               ),
               child: Glyph(icon),
             ),
-            gap16,
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,7 +337,7 @@ class Tile extends StatelessWidget {
                 ],
               ),
             ),
-            gap8,
+            const SizedBox(width: 4),
             trailing ?? const Icon(Icons.chevron_right_rounded, color: muted),
           ],
         ),

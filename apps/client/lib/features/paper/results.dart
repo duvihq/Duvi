@@ -5,13 +5,46 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/domain/study_plan.dart';
 import '../../l10n/desk_zh.dart';
 import '../../l10n/lesson_zh.dart';
+import '../../l10n/live_paper_zh.dart';
 import '../../l10n/paper_zh.dart';
+import '../../ui/accordion.dart';
 import '../../ui/studio.dart';
 import '../../ui/study_text.dart';
 import '../desk/plan.dart';
 import '../desk/study_controller.dart';
 import '../lesson/geometry.dart';
 import 'diagnosis.dart';
+import 'instant_paper_controller.dart';
+import 'instant_paper_review.dart';
+import 'l10n/instant_paper_zh.dart';
+import 'live_paper_controller.dart';
+import 'live_paper_workflow.dart';
+import 'live_results_view.dart';
+
+class _UnavailableReport extends StatelessWidget {
+  const _UnavailableReport();
+
+  @override
+  Widget build(BuildContext context) => Detail(
+    PaperZh.diagnosis,
+    child: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(InstantPaperZh.unavailable, style: body),
+            gap16,
+            FilledButton(
+              onPressed: () => context.go('/capture'),
+              child: const Text(Zh.navCapture),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
 class Results extends ConsumerWidget {
   const Results({super.key});
@@ -19,6 +52,62 @@ class Results extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final day = ref.watch(studyProvider);
     final paper = day.paper;
+    final liveState = ref.watch(livePaperProvider);
+    if (paper?.remotePaperId case final remoteId?) {
+      if (liveState is LiveCompleted && liveState.paper.paperId == remoteId) {
+        return LiveResultsView(
+          day: day,
+          paper: liveState.paper,
+          results: liveState.results,
+          retryingCandidateIds: liveState.retryingCandidateIds,
+        );
+      }
+      if (liveState is LiveDiagnosing && liveState.paper.paperId == remoteId) {
+        return LiveResultsView(
+          day: day,
+          paper: liveState.paper,
+          results: liveState.results,
+          retryingCandidateIds: const {},
+          diagnosingProgress: (
+            done: liveState.completedCount,
+            total: liveState.totalCount,
+          ),
+        );
+      }
+      return const _UnavailableReport();
+    }
+    if (paper?.origin == PaperOrigin.byok) {
+      final current = ref.watch(instantPaperProvider);
+      if (current is! InstantPaperAnalyzed ||
+          !identical(current.paper, paper)) {
+        return const _UnavailableReport();
+      }
+      return Detail(
+        PaperZh.diagnosis,
+        child: Pair(
+          main: InstantPaperReview(
+            current,
+            onRestart: () => context.go('/capture'),
+          ),
+          side: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Panel(
+                child: Text(InstantPaperZh.providerReminder, style: body),
+              ),
+              if (day.previous != null) ...[gap16, Changes(day)],
+              if (current.paper.source == PaperSource.homework) ...[
+                gap16,
+                TextButton(
+                  onPressed: () => context.push('/school'),
+                  child: const Text(Zh.school),
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     if (paper == null) {
       return const Detail(
         PaperZh.diagnosis,
@@ -51,6 +140,13 @@ class Results extends ConsumerWidget {
         ),
       ],
     );
+    final support = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (firstError != null) ...[const Diagram(), gap16],
+        plan,
+      ],
+    );
     return Detail(
       PaperZh.diagnosis,
       child: LayoutBuilder(
@@ -60,43 +156,56 @@ class Results extends ConsumerWidget {
             main: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  PaperZh.summary(paper.entries.length, wrong),
-                  style: heading,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SectionHeading(
+                      PaperZh.summary(paper.entries.length, wrong),
+                    ),
+                    if (paper.isSample)
+                      const Label(LivePaperZh.sampleBadge, color: sun)
+                    else
+                      const Label(LivePaperZh.manualBadge),
+                  ],
                 ),
                 gap16,
+                if (!split) ...[plan, gap16],
                 for (final (i, e) in paper.indexed) ...[
                   Panel(
                     padding: 16,
-                    child: ExpansionTile(
-                      title: Text(PaperZh.question(i + 1), style: strong),
-                      subtitle: Text(PaperZh.markLabel(e.mark), style: caption),
-                      tilePadding: EdgeInsets.zero,
+                    child: Accordion(
+                      title: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: [
+                          Text(PaperZh.question(i + 1), style: strong),
+                          Label(
+                            PaperZh.markLabel(e.mark),
+                            color: switch (e.mark) {
+                              Mark.wrong => sun,
+                              Mark.correct => const Color(0xffe1fbf3),
+                              Mark.unknown => const Color(0xfff6f8ff),
+                            },
+                          ),
+                        ],
+                      ),
                       shape: const Border(),
-                      collapsedShape: const Border(),
                       initiallyExpanded:
                           i == (firstError ?? paper.indexed.first.$1),
-                      children: [_Finding(e, i)],
+                      children: [
+                        _Finding(e, i),
+                        if (!split && i == firstError) const Diagram(),
+                      ],
                     ),
                   ),
                   gap8,
-                  if (!split && i == paper.indexed.first.$1) ...[
-                    if (firstError != null) ...[const Diagram(), gap16],
-                    plan,
-                    gap16,
-                  ],
                 ],
               ],
             ),
-            side: !split
-                ? const SizedBox.shrink()
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (firstError != null) ...[const Diagram(), gap16],
-                      plan,
-                    ],
-                  ),
+            side: split ? support : const SizedBox.shrink(),
           );
         },
       ),
@@ -130,7 +239,7 @@ class _Finding extends ConsumerWidget {
         ),
         gap16,
         if (finding == Finding.midpoint) ...[
-          const Label(PaperZh.tag, color: mint),
+          const Label(PaperZh.tag, color: sun),
           gap8,
           const Text(PaperZh.node, style: strong),
           gap8,
